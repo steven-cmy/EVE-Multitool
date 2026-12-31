@@ -41,7 +41,7 @@ import {
 import { beltRocks } from '../domain/beltRocks';
 import type { GateBoards } from '../domain/gateBoards';
 import { preloadOrder } from '../domain/preloadOrder';
-import { PRESETS, SlowWatch } from '@/shared/quality/quality';
+import { BOARDS_FROM, PRESETS, SlowWatch } from '@/shared/quality/quality';
 import { type SkyStar, type SkyView } from '../domain/sky';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
@@ -229,8 +229,8 @@ const LINK_NAME = 0;
 const TICK_MS = 26;
 /** 最多几个模型有灯光、粒子和动画：实体隔得很远，几乎不会同时有更多靠得这么近 */
 const MOST_ALIVE = 2;
-/** 星门的牌子：多大才显示（半径，像素；和 items 的 BOARDS_FROM 一样），隔多久问一次新的数据，靠近时停在半径几倍的地方才看得清 */
-const BOARDS = { from: 200, every: 5 * 60_000, close: 2.6 };
+/** 星门的牌子：多大才显示（半径，像素；和 items 预览共用 BOARDS_FROM），隔多久问一次新的数据，靠近时停在半径几倍的地方才看得清 */
+const BOARDS = { from: BOARDS_FROM, every: 5 * 60_000, close: 2.6 };
 
 /** 停留这么久才在后台下载（毫秒）：快速滚过、路过时不下 */
 const PRELOAD_AFTER = 1000;

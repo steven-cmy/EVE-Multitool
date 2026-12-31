@@ -108,7 +108,10 @@ beforeEach(async () => {
     });
   }) as never);
   const box = document.createElement('div');
-  Object.defineProperties(box, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+  Object.defineProperties(box, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
   document.body.append(box);
 });
 afterEach(() => {
@@ -140,6 +143,13 @@ const open = async (bodies = [gate(1, 0)], quality: ModelQuality = PRESETS.mediu
     await Promise.resolve();
   }
 };
+
+it('星系内地图的画布不把触摸交给页面', async () => {
+  await open();
+  const container = document.body.firstElementChild as HTMLElement;
+  const canvas = container.querySelector('canvas')!;
+  expect(canvas.style.touchAction).toBe('none');
+});
 
 it('有会动的时最多每秒 30 次；没有就停', async () => {
   await open();
@@ -238,6 +248,21 @@ it('牌子的数据只在开着、够大、不是从上往下看时要一次', a
     signs: { 5: 'caldari' },
     noPosters: false,
   });
+});
+
+it.each([
+  // 800x120 画布、靠近后星门半径约 73 像素：高于 50 像素的共享阈值 BOARDS_FROM
+  [120, 1],
+  // 800x60：半径约 37 像素，还是太小
+  [60, 0],
+])('牌子的数据按共享阈值申请：画布高 %i 时申请 %i 次', async (height, times) => {
+  Object.defineProperty(document.body.firstElementChild as HTMLElement, 'clientHeight', {
+    value: height,
+    configurable: true,
+  });
+  await open([gate(1, 0)], PRESETS.high);
+  play(500);
+  expect(onBoards).toHaveBeenCalledTimes(times);
 });
 
 it('一直画得很慢时通知一次；自己选过的不量', async () => {

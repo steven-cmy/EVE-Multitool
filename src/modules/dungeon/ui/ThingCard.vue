@@ -3,7 +3,8 @@
     <header>
       <KindIcon :kind="thing.kind" />
       <h3>
-        <TypeLabel :type-id="thing.typeID" :name="name" :icon="false" />
+        <TypeLabel v-if="'typeID' in thing" :type-id="thing.typeID" :name="name" :icon="false" />
+        <template v-else>{{ name }}</template>
       </h3>
       <HudButton :icon="X" :label="$t('dungeon.deselect')" @click="emit('close')" />
     </header>
@@ -21,6 +22,7 @@
       </p>
       <GateShips :lists="gate.ships" />
     </template>
+    <p v-else-if="thing.kind === 'spawn'" class="muted">{{ $t('dungeon.spawnNote') }}</p>
     <SentryStats v-else-if="thing.kind === 'sentry'" :sentry="thing" />
     <BoxContents
       v-else-if="thing.kind === 'box' || thing.kind === 'boss'"

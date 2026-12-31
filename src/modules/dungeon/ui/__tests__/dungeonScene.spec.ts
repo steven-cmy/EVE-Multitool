@@ -4,6 +4,7 @@ import { roomsFile } from '../../domain/__tests__/fixture';
 import { buildRooms, thingsIn } from '../../domain/data';
 import { ABILITY_LOOK } from '../abilityLook';
 import { DungeonScene, type SceneOptions } from '../dungeonScene';
+import { KIND_LOOK } from '../kindLook';
 
 vi.mock('../kindLook', async (original) => ({
   ...(await original<object>()),
@@ -138,6 +139,46 @@ it('关掉的种类和距离圈不画', () => {
   const { scene } = setup(1);
   scene.setOptions(options({ hidden: new Set(['gate']), rings: false }));
   expect(settle()).toEqual(['landing']);
+});
+
+it('刷怪点画成圈，不写字；点圈里选中，写名称和距离；关掉就不画', () => {
+  const { scene, canvas, events } = setup(1);
+  const context = document.createElement('canvas').getContext('2d')! as unknown as {
+    strokeStyle: string;
+    arc: unknown;
+  };
+  let circles: { x: number; y: number; r: number }[] = [];
+  context.arc = (x: number, y: number, r: number) =>
+    context.strokeStyle === KIND_LOOK.spawn.color && circles.push({ x, y, r });
+  const draw = (part: Partial<SceneOptions> = {}) => {
+    circles = [];
+    scene.setOptions(options({ rings: false, ...part }));
+    return settle();
+  };
+  expect(draw().sort()).toEqual(['landing', 'to 2']);
+  expect(circles).toHaveLength(2);
+  const { spawns } = rooms[1]!;
+  for (const { x, y, r } of circles) click(canvas, { x: x + r - 1, y });
+  expect(events.onPick.mock.calls.flat().sort()).toEqual(spawns.map(({ id }) => id).sort());
+  scene.setPicked([spawns[1]!.id]);
+  expect(draw()).toEqual(expect.arrayContaining([`thing ${spawns[1]!.id}`, '30 km']));
+  scene.setPicked([]);
+  expect(draw({ hidden: new Set(['spawn']) }).sort()).toEqual(['landing', 'to 2']);
+  expect(circles).toEqual([]);
+});
+
+it('刷怪点和炮台在同一处时，点中心选中炮台', () => {
+  const { scene, canvas, events } = setup(1);
+  const room = rooms[1]!;
+  const sentry = room.items.find(({ kind }) => kind === 'sentry')!;
+  scene.setRooms([{ ...room, index: 0, spawns: [{ ...room.spawns[0]!, at: sentry.at }] }], 0);
+  scene.setOptions(options({ rings: false }));
+  scene.setPicked([sentry.id]);
+  settle();
+  const { x, y } = written.find(({ text }) => text === `thing ${sentry.id}`)!;
+  // 字在图标右边 13 像素
+  click(canvas, { x: x - 13, y });
+  expect(events.onPick).toHaveBeenCalledWith(sentry.id);
 });
 
 it('进一间、回总览都有过渡；减少动态效果时直接到', () => {

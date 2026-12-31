@@ -275,6 +275,8 @@
       "noCompatibleCharge": "Aucun module équipé ne peut utiliser cette munition",
       "shipBonuses": "Bonus",
       "roleBonus": "Bonus de rôle",
+      "miscBonus": "Autres bonus",
+      "perLevel": "Par niveau de {skill} :",
       "dock": {
         "implants": "Implants",
         "boosters": "Boosters",

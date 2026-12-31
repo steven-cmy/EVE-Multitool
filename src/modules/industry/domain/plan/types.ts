@@ -99,8 +99,10 @@ export interface InventionSource {
   inventionSeconds: number;
   /** T1 蓝图的 SDE 拷贝时间（1 个流程） */
   copySeconds: number;
-  /** T1 产物的制造材料（ME0、1 流程），算发明 / 拷贝的 EIV */
+  /** T1 产物的制造材料（ME0、1 流程），算拷贝的 EIV */
   t1Materials: BaseMaterial[];
+  /** 发明出的蓝图所造产物的制造材料（ME0、1 流程），算发明 / 逆向工程的 EIV */
+  productMaterials: BaseMaterial[];
   /** 加密技能 + 两个科学技能的 typeID */
   skills: { encryption?: number; sciences: number[] };
   /** 开发明 / 拷贝任务需要的技能（SDE 发明 / 拷贝活动） */

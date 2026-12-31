@@ -5,6 +5,7 @@ import EntityLink from '@/shared/entity/EntityLink.vue';
 import { sortMembers, type MemberSort } from '../domain/members';
 import IntelImage from './IntelImage.vue';
 import { useFormat } from './useFormat';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 联盟现在的成员军团和人数 */
 const props = defineProps<{
@@ -20,6 +21,7 @@ const props = defineProps<{
 const { locale } = useI18n();
 const { number } = useFormat();
 const sort = ref<MemberSort>('size');
+keepOnBack('intel.memberSort', sort);
 // 人数没读完时先按名称排，读完一次换成按人数，免得列表一直跳
 const order = computed<MemberSort>(() => (props.complete ? sort.value : 'name'));
 const rows = computed(() =>

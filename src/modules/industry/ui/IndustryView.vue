@@ -150,6 +150,11 @@
                       ><PriceText :value="result.costBreakdown.alphaTax"
                     /></span>
                   </div>
+                  <div v-if="result.costBreakdown.exordiumTax > 0" class="industry-breakdown-row">
+                    <span>{{ i18n.t('industry.exordiumTax') }}</span><span class="num"
+                      ><PriceText :value="result.costBreakdown.exordiumTax"
+                    /></span>
+                  </div>
                 </details>
               </div>
 
@@ -276,7 +281,11 @@
         </section>
 
         <section v-show="industryTab === 'facilities'" class="industry-tab-panel">
-          <IndustrySetup :api="industry" :product="productInfo" />
+          <IndustrySetup
+            :api="industry"
+            :product="productInfo"
+            :required="blueprint?.activities.manufacturing?.skills"
+          />
           <PriceSettingsCard
             :prices="priced"
             :materials="baseMaterials.map((material) => material.typeID)"
@@ -355,6 +364,7 @@ import {
 import {
   computeManufacturing,
   jobTimeSeconds,
+  requiredSkillTimeFactor,
   manufacturingProfit,
   profitPerHour,
   shoppingListText,
@@ -405,7 +415,6 @@ const productInfo = computed<RigProduct | undefined>(() =>
     ? {
         categoryID: productCategoryID.value,
         groupID: productType.value.groupID,
-        metaGroupID: productType.value.metaGroupID,
       }
     : undefined,
 );
@@ -449,11 +458,13 @@ const manufacturingInput = (taskRuns: number): ManufacturingInput => ({
     advancedIndustry: level.value(ADVANCED_INDUSTRY_SKILL_TYPE_ID),
     industryPerLevel: industry.industryPerLevel.value,
     advancedIndustryPerLevel: industry.advancedPerLevel.value,
+    requiredFactor: requiredSkillTimeFactor(blueprint.value?.activities.manufacturing?.skills, level.value),
   },
   facilityTax: setup.taxPercent / 100,
   sccSurcharge: SCC_SURCHARGE,
   alphaTax: ALPHA_TAX,
   alpha: setup.alpha,
+  exordiumTax: industry.exordiumTax.value,
   costIndex: costIndex.value,
   adjustedPrices: adjustedPrices.value,
   materialPrices: materialPrices.value,
@@ -527,6 +538,7 @@ const result = computed<AggregatedResult | undefined>(() => {
       facilityTax: sum((part) => part.costBreakdown.facilityTax),
       sccSurcharge: sum((part) => part.costBreakdown.sccSurcharge),
       alphaTax: sum((part) => part.costBreakdown.alphaTax),
+      exordiumTax: sum((part) => part.costBreakdown.exordiumTax),
       total: sum((part) => part.costBreakdown.total),
     },
     // 有一种材料没有价格就不给总价，不把它当成 0

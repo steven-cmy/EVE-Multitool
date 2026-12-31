@@ -7,7 +7,7 @@ import type { RigProduct } from '../rigs';
 
 export interface RecipeBookSource {
   blueprints: Iterable<SdeBlueprint>;
-  /** 产物 → 分类 / 组 / 衍生等级（改装件适用性判断用） */
+  /** 产物 → 分类 / 组（改装件适用性判断用） */
   rigProductOf: (typeID: number) => RigProduct | undefined;
   /** 蓝图（配方）的物品组，反应类型由它推出 */
   groupOf: (blueprintTypeID: number) => number | undefined;
@@ -25,13 +25,13 @@ export function inventionSources(
   groupOf: (typeID: number) => number | undefined = () => undefined,
 ): Map<number, InventionSource> {
   const result = new Map<number, InventionSource>();
+  const byID = new Map(blueprints.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
+  const materialsOf = (blueprint: SdeBlueprint | undefined) =>
+    (blueprint?.activities.manufacturing?.materials ?? []).map((m) => ({ typeID: m.typeID, quantity: m.quantity }));
   for (const blueprint of blueprints) {
     const invention = blueprint.activities.invention;
     if (!invention?.products?.length) continue;
-    const t1Materials = (blueprint.activities.manufacturing?.materials ?? []).map((m) => ({
-      typeID: m.typeID,
-      quantity: m.quantity,
-    }));
+    const t1Materials = materialsOf(blueprint);
     const skills = classifyInventionSkills((invention.skills ?? []).map((s) => s.typeID), englishNameOf);
     const relic = isRelicGroup(groupOf(blueprint.blueprintTypeID));
     for (const product of invention.products) {
@@ -47,6 +47,7 @@ export function inventionSources(
         inventionSeconds: invention.time ?? 0,
         copySeconds: blueprint.activities.copying?.time ?? 0,
         t1Materials,
+        productMaterials: materialsOf(byID.get(product.typeID)),
         skills,
         requiredSkills: skillReqs(invention.skills),
         copyRequiredSkills: skillReqs(blueprint.activities.copying?.skills),

@@ -13,6 +13,9 @@
           <KindIcon :kind="kind" class="icon" />{{ $t(`dungeon.kind.${kind}`) }} {{ count }}
         </n-checkbox>
       </div>
+      <p v-if="kinds.some(([kind]) => kind === 'spawn')" class="muted" data-test="spawn-note">
+        {{ $t('dungeon.spawnNote') }}
+      </p>
     </fieldset>
     <n-checkbox v-model:checked="rings" data-test="rings">{{
       $t('dungeon.options.rings')
@@ -38,6 +41,11 @@ const toggle = (kind: Kind, on: boolean) => {
 </script>
 
 <style scoped>
+p {
+  max-width: 260px;
+  margin: var(--s1) 0 0;
+  font-size: var(--t-sm);
+}
 .icon {
   margin-right: var(--s1);
   vertical-align: -3px;

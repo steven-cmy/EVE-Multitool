@@ -5,6 +5,7 @@ import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { Mode, Plan } from '@/modules/pi/domain/chain';
 import { buildFlow, layoutFlow, relatedNodes } from '@/modules/pi/domain/flow';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * PI 配方流程图：从左到右，原材料（P0）在最左，目标产物在最右。
@@ -30,6 +31,7 @@ const flow = computed(() => buildFlow(props.plan));
 const layout = computed(() => layoutFlow(flow.value, GEOMETRY));
 
 const focus = ref<number>();
+keepOnBack('pi.focus', focus);
 const related = computed(() => (focus.value ? relatedNodes(flow.value.edges, focus.value) : undefined));
 const dimmed = (typeID: number) => related.value !== undefined && !related.value.has(typeID);
 const edgeLit = (from: number, to: number) => related.value?.has(from) === true && related.value.has(to);

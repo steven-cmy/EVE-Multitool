@@ -133,7 +133,7 @@ describe('可用的代理人', () => {
         [500001, -2.5],
       ]),
     ).toEqual(new Map([[1, 1]]));
-    expect(find([[11, -3]]).size).toBe(0);
+    expect(find([[11, -3]])).toEqual(new Map([[1, 1]]));
   });
 });
 

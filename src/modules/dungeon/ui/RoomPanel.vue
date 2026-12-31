@@ -42,11 +42,7 @@
           : $t(room.landing.sure ? 'dungeon.landing.sure' : 'dungeon.landing.guess')
       }}
     </p>
-    <details
-      v-for="{ kind, count, lines } in groups"
-      :key="kind"
-      :open="kind !== 'structure' && kind !== 'cloud' && kind !== 'ore'"
-    >
+    <details v-for="{ kind, count, lines } in groups" :key="kind" :open="!FOLDED.has(kind)">
       <summary>
         <KindIcon :kind="kind" />{{ kindName(kind) }} <span class="muted">{{ count }}</span>
       </summary>
@@ -70,7 +66,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { type ItemPlace, ITEM_KINDS, type Room, type Thing, thingsIn } from '../domain/data';
+import { type ItemPlace, KINDS, type Room, type Thing, thingsIn } from '../domain/data';
 import type { Group } from '../domain/spawns';
 import KindIcon from './KindIcon.vue';
 import RoomMessage from './RoomMessage.vue';
@@ -116,11 +112,13 @@ const noteOf = ({ id }: Thing) =>
   props.place?.ids.includes(id) ? t(`dungeon.item.${props.place.kind}`) : undefined;
 /** 炮台、箱子等逐个列出；普通建筑、云、矿石很多，同样的合成一行，写最近的 */
 const MERGED: ReadonlySet<string> = new Set(['structure', 'cloud', 'ore']);
+/** 先收起来的：上面几种，和只有距离可看的刷怪点 */
+const FOLDED: ReadonlySet<string> = new Set([...MERGED, 'spawn']);
 const groups = computed(() => {
   const { room } = props;
   if (!room) return [];
   const things = thingsIn(room);
-  return ITEM_KINDS.flatMap((kind) => {
+  return KINDS.flatMap((kind) => {
     const mine = things.filter((thing) => thing.kind === kind);
     if (!mine.length) return [];
     const lines = new Map<string, { thing: Thing; name: string; count: number; away: string }>();

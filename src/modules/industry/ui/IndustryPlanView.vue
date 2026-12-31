@@ -69,6 +69,7 @@ import { REFINERY } from '@/modules/industry/domain/plan/flow';
 import { rowAmounts, type PlanSort } from '@/modules/industry/domain/plan/tableRow';
 import { buildFlatRows, buildTreeRows, type RowScore } from '@/modules/industry/domain/plan/tree';
 import '@/modules/industry/ui/blueprint/blueprint.css';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const i18n = useI18n();
 const route = useRoute();
@@ -174,6 +175,7 @@ const readExpanded = (): Set<number> => {
 };
 const expanded = ref(readExpanded());
 const closedTargets = ref(new Set<number>());
+keepOnBack('plan.closed', closedTargets);
 watch(expanded, (ids) => {
   try {
     localStorage.setItem(EXPANDED_KEY, JSON.stringify([...ids]));
@@ -243,6 +245,10 @@ watch(view, (value) => {
 });
 const sort = ref<PlanSort>();
 const flat = ref(false);
+keepOnBack('plan.onlyDisagree', onlyDisagree);
+keepOnBack('plan.focus', focus);
+keepOnBack('plan.sort', sort);
+keepOnBack('plan.flat', flat);
 const shareOf = (typeID: number, quantity: number): number | undefined => {
   const total = data.breakdown.value ? data.summary.value?.goodsCost : undefined;
   const share = total ? (data.breakdown.value!.unit(typeID) * quantity) / total : Number.NaN;
@@ -308,6 +314,7 @@ const stockOn = computed(() => store.state.stock.enabled || store.state.crew.cou
 // ---- 标签与抽屉 ----
 const TABS = ['shopping', 'supply', 'refine', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
 const tab = ref<(typeof TABS)[number]>('shopping');
+keepOnBack('plan.tab', tab);
 /** 内容跟着计划重算的标签；优化自己有转圈，其余的是设置 */
 const COMPUTED_TABS: readonly (typeof TABS)[number][] = ['shopping', 'supply', 'refine', 'freight', 'jobs', 'batches'];
 const working = computed(() => busy.value || data.choosing.value);

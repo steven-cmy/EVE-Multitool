@@ -12,6 +12,7 @@ import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
 import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type BrDetailDeps = Pick<
   ReturnType<typeof useBrBase>,
@@ -65,6 +66,8 @@ export function useBrDetail(deps: BrDetailDeps) {
   });
   /** 展开了多船体明细的飞行员：拨 ID:角色 ID */
   const openShips = ref(new Set<string>());
+  keepOnBack('br.tab', detailTab);
+  keepOnBack('br.openShips', openShips);
   const shipsKey = (sideId: string, characterID: number) => `${sideId}:${characterID}`;
   const isShipsOpen = (sideId: string, characterID: number) =>
     openShips.value.has(shipsKey(sideId, characterID));

@@ -10,8 +10,8 @@
  *  - asteroidKinds 小行星分类下已发布分组 → 'ore' | 'ice' | 'moon'（按分组里物品的市场分组祖先判断）。
  *  - reactionRigs 反应改装件 [typeID, 尺寸(1547), 档次(422), 适用反应类型位掩码, 时间加成%, 材料加成%]。
  *  - compressedOres 压缩矿 / 冰 / 月矿 [typeID, 每份个数, 精炼技能, 材料, 数量, 材料, 数量, …]，数量是一份的产出（产率 100% 时）。
- *  - reactionFormulaKinds 反应配方（蓝图）物品组 → 反应类型：SDE 只有组名（Composite / Polymer / Biochemical Reaction Formulas），
- *    按组名前缀判断；认不出的组（如 Molecular-Forged）不登记，界面让用户手选。
+ *  - reactionFormulaKinds 反应配方（蓝图）物品组 → 反应类型：按组名前缀判断（Composite / Polymer / Biochemical / Molecular-Forged Reaction Formulas），
+ *    归类与官方 SDE 的 industryTargetFilters 16–18 一致；认不出的组不登记，界面让用户手选。
  */
 
 /**
@@ -57,8 +57,8 @@ const COMPRESSED_PATTERN = /^compressed /i;
 
 /** 蓝图分类；反应配方组的名字都以 Reaction Formulas 结尾 */
 export const BLUEPRINT_CATEGORY_ID = 9;
-const FORMULA_GROUP_PATTERN = /^(Composite|Polymer|Hybrid|Biochemical) .*Reaction Formulas$/i;
-const FORMULA_KIND = { composite: 'composite', polymer: 'hybrid', hybrid: 'hybrid', biochemical: 'biochemical' };
+const FORMULA_GROUP_PATTERN = /^(Composite|Polymer|Hybrid|Biochemical|Molecular-Forged) .*Reaction Formulas$/i;
+const FORMULA_KIND = { composite: 'composite', polymer: 'hybrid', hybrid: 'hybrid', biochemical: 'biochemical', 'molecular-forged': 'biochemical' };
 
 const sortedNumbers = (values) => [...new Set(values)].sort((a, b) => a - b);
 

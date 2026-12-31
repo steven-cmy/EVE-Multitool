@@ -35,7 +35,10 @@ describe('T3：古文物算进计划', () => {
   it('每次尝试按市场价买一个古文物，不算拷贝；没有价格就说缺', () => {
     const use = planInvention(env, source, { t1: 'copy' }, 1);
     expect(use).toMatchObject({ copyFee: 0, copySeconds: 0 });
+    // 任务费按产物的材料算，和古文物自己的调整价无关
+    const other = fakeEnv({ adjustedPrices: new Map([...params.adjustedPrices, [INTACT, 1]]) });
     expect(use.jobFee).toBeGreaterThan(0);
+    expect(planInvention(other, source, { t1: 'copy' }, 1).jobFee).toBeCloseTo(use.jobFee, 6);
     const total = inventionTotalCost(use, priceOf);
     expect(total.materials).toBeCloseTo((9_000_000 + 300_000) * use.attempts, 2);
     expect(inventionTotalCost(use, (typeID) => (typeID === INTACT ? undefined : prices.get(typeID))).missing).toEqual([INTACT]);

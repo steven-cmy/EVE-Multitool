@@ -10,7 +10,7 @@
  */
 
 /**
- * 制造改装件所在的组，与 src/modules/industry/domain/rigs.ts 的 RIG_GROUP_COVERAGE 一致
+ * 制造改装件所在的组，与 src/modules/industry/domain/rigs.ts 的 RIG_GROUP_FILTERS 一致
  * （单测会比对两边，改一边忘另一边会失败）。
  */
 export const MANUFACTURING_RIG_GROUPS = [

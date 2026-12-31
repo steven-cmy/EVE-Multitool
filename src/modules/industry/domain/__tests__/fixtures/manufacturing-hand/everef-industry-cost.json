@@ -1,0 +1,58 @@
+{
+  "id": "everef-industry-cost",
+  "kind": "third-party",
+  "formula": [
+    "manufacturing.jobTimeSeconds",
+    "invention.jobCost",
+    "reverse.jobCost"
+  ],
+  "source": {
+    "url": "https://api.everef.net/v1/industry/cost",
+    "retrievedAt": "2026-12-30",
+    "sde": "蓝图数据取自官方 SDE 3857798"
+  },
+  "notes": [
+    "EVE Ref 工业计算器的结果，不是游戏截图。成本指数一律传 0.05，技能全 V，NPC 空间站，设施税 0。",
+    "inventionBase 是一次尝试的任务费基数（返回值按期望次数放大过，这里乘回成功率）；两个例子都等于产物 EIV × 2%，和 T1 物品、古文物的价值无关。"
+  ],
+  "time": [
+    {
+      "name": "Cerberus",
+      "baseTimeSeconds": 240000,
+      "te": 4,
+      "skills": [
+        3380,
+        3397,
+        11452,
+        11454
+      ],
+      "expectedSeconds": 134327
+    },
+    {
+      "name": "Tengu",
+      "baseTimeSeconds": 300000,
+      "te": 4,
+      "skills": [
+        11452,
+        3380,
+        3397,
+        11454
+      ],
+      "expectedSeconds": 167908
+    }
+  ],
+  "invention": [
+    {
+      "name": "Cerberus",
+      "productEiv": 123254555,
+      "inventionBase": 2465091.0981666665,
+      "scc": 98603.59979166667
+    },
+    {
+      "name": "Tengu（完整古文物）",
+      "productEiv": 204117199,
+      "inventionBase": 4082344.0233333325,
+      "scc": 163293.8125
+    }
+  ]
+}

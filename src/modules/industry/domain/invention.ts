@@ -6,7 +6,7 @@ import { jobCost, type JobCostBreakdown } from './manufacturing';
  * 公式（方案 I4，来源为第三方工具说明；标准测试数据待游戏内核对）：
  *   P = 基础概率 × (1 + 加密技能等级/40 + (科学技能1 + 科学技能2)/30) × 解码器概率系数，最高 100%。
  * 出图：ME = 2 + 解码器 ME 修正，TE = 4 + 解码器 TE 修正，流程数 = 产物数量 + 解码器流程修正。
- * 发明任务费：EIV×0.02 × (成本指数×建筑费用系数 + 设施税 + SCC + Alpha 税)。
+ * 发明任务费：EIV×0.02 × (成本指数×建筑费用系数 + 设施税 + SCC + Alpha 税 + Exordium 工业税)，EIV 是要发明出的 T2 / T3 产物的。
  *
  * 各公式的核对状态（已核对 / 估算）登记在 formulaSources.ts，成功率公式目前是估算。
  */
@@ -35,7 +35,7 @@ export interface InventionInput {
   baseRuns: number;
   skills: InventionSkills;
   decryptor?: Decryptor;
-  /** T1 产物的材料 EIV（ME0 材料 × 价格），不是 T2 的 */
+  /** 要发明出的产物（T2 / T3）的材料 EIV（ME0 材料 × 调整价），不是 T1 或古文物的 */
   eiv: number;
   costIndex: number;
   costBonus: number;
@@ -43,6 +43,7 @@ export interface InventionInput {
   sccSurcharge: number;
   alphaTax: number;
   alpha: boolean;
+  exordiumTax?: number;
 }
 
 export interface InventionResult {
@@ -86,6 +87,8 @@ export function computeInvention(input: InventionInput): InventionResult {
     input.sccSurcharge,
     input.alphaTax,
     input.alpha,
+    1,
+    input.exordiumTax,
   );
   const attemptCost = costBreakdown.total;
 

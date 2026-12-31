@@ -33,16 +33,16 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   {
     id: 'manufacturing.jobTimeSeconds',
     status: 'verified',
-    source: 'EVE University Wiki；游戏工业窗口',
-    fixtures: ['02-expanded-cargohold-npc-otitoh', '03-expanded-cargohold-raitaru-ikami'],
-    note: '技能等级由截图反推（Industry V）；改装件时间加成未核对。取整：连乘后四舍五入到秒；夹具 26095.68 → 26096、30700.8 → 30701 用 round 与 ceil 都对得上，无法区分，所以取整方式本身没有核对到。',
+    source: 'EVE University Wiki；游戏工业窗口；SDE 属性 1982（蓝图要求的技能每级缩短制造时间）',
+    fixtures: ['02-expanded-cargohold-npc-otitoh', '03-expanded-cargohold-raitaru-ikami', 'everef-industry-cost'],
+    note: '技能等级由截图反推（Industry V）；改装件时间加成未核对。蓝图要求的科学 / 舰船建造技能每级 −1%（Mutagenic Stabilization −2%），用 EVE Ref 的 Cerberus、Tengu 核对。取整：连乘后四舍五入到秒；夹具 26095.68 → 26096、30700.8 → 30701 用 round 与 ceil 都对得上，无法区分，所以取整方式本身没有核对到。',
   },
   {
     id: 'manufacturing.jobCost',
     status: 'verified',
     source: 'EVE University Wiki（Manufacturing 页，总任务费 = EIV × (系统成本指数 × 建筑加成 + 设施税 + SCC 附加费 + Alpha 税)）；游戏工业窗口',
     fixtures: ['01-drekavac-npc-jita', '02-expanded-cargohold-npc-otitoh'],
-    note: '成本指数和 EIV 取截图当天的 ESI 值，误差来自指数只有 4 位小数。Alpha 税未核对。',
+    note: '成本指数和 EIV 取截图当天的 ESI 值，误差来自指数只有 4 位小数。Alpha 税未核对。Exordium 的星系另收 5% 工业税：官方 23.02 补丁说明列了制造、ME / TE 研究和发明；制造按 EIV 的 5% 收，和 SCC 附加费一样单列一行，有玩家在 Manifest 实测。研究和发明按任务费基数的 5% 收是照制造推的，没有截图。',
   },
   {
     id: 'manufacturing.rigFactors',
@@ -53,10 +53,10 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   },
   {
     id: 'manufacturing.rigApplicability',
-    status: 'estimated',
-    source: 'SDE 改装件组名（Standup M/L/XL-Set … Manufacturing Efficiency）；SDE 效果 6814 等只把加成写到建筑属性（如 2546 中型舰船制造材料系数），产物 → 属性的映射在游戏服务端，SDE 里没有表',
-    fixtures: [],
-    note: '“改装件组 → 适用产物”按组名推断：装备 / 弹药 / 无人机 / 高级组件 / 旗舰组件 / 建筑，以及舰船的尺寸（小 / 中 / 大 / 旗舰）与基础 / 高级（T2、T3 算高级）。舰船组 → 尺寸表里工业舰、采矿舰归入中型、势力与官员舰船归入基础，装备组是否含植入体 / 部署物等，都没有游戏内数据核对。',
+    status: 'verified',
+    source: '官方 SDE industryModifierSources（改装件 → 产物筛选编号）与 industryTargetFilters（编号 → 物品分类和组）',
+    fixtures: ['sde-rig-filters'],
+    note: '两张原表直接搬进 rigs.ts，夹具逐项比对。SDE 更新后表里新增的组要手动补。',
   },
   {
     id: 'manufacturing.jobSplit',
@@ -84,7 +84,7 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
     status: 'estimated',
     source: 'SDE（反应改装件 2713 / 2714，效果 6969–6975 按 Hyb / Comp / Bio 写入建筑属性 2715–2720）；Wiki Reactions 页（改装件只对对应类型的反应器生效）',
     fixtures: ['05-reaction-c3ftm-oijanen'],
-    note: '蓝图组 → 反应类型的映射（Composite / Polymer = Hybrid / Biochemical）是按组名推断的，SDE 里没有映射表；Molecular-Forged 和 Intermediate Materials 的归属未确认。夹具 05 的配方（Polymer，Hybrid）不吃弹窗里的 Composite 改装件加成，与此推断一致。同类型多个改装件相乘（有无叠加惩罚未核对）。低安 ×1.0、零安 ×1.1、高安不能装（SDE 属性 2356 / 2357，disallowInHighSec）。',
+    note: '蓝图组 → 反应类型的映射与官方 SDE 的 industryTargetFilters 16–18 一致（Polymer = Hybrid，Molecular-Forged = Biochemical，Intermediate Materials 和 Unrefined Mineral = Composite）。夹具 05 的配方（Polymer，Hybrid）不吃弹窗里的 Composite 改装件加成，与此推断一致。同类型多个改装件相乘（有无叠加惩罚未核对）。低安 ×1.0、零安 ×1.1、高安不能装（SDE 属性 2356 / 2357，disallowInHighSec）。',
   },
   {
     id: 'reaction.materialQuantity',
@@ -124,9 +124,9 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   {
     id: 'research.jobCost',
     status: 'estimated',
-    source: 'EVE University Wiki /Research（流程价值 = 累计秒差 × 0.02105 × Σ材料调整价）',
+    source: 'EVE University Wiki /Research（流程价值 = rank 1 累计秒差 × 0.02 / 105 × Σ材料调整价）；官方「Exploration & Industry Balance Rework」（2025-07-18，ME / TE 研究的 SCC 附加费减半为 2%）',
     fixtures: ['wiki-research-time'],
-    note: 'Wiki 写明时间以秒计，但按秒代入得到 Armageddon ME 0→10 约 3 万亿 ISK，量级明显不对；工具里按“秒 ÷ 3600”解读（约 8.4 亿），只是让量级不离谱的推测。缺：一张研究任务的游戏截图（同时能看到成本指数与设施税）。设施税 / SCC 的叠加方式按拷贝任务费推断。',
+    note: '秒数用 rank 1 的，不乘蓝图 rank；0→1 级的基数正好是 EIV 的 2%，和拷贝、发明同一口径。缺：一张研究任务的游戏截图（同时能看到成本指数与设施税）。官方说明称 SCC 减半是暂时的，没有查到恢复的公告。',
   },
   {
     id: 'blueprints.structureBonus',
@@ -151,10 +151,10 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   },
   {
     id: 'invention.jobCost',
-    status: 'estimated',
-    source: '沿用拷贝任务费的形状（EIV × 0.02 ×（成本指数 × 建筑系数 + 设施税 + SCC + Alpha 税））',
-    fixtures: ['wiki-invention'],
-    note: 'Wiki 没给发明任务费公式；EIV 基数取 T1 物品的制造材料（ME0）× adjusted_price 是推测。缺：一张能看到任务费的发明截图（夹具 04 的任务费显示“-”）。',
+    status: 'verified',
+    source: 'EVE Ref 工业计算器；任务费的形状同拷贝（EIV × 0.02 ×（成本指数 × 建筑系数 + 设施税 + SCC + Alpha 税））',
+    fixtures: ['everef-industry-cost'],
+    note: 'EIV 取要发明出的产物（T2）的制造材料（ME0）× adjusted_price，不是 T1 的。核对依据是第三方计算器，不是游戏截图。',
   },
   {
     id: 'invention.jobTime',
@@ -194,9 +194,9 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   {
     id: 'reverse.jobCost',
     status: 'estimated',
-    source: '沿用拷贝 / 发明任务费的形状；EIV 取遗物的调整价，成本指数缺 reverse_engineering 时退回 invention',
-    fixtures: ['wiki-reverse-engineering'],
-    note: 'Wiki 没给任务费公式或基数；缺：一张能看到任务费的逆向工程截图。遗物市价成交少，常不可靠，所以工具允许手填遗物价格。',
+    source: 'EVE Ref 工业计算器（EIV 取 T3 产物的制造材料）；成本指数缺 reverse_engineering 时退回 invention',
+    fixtures: ['everef-industry-cost'],
+    note: '基数与 EVE Ref 的 Tengu 一致；成本指数用发明的，没有游戏截图核对。遗物市价成交少，常不可靠，所以工具允许手填遗物价格。',
   },
   {
     id: 'reverse.jobTime',

@@ -20,6 +20,7 @@ import type { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import type { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
 import type { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
 import type { useFitView } from '@/modules/fitting/ui/useFitView';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type FitHeatDeps = {
   fit: Ref<EsfFit>;
@@ -109,6 +110,10 @@ export function useFitHeat(deps: FitHeatDeps) {
     cold: number[];
   }
   const remembered = ref<Record<string, Remembered>>({});
+  keepOnBack('fit.heat.showHeat', showHeat);
+  keepOnBack('fit.heat.choices', choices);
+  keepOnBack('fit.heat.sorting', sorting);
+  keepOnBack('fit.heat.remembered', remembered);
   const memoryOf = (kind: HeatRack) => remembered.value[`${fit.value.ship.type_id}:${kind}`];
 
   /** 排在前面的分量大一倍 */

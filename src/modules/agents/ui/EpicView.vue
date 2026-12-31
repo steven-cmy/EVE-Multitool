@@ -97,6 +97,7 @@ import { loadEpicArcs } from '../domain/load';
 import AgentsShell from './AgentsShell.vue';
 import EpicStep from './EpicStep.vue';
 import { useAgents } from './useAgents';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -127,6 +128,7 @@ const current = computed(
 );
 /** 用户自己收起、展开过就照他的；否则打开的是课程时展开 */
 const folded = ref<boolean>();
+keepOnBack('epic.folded', folded);
 const coursesOpen = computed({
   get: () => folded.value ?? (!!current.value && !current.value.factionID),
   set: (open) => (folded.value = open),

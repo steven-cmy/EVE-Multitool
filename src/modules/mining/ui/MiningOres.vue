@@ -57,6 +57,7 @@ import type { SupplyRequest } from '@/modules/industry';
 import PlanRequest from '@/modules/mining/ui/PlanRequest.vue';
 import { listOreGroups } from '@/modules/reprocess';
 import { refinedValuePerUnit } from '@/modules/reprocess';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type OreMode = 'ore' | 'ice' | 'moon';
 
@@ -81,6 +82,7 @@ const lang = computed(() => langStore.getNameLang());
 const loading = ref(true);
 const error = ref<string>();
 const onlyPriced = ref(true);
+keepOnBack('mining.onlyPriced', onlyPriced);
 
 const allGroups = ref<Awaited<ReturnType<typeof listOreGroups>>>([]);
 const groupOptions = computed(() =>

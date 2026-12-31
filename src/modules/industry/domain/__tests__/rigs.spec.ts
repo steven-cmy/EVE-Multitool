@@ -17,7 +17,8 @@ import {
   MANUFACTURING_RIG_GROUP_IDS,
   combineRigs,
   rigGroupApplies,
-  shipSizeOfGroup,
+  RIG_GROUP_FILTERS,
+  TARGET_FILTERS,
   totalCalibration,
   type ManufacturingRigBonus,
   type RigProduct,
@@ -82,7 +83,6 @@ const bonusOf = (id: string): ManufacturingRigBonus => {
 const product: RigProduct = {
   categoryID: rigs.product.productCategoryID,
   groupID: rigs.product.productGroupID,
-  metaGroupID: rigs.product.productMetaGroupID,
 };
 const baseMaterials = Object.entries(rigs.product.baseMaterials).map(([typeID, quantity]) => ({ typeID: Number(typeID), quantity }));
 const prices = new Map(Object.entries(rigs.cost.adjustedPrices).map(([id, price]) => [Number(id), price]));
@@ -186,12 +186,12 @@ describe('材料取整：多个系数先相乘再取整，不是逐个取整', (
   });
 });
 
-describe('改装件适用范围（组 → 产物，推断）', () => {
-  const frigateT1: RigProduct = { categoryID: 6, groupID: 25, metaGroupID: 1 };
-  const frigateT2: RigProduct = { categoryID: 6, groupID: 324, metaGroupID: 2 };
-  const cruiserT1: RigProduct = { categoryID: 6, groupID: 26, metaGroupID: 1 };
-  const battleshipT2: RigProduct = { categoryID: 6, groupID: 900, metaGroupID: 2 };
-  const dread: RigProduct = { categoryID: 6, groupID: 485, metaGroupID: 1 };
+describe('改装件适用范围（组 → 产物，SDE 原表）', () => {
+  const frigateT1: RigProduct = { categoryID: 6, groupID: 25 };
+  const frigateT2: RigProduct = { categoryID: 6, groupID: 324 };
+  const cruiserT1: RigProduct = { categoryID: 6, groupID: 26 };
+  const battleshipT2: RigProduct = { categoryID: 6, groupID: 900 };
+  const dread: RigProduct = { categoryID: 6, groupID: 485 };
   const module: RigProduct = { categoryID: 7, groupID: 55 };
   const ammo: RigProduct = { categoryID: 8, groupID: 85 };
   const component: RigProduct = { categoryID: 17, groupID: 334 };
@@ -225,13 +225,35 @@ describe('改装件适用范围（组 → 产物，推断）', () => {
     expect(rigGroupApplies(1867, ammo)).toBe(true);
   });
 
-  it('未知组不生效；舰船组尺寸表覆盖主要船体', () => {
+  it('表和官方 SDE 的两张原表一致', () => {
+    const sde = load<{
+      targetFilters: Record<string, { categories: number[]; groups: number[] }>;
+      rigGroups: Record<string, number[]>;
+    }>('sde-rig-filters.json');
+    const filters = Object.fromEntries(
+      Object.entries(TARGET_FILTERS).map(([id, filter]) => [
+        id,
+        { categories: [...(filter.categories ?? [])], groups: [...(filter.groups ?? [])] },
+      ]),
+    );
+    const plain = Object.fromEntries(
+      Object.entries(sde.targetFilters).map(([id, { categories, groups }]) => [id, { categories, groups }]),
+    );
+    expect(filters).toEqual(plain);
+    expect(RIG_GROUP_FILTERS).toEqual(sde.rigGroups);
+  });
+
+  it('容易弄错的：高级旗舰组件算组件，货舰算大型 T1，跳跃货舰算大型 T2，子系统算中型 T2', () => {
+    const advancedCapital: RigProduct = { categoryID: 17, groupID: 913 };
+    expect(rigGroupApplies(1836, advancedCapital)).toBe(true);
+    expect(rigGroupApplies(1838, advancedCapital)).toBe(false);
+    expect(rigGroupApplies(1828, { categoryID: 6, groupID: 513 })).toBe(true);
+    expect(rigGroupApplies(1834, { categoryID: 6, groupID: 902 })).toBe(true);
+    expect(rigGroupApplies(1832, { categoryID: 32, groupID: 954 })).toBe(true);
+  });
+
+  it('未知组不生效', () => {
     expect(rigGroupApplies(99999, module)).toBe(false);
-    expect(shipSizeOfGroup(25)).toBe('small');
-    expect(shipSizeOfGroup(26)).toBe('medium');
-    expect(shipSizeOfGroup(27)).toBe('large');
-    expect(shipSizeOfGroup(547)).toBe('capital');
-    expect(shipSizeOfGroup(1)).toBeUndefined();
     expect(MANUFACTURING_RIG_GROUP_IDS.length).toBe(new Set(MANUFACTURING_RIG_GROUP_IDS).size);
   });
 
@@ -301,10 +323,11 @@ describe('夹具目录', () => {
     const files = readdirSync(dir).filter((name) => name.endsWith('.json'));
     expect(files.length).toBeGreaterThanOrEqual(2);
     for (const name of files) {
-      const fixture = load<{ id: string; source: { sde: string; method: string }; formula: string[] }>(name);
+      const fixture = load<{ id: string; kind?: string; source: { sde: string; method?: string }; formula: string[] }>(name);
       expect(fixture.id).toBe(name.replace(/\.json$/, ''));
       expect(fixture.source.sde).toBeTruthy();
-      expect(fixture.source.method).toContain('手算');
+      // 没有计算过程的是 SDE 原表和第三方结果
+      expect(fixture.source.method ?? fixture.kind).toMatch(/手算|^sde$|^third-party$/);
       expect(fixture.formula.length).toBeGreaterThan(0);
     }
   });

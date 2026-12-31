@@ -60,10 +60,7 @@ const copy = async () => {
   }
 };
 
-const openInFitting = () => {
-  const { href } = router.resolve({ name: 'fitting', query: { eft: encodeEft(eft()) } });
-  window.open(href, '_blank', 'noopener');
-};
+const openInFitting = () => void router.push({ name: 'fitting', query: { eft: encodeEft(eft()) } });
 </script>
 
 <template>

@@ -74,7 +74,7 @@ export const rigFactor = (percent: number, security: SecurityClass): number =>
   1 + (percent * RIG_SECURITY_MULTIPLIER[security]) / 100;
 
 export interface ScienceCostInput {
-  /** 任务费基数（研究：流程价值 × 0.02105 × Σ材料调整价；拷贝：EIV × 0.02 × 份数 × 每份流程数；等等） */
+  /** 任务费基数（研究：rank 1 累计秒差 × 0.02 / 105 × Σ材料调整价；拷贝：EIV × 0.02 × 份数 × 每份流程数；等等） */
   baseValue: number;
   costIndex: number;
   /** 建筑费用系数 × 改装件费用系数 */
@@ -83,9 +83,10 @@ export interface ScienceCostInput {
   sccSurcharge: number;
   alphaTax: number;
   alpha: boolean;
+  exordiumTax?: number;
 }
 
-/** 科学任务费：基数 × (成本指数 × 费用系数 + 设施税 + SCC + Alpha 税)，与制造任务费同一结构 */
+/** 科学任务费：基数 × (成本指数 × 费用系数 + 设施税 + SCC + Alpha 税 + Exordium 工业税)，与制造任务费同一结构 */
 export const scienceJobCost = (input: ScienceCostInput): JobCostBreakdown =>
   jobCost(
     input.baseValue,
@@ -95,4 +96,6 @@ export const scienceJobCost = (input: ScienceCostInput): JobCostBreakdown =>
     input.sccSurcharge,
     input.alphaTax,
     input.alpha,
+    1,
+    input.exordiumTax,
   );

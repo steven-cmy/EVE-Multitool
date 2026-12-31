@@ -97,6 +97,6 @@
         "talk": "Conversación"
       }
     },
-    "source": "Los agentes y arcos épicos proceden del SDE; los nombres de balizas, del cliente del juego. Cuenta la mayor reputación entre agente, corporación y facción, con habilidades sociales."
+    "source": "Los agentes y arcos épicos proceden del SDE; los nombres de balizas, del cliente del juego. Cuenta la mayor reputación entre agente, corporación y facción, con habilidades sociales. En los agentes de investigación solo cuentan corporación y facción; las habilidades científicas que también exigen no se comprueban."
   }
 }

@@ -140,6 +140,7 @@ import DepthPanel from './DepthPanel.vue';
 import HistoryChart from './HistoryChart.vue';
 import IconButton from './IconButton.vue';
 import { useMarketFormat } from './format';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{
   typeId: number;
@@ -174,8 +175,9 @@ const historyNote = computed(() => {
 });
 
 const tab = ref<'history' | 'depth' | 'compare'>('history');
+keepOnBack('market.analysisTab', tab);
 /** 对比页打开过一次后保留，切换标签不丢已取到的数据 */
-const compareOpened = ref(false);
+const compareOpened = ref(tab.value === 'compare');
 watch(tab, (next) => {
   compareOpened.value ||= next === 'compare';
 });

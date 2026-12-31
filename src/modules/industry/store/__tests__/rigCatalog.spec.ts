@@ -124,9 +124,9 @@ describe('loadManufacturingRigCatalog', () => {
 
 describe('设施读取改装件', () => {
   const PRODUCTS: RigProduct[] = [
-    { categoryID: 6, groupID: 26, metaGroupID: 1 }, // 基础中型舰船
-    { categoryID: 6, groupID: 27, metaGroupID: 1 }, // 基础大型舰船
-    { categoryID: 7, groupID: 53, metaGroupID: 1 }, // 装备
+    { categoryID: 6, groupID: 26 }, // 基础中型舰船
+    { categoryID: 6, groupID: 27 }, // 基础大型舰船
+    { categoryID: 7, groupID: 53 }, // 装备
   ];
 
   it('三个产物的改装件系数与逐个读 SDE 时完全一致，且不再请求改装件记录', async () => {

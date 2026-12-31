@@ -66,7 +66,8 @@ export function useDungeonText(list: () => DungeonList | undefined) {
     /** DED 评级比 1 到 5 的难度细，有就写它 */
     difficulty: (row: Site | Mission) =>
       'ded' in row && row.ded ? `DED ${row.ded}/10` : row.level ? String(row.level) : '—',
-    thingName: ({ name }: Thing) => official(name),
+    thingName: (thing: Thing) =>
+      thing.kind === 'spawn' ? kindName('spawn') : official(thing.name),
     away: (meters: number) => formatDistance(meters, locale.value),
     about,
     size,

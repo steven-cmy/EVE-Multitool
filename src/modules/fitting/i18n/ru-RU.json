@@ -274,7 +274,9 @@
       "fighterAdded": "{name}: добавлено в отсек истребителей",
       "noCompatibleCharge": "Ни один установленный модуль не использует эти заряды",
       "shipBonuses": "Бонусы",
-      "roleBonus": "Ролевой бонус",
+      "roleBonus": "Ролевые бонусы",
+      "miscBonus": "Прочие бонусы",
+      "perLevel": "За каждый уровень навыка {skill}:",
       "dock": {
         "implants": "Импланты",
         "boosters": "Стимуляторы",

@@ -85,6 +85,7 @@ import RatRow from './RatRow.vue';
 import TotalLine from './TotalLine.vue';
 import WikiCredit from './WikiCredit.vue';
 import { RATS, useRatText } from './useRatText';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 总表：这个副本会刷的所有怪，按波次、房间或船级分组 */
 defineProps<{
@@ -101,6 +102,8 @@ const { roomOf, sizeName } = useRatText(() => data.value);
 
 const by = ref<Grouping>('wave');
 const sort = ref<Sort>('page');
+keepOnBack('dungeon.rats.by', by);
+keepOnBack('dungeon.rats.sort', sort);
 const controls = computed(() => [
   {
     label: t('dungeon.rats.group.by'),

@@ -1221,7 +1221,7 @@
 
 <script setup lang="ts">
 import { AlertTriangle } from '@vicons/tabler';
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue';
 import BrProgress from '@/modules/battle-report/ui/BrProgress.vue';
 import EstimateTag from '@/modules/battle-report/ui/EstimateTag.vue';
 import { resetKillPrices } from '@/modules/battle-report/domain/killValue';
@@ -1265,6 +1265,7 @@ import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
 import { useBrRun } from '@/modules/battle-report/ui/useBrRun';
 import { useBrPaste } from '@/modules/battle-report/ui/useBrPaste';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const {
   i18n,
@@ -1638,9 +1639,35 @@ const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapsho
   startFromQuery: (query) => startFromQuery(query),
   stopZkbRefresh,
 });
+/** 后退回来：查询按地址重来一遍，再套上离开时的层级、选中的战斗和手动调整 */
+const keptView = keepOnBack(
+  'br.view',
+  computed({
+    get: () => ({
+      level: level.value,
+      selectedId: selectedId.value,
+      ourSideId: ourSideId.value,
+      manual: manual.value,
+    }),
+    set: () => undefined,
+  }),
+);
+const restoreView = async () => {
+  const view = keptView();
+  if (!view || !result.value) return;
+  manual.value = view.manual;
+  ourSideId.value = view.ourSideId;
+  if (level.value !== view.level) {
+    level.value = view.level;
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  if (view.selectedId !== undefined) selectedId.value = view.selectedId;
+};
 onMounted(async () => {
   if (typeof route.query.share === 'string' && route.query.share) {
     await openShare(route.query.share);
+    await restoreView();
     return;
   }
   const initialEdits = editsFromQuery(route.query.bm, route.query.bs, route.query.ba);
@@ -1649,6 +1676,7 @@ onMounted(async () => {
   if (ran && (initialEdits.merges.length || initialEdits.splits.length)) {
     battleEdits.value = initialEdits;
   }
+  await restoreView();
 });
 
 /** 逃生舱图标的悬停说明：名字和它的 ISK */

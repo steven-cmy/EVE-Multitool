@@ -28,6 +28,7 @@ test('fitting: an imported ship shows resources, capacitor and defense numbers',
   page,
 }) => {
   await mockSdeIndex(page);
+  await mockSdeRecords(page);
   await page.goto('/fitting');
   await page.getByRole('button', { name: 'New tab' }).click();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
@@ -41,6 +42,12 @@ test('fitting: an imported ship shows resources, capacitor and defense numbers',
   await expect(panel).toContainText(/CPU\s*\d+\.\d\/\d+\.\d/);
   await expect(panel).toContainText(/Power Grid\s*\d+\.\d\/\d+\.\d/);
   await expect(panel).toContainText(/[1-9][\d,]* ehp/);
+  // 点舰船名在当前标签页打开物品页，后退回到这套装配
+  await panel.locator('.fw-ship-name').click();
+  await expect(page).toHaveURL(/type=587/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fitting/);
+  await expect(panel.locator('.fw-ship-name')).toContainText('Rifter');
 });
 
 test('battle report: a killmail id produces a report with both sides listed', async ({ page }) => {

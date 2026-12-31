@@ -18,7 +18,7 @@ import {
   securityClassOf,
   type SecurityClass,
 } from '@/modules/industry/domain/blueprints/science';
-import { FACILITY_TAX_NPC_DEFAULT, STRUCTURE_TYPE_IDS, type StructureKind } from '@/modules/industry/domain/constants';
+import { FACILITY_TAX_NPC_DEFAULT, STRUCTURE_TYPE_IDS, exordiumTaxOf, type StructureKind } from '@/modules/industry/domain/constants';
 import type { ManufacturingRigBonus } from '@/modules/industry/domain/rigs';
 import type { Activity, FacilityProfile } from '@/modules/industry/domain/plan/types';
 import {
@@ -41,6 +41,8 @@ export interface LoadedFacility {
   /** 该活动的成本指数（ESI 没有这个星系 / 活动时为 0） */
   costIndex: number;
   tax: number;
+  /** Exordium 工业税率，其他星系为 0 */
+  exordiumTax: number;
   /** 档案的建筑类型与活动不匹配（反应要 Athanor / Tatara，其他要 NPC / Raitaru / Azbel / Sotiyo） */
   mismatch: boolean;
   systemFound: boolean;
@@ -134,6 +136,7 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
     security,
     costIndex: indices?.[ESI_ACTIVITY[activity]] ?? 0,
     tax: facility.taxByActivity[activity] ?? FACILITY_TAX_NPC_DEFAULT,
+    exordiumTax: exordiumTaxOf(activity, row?.[3]),
     mismatch,
     systemFound: !!row,
   };

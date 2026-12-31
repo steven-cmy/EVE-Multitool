@@ -95,15 +95,15 @@ describe('逐级计算', () => {
     expect(result.rows.map((r) => r.efficiency)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
   });
 
-  it('任务费：费用可加，拆成逐级与整段总额相同（两组对照，按 Wiki 形状 + 估算的时间单位）', () => {
+  it('任务费：费用可加，拆成逐级与整段总额相同（两组对照，Wiki 公式）', () => {
     const all = computeResearch('material', input);
     expect(all.totalFee).toBeCloseTo(all.feeBreakdown.total, 0);
     // 手算对照 1：ME 0→10，NPC
-    const expected1 = (256000 * 60 / 3600) * 0.02105 * 106_876_149 * (0.0452 * 1 + 0.0025 + 0.04);
+    const expected1 = (256000 * 0.02 / 105) * 106_876_149 * (0.0452 * 1 + 0.0025 + 0.04);
     expect(all.feeBreakdown.total / expected1).toBeCloseTo(1, 9);
     // 手算对照 2：ME 9→10，Raitaru 费用系数 0.97
     const raitaru = computeResearch('material', { ...input, from: 9, cost: { ...cost, costBonus: 0.97 } });
-    const expected2 = ((256000 - 107700) * 60 / 3600) * 0.02105 * 106_876_149 * (0.0452 * 0.97 + 0.0025 + 0.04);
+    const expected2 = ((256000 - 107700) * 0.02 / 105) * 106_876_149 * (0.0452 * 0.97 + 0.0025 + 0.04);
     expect(raitaru.totalFee / expected2).toBeCloseTo(1, 9);
   });
 
@@ -111,7 +111,13 @@ describe('逐级计算', () => {
     const none = computeResearch('material', { ...input, from: 5, to: 5 });
     expect(none.rows).toEqual([]);
     expect(none.totalFee).toBe(0);
-    expect(researchBaseValue(60, 7, 3, 1e6)).toBe(0);
+    expect(researchBaseValue(7, 3, 1e6)).toBe(0);
+  });
+
+  it('0→1 级的基数是 EIV 的 2%，和蓝图 rank 无关', () => {
+    expect(researchBaseValue(0, 1, 1e6)).toBeCloseTo(20_000, 6);
+    const fee = (sdeSeconds: number) => computeResearch('material', { ...input, sdeSeconds }).totalFee;
+    expect(fee(6300)).toBeCloseTo(fee(105), 6);
   });
 
   it('Alpha 税只在 Alpha 时计入', () => {

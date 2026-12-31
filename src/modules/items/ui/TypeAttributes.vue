@@ -6,6 +6,7 @@ import {
   getDogmaAttributeCategories,
   getDogmaAttributes,
   getDogmaUnits,
+  getGroup,
   getRequiredSkills,
   getTypeBonus,
   getTypeDogma,
@@ -23,6 +24,8 @@ import EveHtml from '@/shared/ui/EveHtml.vue';
 import { TypeMarketPanel } from '@/modules/market';
 import { isMarketTradable } from '@/modules/market';
 import TypeBonuses from './TypeBonuses.vue';
+import { cssColor, TRAIT_COLORS } from '@/shared/eve-text/palette';
+import { highlightImplant } from '../domain/implantBonus';
 import ResistBar from '@/shared/fit/ResistBar.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import {
@@ -35,6 +38,7 @@ import TypeSkills from './TypeSkills.vue';
 import TypeRawData from './TypeRawData.vue';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import { SHOW_UNPUBLISHED } from '@/shared/type/showUnpublished';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -60,17 +64,30 @@ const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 /** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
 const activeTab = ref(props.initialTab);
+const keptTab = keepOnBack(`item.tab.${props.type?.typeID}`, activeTab);
 watch(() => props.type?.typeID, () => (activeTab.value = props.initialTab));
 // 物品的主要标签要等登记表判断完才知道；用户已经换过标签就不再动
 watch(
   () => props.initialTab,
   (next, previous) => {
-    if (activeTab.value === previous) activeTab.value = next;
+    if (activeTab.value === previous && !keptTab()) activeTab.value = next;
   },
 );
-const description = computed(() =>
-  props.type ? pickText(props.type.description, uiLang.value) : '',
+/** 植入体和增效剂所在的分类 */
+const IMPLANT_CATEGORY = 20;
+const isImplant = ref(false);
+watch(
+  () => props.type?.groupID,
+  async (groupID) => {
+    const group = groupID ? await getGroup(groupID).catch(() => undefined) : undefined;
+    if (props.type?.groupID === groupID) isImplant.value = group?.categoryID === IMPLANT_CATEGORY;
+  },
+  { immediate: true },
 );
+const description = computed(() => {
+  const text = props.type ? pickText(props.type.description, uiLang.value) : '';
+  return isImplant.value ? highlightImplant(text) : text;
+});
 
 const loading = ref(false);
 const dogma = ref<SdeTypeDogma>();
@@ -185,6 +202,9 @@ watch([loading, canCompare, hasAttributes], () => {
     (activeTab.value === 'attributes' && !hasAttributes.value);
   if (missing) activeTab.value = 'description';
 });
+
+/** 换行照原文 */
+const descriptionStyle = { color: cssColor(TRAIT_COLORS.description), whiteSpace: 'pre-wrap' as const };
 </script>
 
 <template>
@@ -194,7 +214,9 @@ watch([loading, canCompare, hasAttributes], () => {
 
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
       <div class="type-overview">
-        <div class="prose"><EveHtml :text="description" /></div>
+        <div class="prose" :style="descriptionStyle">
+          <EveHtml :text="description" />
+        </div>
         <TypeBonuses v-if="hasBonuses" class="type-overview-bonuses" :bonus="bonus" :units="units" />
       </div>
     </n-tab-pane>

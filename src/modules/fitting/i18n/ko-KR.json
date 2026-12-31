@@ -275,6 +275,8 @@
       "noCompatibleCharge": "이 탄약을 쓸 수 있는 장착 모듈이 없습니다",
       "shipBonuses": "보너스",
       "roleBonus": "역할 보너스",
+      "miscBonus": "기타 보너스",
+      "perLevel": "{skill} 스킬 레벨당:",
       "dock": {
         "implants": "임플란트",
         "boosters": "부스터",

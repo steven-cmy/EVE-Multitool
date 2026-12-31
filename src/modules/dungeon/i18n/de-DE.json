@@ -12,7 +12,7 @@
     "noKind": "Nicht angegeben",
     "unknown": "Unbekannt",
     "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. NPCs, Wellen und Beute stammen aus dem EVE University Wiki, das nicht jeden Ort abdeckt.",
-    "fine": "Raumdaten aus dem Spielclient {client}.",
+    "fine": "Raumdaten aus dem Spielclient {client}. Rote Kreise sind mögliche Spawnpunkte, ihre Größe ist nur schematisch.",
     "filter": {
       "search": "Name, auch auf Englisch",
       "kind": "Art",
@@ -47,10 +47,12 @@
       "sentry": "Geschütz",
       "box": "Behälter",
       "boss": "Overseer-Struktur",
+      "spawn": "Spawnpunkt",
       "ore": "Erz und Eis",
       "structure": "Andere Bauten",
       "cloud": "Wolke"
     },
+    "spawnNote": "An Spawnpunkten können NPCs erscheinen; welche Gruppe oder Welle, ist unbekannt. Die Position ist aus Auslösern im Client abgeleitet, die Kreisgröße ist nur schematisch.",
     "room": {
       "name": "Raum {number}",
       "all": "Übersicht",
@@ -100,7 +102,7 @@
     "sources": {
       "title": "Quellen",
       "client": "Räume, Objekte, Schiffsbeschränkungen und Meldungen beim Betreten: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
-      "guess": "Abgeleitet, nicht im Client angegeben: die Ankunft hinter Toren, jedes Torziel mit dem Zusatz „vermutet“ und dass die Meldung beim Betreten des Raums erscheint.",
+      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Ankunft hinter Toren, jedes Torziel mit dem Zusatz „vermutet“ und dass die Meldung beim Betreten des Raums erscheint.",
       "wiki": "NPCs, Wellen und Beute:"
     },
     "rats": {

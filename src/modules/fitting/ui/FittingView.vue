@@ -158,26 +158,19 @@
                     :type-id="fit.ship.type_id"
                     :name="typeName(fit.ship.type_id)"
                     :icon="false"
-                    new-tab
                   />
                 </template>
                 <div class="fw-ship-info">
                   <b>{{ typeName(fit.ship.type_id) }}</b>
                   <p v-if="shipInfo.loading">{{ i18n.t('fitting.loading') }}</p>
-                  <EveHtml v-else-if="shipInfo.description" :text="shipInfo.description" />
+                  <EveHtml
+                    v-else-if="shipInfo.description"
+                    :text="shipInfo.description"
+                    :style="{ color: descriptionColor, whiteSpace: 'pre-wrap' }"
+                  />
                   <template v-if="shipInfo.bonuses.length > 0">
                     <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
-                    <div
-                      v-for="(bonus, index) in shipInfo.bonuses"
-                      :key="index"
-                      class="fw-ship-bonus"
-                    >
-                      <span v-if="bonus.title" class="fw-ship-bonus-title">{{ bonus.title }}</span>
-                      <span v-if="bonus.value" class="fw-ship-bonus-value num">{{
-                        bonus.value
-                      }}</span>
-                      <EveHtml v-if="bonus.text" :text="bonus.text" class="fw-ship-bonus-text" />
-                    </div>
+                    <TraitList :groups="shipInfo.bonuses" />
                   </template>
                 </div>
               </n-popover>
@@ -341,7 +334,6 @@
                 :type-id="fit.ship.type_id"
                 :name="typeName(fit.ship.type_id)"
                 :icon="false"
-                new-tab
             /></b>
           </div>
         </template>
@@ -543,7 +535,6 @@
                 :type-id="row.typeID"
                 :name="typeName(row.typeID)"
                 :icon="false"
-                new-tab
               />
               <span class="num">×{{ row.quantity }}</span>
               <PriceText :value="row.total" />
@@ -868,6 +859,8 @@ import type { FitHistoryEntry } from '@/modules/fitting/ui/useFitHistory';
 import HistoryStrip from '@/modules/fitting/ui/HistoryStrip.vue';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
+import TraitList from '@/shared/type/TraitList.vue';
+import { cssColor, TRAIT_COLORS } from '@/shared/eve-text/palette';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import { useFitPreview } from '@/modules/fitting/ui/useFitPreview';
 import { blockingViolation } from '@/modules/fitting/domain/placement';
@@ -913,7 +906,9 @@ import FitSaveAs from '@/modules/fitting/ui/FitSaveAs.vue';
 import { useFitEsi } from '@/modules/fitting/ui/useFitEsi';
 import { mutatedCount } from '@/modules/fitting/domain/esiFitting';
 import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
+const descriptionColor = cssColor(TRAIT_COLORS.description);
 const {
   CURRENT_KEY,
   TABS_KEY,
@@ -1600,10 +1595,18 @@ const otherViolations = computed(
   () => groupedViolations.value.filter((group) => group.key !== 'skill').length,
 );
 
+/** 后退回来时重新打开原来开着的舱室；要等装配载入后再开 */
+const keptBay = keepOnBack(
+  'fit.bay',
+  computed({ get: () => bayPopup.value, set: () => undefined }),
+);
+
 onMounted(async () => {
   bindViewport();
 
   restoreTabs();
+  const bay = keptBay();
+  if (bay) toggleBay(bay);
   resumeEditing();
   window.addEventListener('pagehide', flushTabs);
   try {
@@ -1630,6 +1633,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  // 点链接离开时也存下没保存的改动，后退回来接着改
+  flushTabs();
   unbindViewport();
   window.removeEventListener('keydown', onKeydown);
   window.removeEventListener('pagehide', flushTabs);
@@ -2026,26 +2031,6 @@ onBeforeUnmount(() => {
   font-size: var(--t-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.fw-ship-bonus {
-  display: flex;
-  gap: 6px;
-  line-height: 1.45;
-}
-
-.fw-ship-bonus-title {
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.fw-ship-bonus-value {
-  flex: 0 0 auto;
-  color: var(--text);
-}
-
-.fw-ship-bonus-text {
-  flex: 1 1 auto;
 }
 
 .fw-empty-ship {

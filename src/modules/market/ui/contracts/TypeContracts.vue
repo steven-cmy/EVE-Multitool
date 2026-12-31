@@ -126,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getContractsByType,
@@ -154,6 +154,7 @@ import { formatLeft } from '../orderFormat';
 import ContractDetailModal from './ContractDetailModal.vue';
 import { useContractItemText } from './useContractItemText';
 import { useContractPlaces } from './useContractPlaces';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * 含这个物品的全部公开合同（出售、收购、以物易物、拍卖），默认列出所有星域的；点一行看详情。
@@ -191,6 +192,9 @@ const here = ref(false);
 const sort = ref(DEFAULT_CONTRACT_SORT);
 const limit = ref(PAGE);
 const opened = ref<number>();
+for (const [name, state] of Object.entries({ kind, here, sort, limit, opened })) {
+  keepOnBack(`contracts.${props.typeId}.${name}`, state as Ref<unknown>);
+}
 
 const kindText = (value: ContractKind) => i18n.t(`market.contracts.kind.${value}`);
 const ariaSort = (column: ContractColumn) =>

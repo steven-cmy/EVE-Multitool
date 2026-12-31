@@ -521,6 +521,7 @@ export class StarMap {
       },
       click: this.pickAt,
       doubleClick: (x, y) => {
+        if (this.labelButtonAt(x, y)) return;
         const id = this.pick(x, y);
         if (id === undefined) return;
         if (this.mode === '2d') this.focus(id);
@@ -537,10 +538,11 @@ export class StarMap {
   private hover = (event: PointerEvent) => {
     // 拖动时不找；触屏没有悬停
     if (event.buttons || event.pointerType === 'touch') return;
+    const label = this.labelButtonAtClient(event.clientX, event.clientY);
     const id = this.pick(event.offsetX, event.offsetY);
+    this.renderer.domElement.style.cursor = label || id !== undefined ? 'pointer' : '';
     if (id === this.hovered) return;
     this.hovered = id;
-    this.renderer.domElement.style.cursor = id === undefined ? '' : 'pointer';
     this.requestRender();
   };
   /** 名称盖在画布上，不接收指针；指着名称，或指着点时它旁边的名称 */
@@ -662,9 +664,29 @@ export class StarMap {
   private motionChanged = () => this.requestRender();
 
   private pickAt = (x: number, y: number, keys: ClickKeys) => {
+    // 标签不接收指针事件（否则会抢走双指里的那一根手指），这里按坐标命中
+    const label = this.labelButtonAt(x, y);
+    if (label) return void label.click();
     const id = this.pick(x, y);
     if (id !== undefined) this.events.onPick(id, keys);
   };
+
+  /** 画布坐标下的可点击标签（星域、星座、地标） */
+  private labelButtonAt(x: number, y: number): HTMLButtonElement | undefined {
+    const box = this.renderer.domElement.getBoundingClientRect();
+    return this.labelButtonAtClient(box.left + x, box.top + y);
+  }
+
+  /** 窗口坐标下的可点击标签 */
+  private labelButtonAtClient(x: number, y: number): HTMLButtonElement | undefined {
+    for (const node of this.labelNodes.values()) {
+      if (node.tagName !== 'BUTTON') continue;
+      const box = node.getBoundingClientRect();
+      if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+        return node as HTMLButtonElement;
+      }
+    }
+  }
 
   private pick(x: number, y: number): number | undefined {
     let best: number | undefined;

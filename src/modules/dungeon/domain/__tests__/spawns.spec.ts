@@ -19,7 +19,7 @@ const planOf = (id: number) =>
 const plan = planOf(101);
 const [first, second, third, fourth, sentries] = plan.groups;
 
-it('怪只归到房间，配上的刷新区不用；炮台来自客户端；没有配上的写明是哪一种', () => {
+it('怪只归到房间，配上的刷怪点不用；炮台来自客户端；没有配上的写明是哪一种', () => {
   expect([first, second, third].map((group) => [group!.room, group!.things])).toEqual([
     [1, []],
     [1, []],

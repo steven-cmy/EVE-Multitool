@@ -9,6 +9,7 @@ import { COST_KINDS } from '@/modules/industry/domain/plan/breakdown';
 import { savingSpot, targetLine, type Saving, type SavingChange, type SavingsResult } from '@/modules/industry/domain/plan/savings';
 import { useCostOrder } from '@/modules/industry/store/useCostOrder';
 import type { usePlan } from '@/modules/industry/store/usePlan';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
@@ -35,6 +36,7 @@ const sections = computed(() =>
 /** 每项先列省得最多的几处 */
 const LIMIT = 8;
 const open = ref<ReadonlySet<string>>(new Set());
+keepOnBack('plan.savings', open);
 const toggle = (key: string) => {
   const next = new Set(open.value);
   if (!next.delete(key)) next.add(key);

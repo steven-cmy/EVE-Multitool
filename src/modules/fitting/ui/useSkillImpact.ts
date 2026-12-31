@@ -3,6 +3,7 @@ import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
 import type { AffectingSkill } from '@/modules/fitting/domain/engine/skillImpact';
 import type { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import type { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type SkillImpactDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -17,6 +18,8 @@ export function useSkillImpact(deps: SkillImpactDeps) {
   const showSkills = ref(false);
   /** 看哪件装备；没有时只列出临时改过的技能 */
   const skillSlot = ref<{ kind: RackKind; index: number }>();
+  keepOnBack('fit.skills', showSkills);
+  keepOnBack('fit.skillSlot', skillSlot);
   const affecting = shallowRef<AffectingSkill[]>();
   const skillsError = ref<string>();
 
@@ -52,8 +55,9 @@ export function useSkillImpact(deps: SkillImpactDeps) {
       }
     }
   });
-  watch(activeTabId, () => {
-    showSkills.value = false;
+  watch(activeTabId, (_id, before) => {
+    // 打开页面时载入上次的标签页，不算切换
+    if (before !== undefined) showSkills.value = false;
   });
 
   return { showSkills, skillItem, affecting, skillsError, openSkills };

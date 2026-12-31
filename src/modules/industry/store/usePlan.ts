@@ -3,7 +3,7 @@ import { backendState } from '@/core/backend';
 import { contractKey, getContractPrices, type ContractPrice, type ContractPriceRequest } from '@/core/backend/contracts';
 import { getReferencePrices } from '@/core/capabilities/prices';
 import { getSkillBonus } from '@/core/industry';
-import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/core/sde';
+import { getSearchRowMap, getTypeDogma, listAllGroups } from '@/core/sde';
 import { loadFacility, type LoadedFacility } from '@/modules/industry/store/planFacility';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { usePlanCrew } from '@/modules/industry/store/usePlanCrew';
@@ -146,16 +146,13 @@ export function usePlan() {
       if (!ready || bookReady.value) return;
       try {
         await Promise.all([ensureReactionRigDefs(), planetary.load()]);
-        const [table, fitting] = await Promise.all([loadBlueprintMap(), loadFittingIndexRows().catch(() => [])]);
-        const fit = new Map(fitting.map((row) => [row[0], row] as const));
+        const [table, groups] = await Promise.all([loadBlueprintMap(), listAllGroups()]);
+        const categoryOf = new Map(groups.map((group) => [group.groupID, group.categoryID]));
         industryBook.value = buildRecipeBook({
           blueprints: table.values(),
           rigProductOf: (id) => {
-            const row = fit.get(id);
-            // 不在装配索引里的（组件等）只能按组判断改装件适用性
-            return row
-              ? { categoryID: row[1], groupID: row[2], metaGroupID: row[3] }
-              : { categoryID: 0, groupID: rowOf(id)?.[3] ?? 0 };
+            const groupID = rowOf(id)?.[3] ?? 0;
+            return { groupID, categoryID: categoryOf.get(groupID) ?? 0 };
           },
           groupOf: (id) => rowOf(id)?.[3],
           englishNameOf: (id) => rowOf(id)?.[1] ?? '',
@@ -324,6 +321,7 @@ export function usePlan() {
           product ? combineRigs(m.manufacturingRigs, product, m.security) : { material: 1, time: 1, cost: 1 },
         costIndex: m.costIndex,
         facilityTax: m.tax,
+        exordiumTax: m.exordiumTax,
         alpha,
       },
       reaction: {
@@ -335,7 +333,7 @@ export function usePlan() {
         skillPercentPerLevel: perLevel.value.reactions,
         blocked: r.security === 'hi',
       },
-      invention: { costIndex: i.costIndex, costBonus: i.bonuses.cost, facilityTax: i.tax, alpha, timeBonus: i.bonuses.time },
+      invention: { costIndex: i.costIndex, costBonus: i.bonuses.cost, facilityTax: i.tax, exordiumTax: i.exordiumTax, alpha, timeBonus: i.bonuses.time },
       copying: {
         costIndex: c.costIndex,
         costBonus: c.bonuses.cost,

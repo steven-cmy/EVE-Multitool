@@ -34,7 +34,7 @@
           >
             <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" :draggable="false" />
             <span class="dock-name">
-              <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
+              <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" />
               <small v-if="row.slotLabel" class="dock-slot">{{ row.slotLabel }}</small>
             </span>
           </span>

@@ -19,6 +19,7 @@ import {
   INDUSTRY_SKILL_TYPE_ID,
   INDUSTRY_TIME_ATTRIBUTE_ID,
   STRUCTURE_TYPE_IDS,
+  exordiumTaxOf,
 } from '@/modules/industry/domain/constants';
 import {
   STRUCTURE_CALIBRATION_FALLBACK,
@@ -201,6 +202,7 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     { immediate: true },
   );
   const costIndex = computed(() => costIndices.value?.manufacturing ?? 0);
+  const exordiumTax = computed(() => exordiumTaxOf('manufacturing', systemRow.value?.[3]));
 
   const adjustedPrices = ref<Map<number, number>>(new Map());
   const pricesError = ref(false);
@@ -239,6 +241,7 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     securityStatus,
     security,
     costIndex,
+    exordiumTax,
     indexError,
     adjustedPrices,
     pricesError,

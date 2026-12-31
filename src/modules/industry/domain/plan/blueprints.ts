@@ -60,10 +60,9 @@ export function blueprintWays(recipe: Recipe): BlueprintWay[] {
 }
 
 /** 拷贝任务要用的数据，和发明里拷贝 T1 蓝图是同一种任务 */
-export const copySource = (recipe: Recipe): Pick<InventionSource, 'copySeconds' | 't1Materials' | 't1BlueprintTypeID' | 'relic'> => ({
+export const copySource = (recipe: Recipe): Pick<InventionSource, 'copySeconds' | 't1Materials'> => ({
   copySeconds: recipe.copySeconds ?? 0,
   t1Materials: recipe.copyMaterials ?? recipe.materials,
-  t1BlueprintTypeID: recipe.blueprintTypeID,
 });
 
 /** 用户的选择 → 计划怎么算。自己拷贝时用自己那张原版的 ME 和 TE，没有就按研究满的算；拷贝当成品时，每张默认拷满流程 */
