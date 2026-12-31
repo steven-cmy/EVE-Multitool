@@ -108,7 +108,10 @@ beforeEach(async () => {
     });
   }) as never);
   const box = document.createElement('div');
-  Object.defineProperties(box, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+  Object.defineProperties(box, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
   document.body.append(box);
 });
 afterEach(() => {
@@ -247,6 +250,21 @@ it('牌子的数据只在开着、够大、不是从上往下看时要一次', a
     signs: { 5: 'caldari' },
     noPosters: false,
   });
+});
+
+it.each([
+  // 800x300 画布、靠近后星门半径约 183 像素：以前 200 才申请，现在和预览共用 BOARDS_FROM
+  [300, 1],
+  // 800x150：半径约 91 像素，还是太小
+  [150, 0],
+])('牌子的数据按共享阈值申请：画布高 %i 时申请 %i 次', async (height, times) => {
+  Object.defineProperty(document.body.firstElementChild as HTMLElement, 'clientHeight', {
+    value: height,
+    configurable: true,
+  });
+  await open([gate(1, 0)], PRESETS.high);
+  play(500);
+  expect(onBoards).toHaveBeenCalledTimes(times);
 });
 
 it('一直画得很慢时通知一次；自己选过的不量', async () => {

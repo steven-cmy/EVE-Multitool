@@ -470,9 +470,9 @@ it('牌子：够大才下载，只要用得上的图；从上往下看和关掉�
     }
     return loadPackFile.mock.calls.filter(([file]) => file === 'b.bin').length;
   };
-  expect(await show(199)).toBe(0);
+  expect(await show(99)).toBe(0);
   expect(await show(300, true)).toBe(0);
-  expect(await show(200)).toBe(1);
+  expect(await show(100)).toBe(1);
   expect(loadPackBytes).toHaveBeenCalledTimes(1);
   expect(loadPackBytes.mock.calls[0]![0]).toBe('s.bin');
   models.dispose();
