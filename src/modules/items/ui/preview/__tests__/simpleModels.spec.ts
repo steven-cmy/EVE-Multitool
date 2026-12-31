@@ -332,23 +332,23 @@ describe('换画质', () => {
 
     const off = { ...MEDIUM, motion: false };
     const models = new SimpleModels(() => {}, full, off);
-    draw(models, 90);
+    draw(models, 49);
     await settle();
     expect(asked()).toEqual(['high.bin']);
-    draw(models, 120);
+    draw(models, 50);
     await settle();
     expect(asked()).toEqual(['high.bin', 'lights.bin']);
-    draw(models, 120);
+    draw(models, 50);
     expect(models.moving).toBe(false);
     models.setQuality(MEDIUM);
-    draw(models, 120);
+    draw(models, 50);
     expect(models.moving).toBe(true);
     expect(asked()).toEqual(['high.bin', 'lights.bin', 'motion.bin']);
     models.setQuality({ ...off, lights: false });
-    draw(models, 120);
+    draw(models, 50);
     expect(models.moving).toBe(false);
     models.setQuality(off);
-    draw(models, 120);
+    draw(models, 50);
     expect(asked().slice(-1)).toEqual(['lights.bin']);
   });
 
