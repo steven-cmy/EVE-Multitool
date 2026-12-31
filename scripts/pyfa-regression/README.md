@@ -88,3 +88,10 @@ devDependency `@eveshipfit/sde-pyfa`（`@eveshipfit/sde@14.3798390.1` 的别名�
 
 PyFa 换了数据版本以后，要把这个别名指向对应的 `@eveshipfit/sde` 版本再重新生成。否则物品属性
 改动会表现为一大片不一致。
+
+只换数据版本、不重新挑选装配时，可以复用现有夹具的 EFT 和条件，用 PyFa 重算答案：
+
+```
+node scripts/pyfa-regression/refresh.mjs <PyFa 目录>
+PYFA_UPDATE=1 npx vitest run src/modules/fitting/domain/__tests__/pyfa.spec.ts
+```

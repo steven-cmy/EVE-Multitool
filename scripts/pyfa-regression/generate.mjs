@@ -344,7 +344,11 @@ function writeFixture(pyfaDir, cacheDir, cases, fixtureName, graphs) {
     });
   }
   mkdirSync(fixtureDir, { recursive: true });
-  writeFileSync(join(fixtureDir, fixtureName), `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out, ...(graphs ? { graphs: solvedGraphs(graphs, output.graphs) } : {}) })}\n`);
+  const sdeVersion = JSON.parse(
+    readFileSync(join(root, 'node_modules/@eveshipfit/sde-pyfa/package.json'), 'utf8'),
+  ).version;
+  const pyfaSde = Number(sdeVersion.split('.')[1]);
+  writeFileSync(join(fixtureDir, fixtureName), `${JSON.stringify({ pyfaSde, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out, ...(graphs ? { graphs: solvedGraphs(graphs, output.graphs) } : {}) })}\n`);
   console.log(`cases ${out.length}`);
 }
 

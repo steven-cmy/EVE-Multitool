@@ -99,6 +99,14 @@ def make_character(mode, rng):
     return character
 
 
+def make_resolved_character(levels):
+    character = Character('resolved', 5)
+    for item in SKILL_ITEMS:
+        level = levels.get(str(item.ID), levels.get(item.ID, 5))
+        character.getSkill(item).setLevel(int(level), ignoreRestrict=True)
+    return character
+
+
 def set_states(fit, cfg, rng):
     fit.calculateModifiedAttributes()
     for mod in fit.modules:
@@ -301,31 +309,26 @@ def graph_values(graph):
             for axis, metric, x in graph['points']]
 
 
-def compute(eft, cfg, case_id=None):
-    rng = random.Random(cfg.get('seed', 0))
-    if cfg.get('mutate') is not None:
-        eft = mutate(eft, cfg['mutate'])
-    fit = importEft(eft.splitlines())
-    if fit is None:
-        raise RuntimeError('import failed')
-    fit.character = make_character(cfg.get('skills', 'all5'), rng)
-    fit.pilotSecurity = cfg.get('security', 0)
-    for item in list(fit.modules) + list(fit.drones) + list(fit.fighters):
-        if getattr(item, 'owner', None) is None:
-            item.owner = fit
-    damage = cfg.get('damage', [1, 1, 1, 1])
-    fit.damagePattern = DamagePattern(*damage)
-    fit.factorReload = False
+RACK_CODE = {'high': 'h', 'medium': 'm', 'low': 'l', 'rig': 'r', 'subsystem': 's', 'service': 'v'}
+STATE_BY_CODE = {'offline': FittingModuleState.OFFLINE, 'online': FittingModuleState.ONLINE,
+                 'active': FittingModuleState.ACTIVE, 'overload': FittingModuleState.OVERHEATED}
 
-    for type_id in cfg.get('implants', []):
+
+def apply_resolved(fit, cfg, resolved, rng):
+    """按夹具里已经确定的技能、状态、无人机等条件重算，不给随机条件重新抽样"""
+    fit.character = make_resolved_character(resolved['skills'])
+    for entry in resolved.get('implants', []):
+        type_id = entry[0] if isinstance(entry, list) else entry
         item = market.getItem(type_id)
         if item is not None:
             try:
                 fit.implants.append(Implant(item))
             except ValueError:
                 pass
-    for spec in cfg.get('boosters', []):
-        item = market.getItem(spec['name'])
+    for spec in resolved.get('boosters', []):
+        type_id = spec[0] if isinstance(spec, list) else spec['type_id']
+        active = spec[2] if isinstance(spec, list) and len(spec) > 2 else spec.get('active', [])
+        item = market.getItem(type_id)
         if item is None:
             continue
         try:
@@ -334,15 +337,90 @@ def compute(eft, cfg, case_id=None):
             continue
         fit.boosters.append(booster)
         for side_effect in booster.sideEffects:
-            side_effect.active = spec['side'] == 'all' or (spec['side'] == 'random' and rng.random() < 0.5)
-    if cfg.get('mode') is not None and fit.ship.modes:
-        modes = list(fit.ship.modes)
-        fit.mode = modes[cfg['mode'] % len(modes)]
+            side_effect.active = side_effect.effectID in active
+    mode_id = resolved.get('mode')
+    if mode_id is not None and fit.ship.modes:
+        fit.mode = next((mode for mode in fit.ship.modes if mode.item.ID == mode_id), None)
 
     add_scenario(fit, cfg)
-    set_states(fit, cfg, rng)
-    launch_drones(fit, cfg, rng)
-    launch_fighters(fit)
+    target_states = {}
+    for code in resolved.get('states', '').split():
+        if len(code) >= 3:
+            target_states[(code[0], int(code[1:-1]))] = code[-1]
+    positions = {}
+    for mod in fit.modules:
+        if mod.slot not in RACK:
+            continue
+        index = positions.get(mod.slot, 0)
+        positions[mod.slot] = index + 1
+        if mod.isEmpty:
+            continue
+        key = (RACK_CODE[RACK[mod.slot]], index)
+        state_name = target_states.get(key)
+        if state_name is None:
+            continue
+        target = STATE_BY_CODE[state_name]
+        mod.state = target
+        allowed = mod.canHaveState(target)
+        if allowed is not True:
+            mod.state = allowed if allowed is not False else FittingModuleState.ONLINE
+    drone_counts = {str(key): int(value) for key, value in resolved.get('drones', {}).items()}
+    for drone in fit.drones:
+        drone.amountActive = drone_counts.get(str(drone.itemID), 0)
+    fighter_ids = {str(entry[0]) for entry in resolved.get('fighters', [])}
+    for fighter in fit.fighters:
+        fighter.active = str(fighter.itemID) in fighter_ids
+    fit.clear()
+    fit.calculateModifiedAttributes()
+
+
+def compute(eft, cfg, case_id=None):
+    rng = random.Random(cfg.get('seed', 0))
+    resolved = cfg.get('resolved')
+    if resolved is None and cfg.get('mutate') is not None:
+        eft = mutate(eft, cfg['mutate'])
+    fit = importEft(eft.splitlines())
+    if fit is None:
+        raise RuntimeError('import failed')
+    if resolved is None:
+        fit.character = make_character(cfg.get('skills', 'all5'), rng)
+    fit.pilotSecurity = cfg.get('security', 0)
+    for item in list(fit.modules) + list(fit.drones) + list(fit.fighters):
+        if getattr(item, 'owner', None) is None:
+            item.owner = fit
+    damage = cfg.get('damage', [1, 1, 1, 1])
+    fit.damagePattern = DamagePattern(*damage)
+    fit.factorReload = False
+
+    if resolved is not None:
+        apply_resolved(fit, cfg, resolved, rng)
+    else:
+        for type_id in cfg.get('implants', []):
+            item = market.getItem(type_id)
+            if item is not None:
+                try:
+                    fit.implants.append(Implant(item))
+                except ValueError:
+                    pass
+        for spec in cfg.get('boosters', []):
+            item = market.getItem(spec['name'])
+            if item is None:
+                continue
+            try:
+                booster = Booster(item)
+            except ValueError:
+                continue
+            fit.boosters.append(booster)
+            for side_effect in booster.sideEffects:
+                side_effect.active = spec['side'] == 'all' or (spec['side'] == 'random' and rng.random() < 0.5)
+        if cfg.get('mode') is not None and fit.ship.modes:
+            modes = list(fit.ship.modes)
+            fit.mode = modes[cfg['mode'] % len(modes)]
+
+        add_scenario(fit, cfg)
+        set_states(fit, cfg, rng)
+        launch_drones(fit, cfg, rng)
+        launch_fighters(fit)
 
     FITS[case_id] = fit
     states = []
