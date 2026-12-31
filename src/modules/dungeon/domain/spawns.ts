@@ -1,7 +1,6 @@
 import type { Localized } from '@/core/sde/types';
 import type { DamageValues } from '@/shared/fit/resist';
-import { cameraAxes, dot, type Vec3 } from '@/shared/orbit/camera';
-import { type Room, UNIT } from './data';
+import type { Room } from './data';
 
 /** data/spawns.json，由 scripts/dungeon-wiki/build.mjs 从 wiki 页面整理 */
 export interface SpawnsFile {
@@ -49,6 +48,7 @@ interface GroupRow {
   until?: number | null;
   group?: number | string;
   away?: [number, number];
+  /** 配上的刷新区，页面不用，原因见 data.ts 的 RoomRow */
   spawn?: number[];
   checked?: false;
   later?: 1;
@@ -182,7 +182,7 @@ export interface Group {
   /** 说明里归不进上面几项的，wiki 原文 */
   label?: string;
   checked: boolean;
-  /** 图上是哪几样：对上的刷新区，或者炮台 */
+  /** 图上是哪几座炮台；别的怪不知道刷在哪里，是空的 */
   things: number[];
   /** 客户端摆着的炮台，不是 wiki 写的 */
   sentries: boolean;
@@ -205,7 +205,6 @@ export interface Plan {
   boxes: Box[];
 }
 
-const same = (a: Vec3, b: readonly number[]) => a.every((value, i) => value === b[i]! * UNIT);
 const countOf = (count: CountRow | undefined): Range | undefined => {
   if (count === undefined) return undefined;
   return typeof count === 'number' ? [count, count] : [count[0], count[1] ?? Infinity];
@@ -232,7 +231,6 @@ export function buildPlan(
   const several = file.several[dungeonID];
   const groups = (found?.groups ?? []).map((row, id): Group => {
     const room = row.room === undefined ? undefined : rooms[row.room];
-    const spot = row.spawn && room?.spawns.find(({ at }) => same(at, row.spawn!));
     return {
       id,
       room: room?.index,
@@ -245,7 +243,7 @@ export function buildPlan(
       away: row.away,
       label: row.label,
       checked: row.checked !== false,
-      things: spot ? [spot.id] : [],
+      things: [],
       sentries: false,
       from: row.from,
       rats: row.rats.map((rat) => ({
@@ -378,7 +376,7 @@ export function totals(groups: readonly Group[]): Totals {
   return out as unknown as Totals;
 }
 
-export const GROUPINGS = ['wave', 'room', 'spawn', 'size'] as const;
+export const GROUPINGS = ['wave', 'room', 'size'] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 export const SORTS = ['page', 'dps', 'hp', 'bounty'] as const;
 export type Sort = (typeof SORTS)[number];
@@ -478,7 +476,7 @@ export function sections(groups: readonly Group[], by: Grouping, sort: Sort): Se
   );
   for (const group of ordered) {
     const place = `${group.room ?? group.place ?? '?'}`;
-    const key = [place, by === 'wave' ? waveKey(group) : by === 'spawn' ? group.id : ''].join(' ');
+    const key = [place, by === 'wave' ? waveKey(group) : ''].join(' ');
     found.set(key, [...(found.get(key) ?? []), group]);
   }
   return [...found].map(([key, mine]) => ({
@@ -510,14 +508,6 @@ export function causes(group: Group, groups: readonly Group[]): { rat: Rat; how:
         return target === group.wave ? [{ rat, how }] : [];
       }),
     );
-}
-
-const { right, up } = cameraAxes({ target: [0, 0, 0], yaw: 0, pitch: Math.PI / 2, distance: 1 });
-/** 俯视图上在落点的几点钟方向 */
-export function clock(at: Vec3, landing: Vec3): number {
-  const way = at.map((value, i) => value - landing[i]!) as unknown as Vec3;
-  const turn = Math.atan2(dot(way, right), dot(way, up)) / (Math.PI * 2);
-  return ((Math.round(turn * 12) + 11) % 12) + 1;
 }
 
 const fold = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '');

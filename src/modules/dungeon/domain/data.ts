@@ -27,6 +27,7 @@ export interface DungeonsFile {
     gates: number,
     sentries: number,
     boxes: number,
+    /** 刷新区，页面不用，见下面 RoomRow */
     spawns: number,
   ][];
 }
@@ -42,6 +43,11 @@ export interface RoomRow {
   landing?: number[];
   guess?: 1;
   gates?: number[][];
+  /**
+   * 刷新区：[x, y, z, 几群, 怪群编号……]，按客户端的触发器推断。页面不用，也不用 spawns.json 里配上的
+   * `spawn`：哪一群刷在哪一处大多不知道，配上的那些里，三分之二只是因为那一间只有一处。所以怪只归到房间，
+   * 距离只写 wiki 写的。数据和配对脚本（scripts/dungeon-wiki/match.mjs）留着，等有准确的来源再用。
+   */
   spawns?: number[][];
   items: number[][];
 }
@@ -49,26 +55,14 @@ export interface RoomRow {
 export const SHARDS = 32;
 export const UNIT = 10;
 export const ITEM_KINDS = ['gate', 'sentry', 'box', 'boss', 'ore', 'structure', 'cloud'] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
 /** 图上能开关的种类，也是列表里的顺序 */
-export const KINDS = [
-  'gate',
-  'spawn',
-  'sentry',
-  'box',
-  'boss',
-  'ore',
-  'structure',
-  'cloud',
-] as const;
-export type Kind = (typeof KINDS)[number];
+export type Kind = (typeof ITEM_KINDS)[number];
 
 export interface Counts {
   rooms: number;
   gates: number;
   sentries: number;
   boxes: number;
-  spawns: number;
 }
 export interface Site {
   id: number;
@@ -111,16 +105,16 @@ export interface DungeonList {
 
 /** SDE 里的“未知”势力 */
 const UNKNOWN_FACTION = 500021;
-const NO_COUNTS: Counts = { rooms: 0, gates: 0, sentries: 0, boxes: 0, spawns: 0 };
+const NO_COUNTS: Counts = { rooms: 0, gates: 0, sentries: 0, boxes: 0 };
 const factionOf = (id: number) => (id === UNKNOWN_FACTION ? 0 : id);
 const goods = (typeID: number, count: number): Goods | undefined =>
   typeID ? { typeID, count } : undefined;
 
 export function buildList(file: DungeonsFile): DungeonList {
   const counts = new Map(
-    file.counts.map(([id, rooms, gates, sentries, boxes, spawns]) => [
+    file.counts.map(([id, rooms, gates, sentries, boxes]) => [
       id,
-      { rooms, gates, sentries, boxes, spawns },
+      { rooms, gates, sentries, boxes },
     ]),
   );
   const about = new Map(file.missionDungeons.map(([id, ...rest]) => [id, rest]));
@@ -159,19 +153,18 @@ export function buildList(file: DungeonsFile): DungeonList {
   };
 }
 
-interface Placed {
+/** 摆放物 */
+export interface Thing {
   /** 整个副本里不重复 */
   id: number;
   at: Vec3;
   /** 离落点多远（米），算到物体表面；没有落点时没有 */
   away?: number;
-}
-export interface Item extends Placed {
-  kind: ItemKind;
+  kind: Kind;
   typeID: number;
   name: Localized;
 }
-export interface Gate extends Item {
+export interface Gate extends Thing {
   kind: 'gate';
   /** 通向第几间（从 0 数）；没有时不知道 */
   to?: number;
@@ -179,11 +172,6 @@ export interface Gate extends Item {
   sure: boolean;
   /** 允许进入的舰船清单（SDE typeLists） */
   ships: number[];
-}
-export interface Spawn extends Placed {
-  kind: 'spawn';
-  /** 这一间的第几处，从 1 数，离落点近的在前 */
-  number: number;
 }
 export interface Room {
   index: number;
@@ -193,39 +181,29 @@ export interface Room {
   spot: Vec3;
   landing?: { at: Vec3; sure: boolean };
   gates: Gate[];
-  spawns: Spawn[];
   /** 其余的摆放物 */
-  items: Item[];
+  items: Thing[];
 }
-export type Thing = Gate | Spawn | Item;
 
-export const thingsIn = ({ gates, spawns, items }: Room): Thing[] => [
-  ...gates,
-  ...spawns,
-  ...items,
-];
+export const thingsIn = ({ gates, items }: Room): Thing[] => [...gates, ...items];
 
 const spotOf = (row: readonly number[], from: number): Vec3 => [
   row[from]! * UNIT,
   row[from + 1]! * UNIT,
   row[from + 2]! * UNIT,
 ];
-const byAway = (a: Placed, b: Placed) => (a.away ?? 0) - (b.away ?? 0) || a.id - b.id;
+const byAway = (a: Thing, b: Thing) => (a.away ?? 0) - (b.away ?? 0) || a.id - b.id;
 
 /** 一个副本的全部房间；没有这个副本时是 undefined */
 export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefined {
   let id = 0;
   return file.dungeons[dungeonID]?.map((row, index): Room => {
     const landing = row.landing && spotOf(row.landing, 0);
-    /** 加速门、建筑的半径不小，游戏里显示的距离是到表面的 */
-    const place = (at: Vec3, radius = 0): Placed => ({
-      id: ++id,
-      at,
-      away: landing && Math.max(0, distance(at, landing) - radius),
-    });
-    const item = (type: number, at: Vec3): Item => {
+    const item = (type: number, at: Vec3): Thing => {
       const [typeID, kind, radius, name] = file.types[type]!;
-      return { ...place(at, radius), kind: ITEM_KINDS[kind]!, typeID, name };
+      // 加速门、建筑的半径不小，游戏里显示的距离是到表面的
+      const away = landing && Math.max(0, distance(at, landing) - radius);
+      return { id: ++id, at, away, kind: ITEM_KINDS[kind]!, typeID, name };
     };
     const gates = (row.gates ?? []).map((gate): Gate => {
       const [type, , , , to, sure, ...ships] = gate;
@@ -237,10 +215,6 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
         ships,
       };
     });
-    const spawns = (row.spawns ?? [])
-      .map((spawn) => place(spotOf(spawn, 0)))
-      .sort(byAway)
-      .map((spawn, i): Spawn => ({ ...spawn, kind: 'spawn', number: i + 1 }));
     const items = row.items.flatMap(([type, ...spots]) =>
       Array.from({ length: spots.length / 3 }, (_, i) => item(type!, spotOf(spots, i * 3))),
     );
@@ -250,7 +224,6 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
       spot: row.spot as unknown as Vec3,
       landing: landing && { at: landing, sure: !row.guess },
       gates: gates.sort(byAway),
-      spawns,
       items: items.sort(byAway),
     };
   });

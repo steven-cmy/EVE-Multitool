@@ -118,10 +118,10 @@ it('总览写出每一间，点圈里进去，点空白不算', () => {
   expect(events.onPick).toHaveBeenCalledWith(undefined);
 });
 
-it('单间：写落点、门去哪里、刷新区编号和距离圈，都在画面里；点图标选中，落点拉线写距离', () => {
+it('单间：写落点、门去哪里和距离圈，都在画面里；点图标选中，落点拉线写距离', () => {
   const { scene, canvas, events } = setup(1);
   scene.setOptions(options());
-  expect(settle()).toEqual(expect.arrayContaining(['landing', 'to 2', '1', '2', '20 km']));
+  expect(settle()).toEqual(expect.arrayContaining(['landing', 'to 2', '20 km']));
   for (const { x, y } of written.filter(({ text }) => !text.endsWith('km'))) {
     expect(x > 0 && x < 900 && y > 0 && y < 600).toBe(true);
   }
@@ -136,7 +136,7 @@ it('单间：写落点、门去哪里、刷新区编号和距离圈，都在画�
 
 it('关掉的种类和距离圈不画', () => {
   const { scene } = setup(1);
-  scene.setOptions(options({ hidden: new Set(['spawn', 'gate']), rings: false }));
+  scene.setOptions(options({ hidden: new Set(['gate']), rings: false }));
   expect(settle()).toEqual(['landing']);
 });
 
@@ -204,7 +204,7 @@ it('没有房间时画布是空的；拆掉后不再画', () => {
   expect(thingsIn(rooms[0]!)).toHaveLength(1);
 });
 
-it('扰频画红圈、扰断画橙圈，不知道方向的写在圈边上；数据来晚了重新取景', () => {
+it('扰频画红圈、扰断画橙圈；正在看的那群怪的距离画成圈，字写在圈边上', () => {
   const { scene } = setup(1);
   settle();
   const context = document.createElement('canvas').getContext('2d')! as unknown as {
@@ -214,12 +214,12 @@ it('扰频画红圈、扰断画橙圈，不知道方向的写在圈边上；数�
   const rings: string[] = [];
   context.arc = () => rings.push(context.strokeStyle);
   scene.setRats({
-    marks: new Map([[rooms[1]!.spawns[0]!.id, ['scram', 'disrupt', 'web']]]),
-    bands: [{ room: 1, meters: 90000, text: 'far group', lit: false }],
+    marks: new Map([[rooms[1]!.items[0]!.id, ['scram', 'disrupt', 'web']]]),
+    bands: [{ room: 1, range: [80000, 90000], text: 'far group' }],
   });
   expect(settle()).toContain('far group');
   expect(rings).toContain(ABILITY_LOOK.scram.color);
   expect(rings).toContain(ABILITY_LOOK.disrupt.color);
-  scene.setOptions({ hidden: new Set(['spawn']), rings: true, top: false });
+  scene.setRats({ marks: new Map(), bands: [] });
   expect(settle()).not.toContain('far group');
 });

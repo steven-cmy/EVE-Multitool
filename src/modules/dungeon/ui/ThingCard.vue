@@ -3,8 +3,7 @@
     <header>
       <KindIcon :kind="thing.kind" />
       <h3>
-        <TypeLabel v-if="'typeID' in thing" :type-id="thing.typeID" :name="name" :icon="false" />
-        <template v-else>{{ name }}</template>
+        <TypeLabel :type-id="thing.typeID" :name="name" :icon="false" />
       </h3>
       <HudButton :icon="X" :label="$t('dungeon.deselect')" @click="emit('close')" />
     </header>
@@ -22,13 +21,9 @@
       </p>
       <GateShips :lists="gate.ships" />
     </template>
-    <template v-else-if="thing.kind === 'spawn'">
-      <SpawnRats :thing="thing" :room="room.index" @table="emit('table')" />
-      <p class="muted">{{ $t('dungeon.spawn.circle') }}</p>
-    </template>
-    <SpawnRats v-else-if="thing.kind === 'sentry'" :thing="thing" :room="room.index" />
+    <SentryStats v-else-if="thing.kind === 'sentry'" :sentry="thing" />
     <BoxContents
-      v-else-if="(thing.kind === 'box' || thing.kind === 'boss') && 'typeID' in thing"
+      v-else-if="thing.kind === 'box' || thing.kind === 'boss'"
       :item="thing"
       :room="room"
     />
@@ -40,11 +35,11 @@ import { computed } from 'vue';
 import { X } from '@vicons/tabler';
 import HudButton from '@/shared/hud/HudButton.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import type { Room, Thing } from '../domain/data';
+import type { Gate, Room, Thing } from '../domain/data';
 import BoxContents from './BoxContents.vue';
 import GateShips from './GateShips.vue';
 import KindIcon from './KindIcon.vue';
-import SpawnRats from './SpawnRats.vue';
+import SentryStats from './SentryStats.vue';
 
 /** 选中的一样东西 */
 const props = defineProps<{
@@ -55,10 +50,8 @@ const props = defineProps<{
   /** 例如：任务物品很可能在这里 */
   note?: string;
 }>();
-const emit = defineEmits<{ close: []; room: [index: number]; table: [] }>();
-const gate = computed(() =>
-  props.thing.kind === 'gate' && 'ships' in props.thing ? props.thing : undefined,
-);
+const emit = defineEmits<{ close: []; room: [index: number] }>();
+const gate = computed(() => (props.thing.kind === 'gate' ? (props.thing as Gate) : undefined));
 </script>
 
 <style scoped>

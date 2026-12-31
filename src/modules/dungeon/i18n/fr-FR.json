@@ -12,7 +12,7 @@
     "noKind": "Non précisé",
     "unknown": "Inconnue",
     "source": "Les sites, missions et récompenses viennent du SDE, les salles et objets du client du jeu. Les PNJ, vagues et butins viennent d’EVE University Wiki, qui ne couvre pas tous les sites.",
-    "fine": "Données des salles du client {client}. Les cercles d’apparition sont indicatifs.",
+    "fine": "Données des salles du client {client}.",
     "filter": {
       "search": "Nom, aussi en anglais",
       "kind": "Type",
@@ -31,7 +31,6 @@
       "rooms": "Salles",
       "sentries": "Tourelles",
       "boxes": "Conteneurs",
-      "spawns": "Points d’apparition",
       "item": "Objet à remettre",
       "reward": "Récompense",
       "bonus": "Prime de temps"
@@ -44,7 +43,6 @@
     "versions": "Autres versions du même nom",
     "kind": {
       "gate": "Portail d’accélération",
-      "spawn": "Point d’apparition",
       "sentry": "Tourelle",
       "box": "Conteneur",
       "boss": "Structure de commandant",
@@ -56,7 +54,7 @@
       "name": "Salle {number}",
       "all": "Vue d’ensemble",
       "switch": "Changer de salle",
-      "empty": "Rien de notable"
+      "empty": "Ni tourelles ni conteneurs"
     },
     "gate": {
       "to": "Aller à {room}",
@@ -72,11 +70,6 @@
       "sure": "Vous arrivez à moins de 2,5 km de l’étoile verte.",
       "guess": "Le point d’arrivée est déduit ; les distances peuvent différer.",
       "none": "Le client n’indique pas de point d’arrivée, donc aucune distance."
-    },
-    "spawn": {
-      "name": "Point d’apparition {number}",
-      "circle": "Le cercle de 2,5 km est indicatif.",
-      "note": "Les points d’apparition sont déduits des déclencheurs du client."
     },
     "item": {
       "likely": "Très probablement ici.",
@@ -106,7 +99,7 @@
     "sources": {
       "title": "Sources",
       "client": "Salles, objets et restrictions de vaisseaux : client {client}. Noms et récompenses : SDE. © CCP hf.",
-      "guess": "Déduits, absents du client : les points d’apparition, l’arrivée derrière un portail et les destinations marquées comme déduites.",
+      "guess": "Déduits, absents du client : l’arrivée derrière un portail et les destinations marquées comme déduites.",
       "wiki": "PNJ, vagues et butin :"
     },
     "rats": {
@@ -117,8 +110,8 @@
         "several": "Plusieurs versions portent ce nom et le wiki ne précise pas laquelle il décrit : aucun PNJ n’est affiché.",
         "elsewhere": "Le wiki n’indique pas ce qui apparaît ici. Inconnu."
       },
-      "shared": "Le wiki ne décrit pas ce site. Ces PNJ viennent d’un autre site qui utilise le même identifiant de groupe dans le client du jeu. Les points d’apparition absents de la liste sont inconnus.",
-      "unplaced": "Le wiki indique des PNJ pour cette salle, mais ils n’ont pas pu être associés à un point d’apparition.",
+      "shared": "Le wiki ne décrit pas ce site. Ces PNJ viennent d’un autre site qui utilise le même identifiant de groupe dans le client du jeu. D’autres PNJ peuvent manquer dans la liste.",
+      "unplaced": "Le wiki indique d’autres PNJ qui n’ont pas pu être associés à une salle.",
       "showTable": "Voir tous les PNJ",
       "survival": "Rapports de mission d’EVE-Survival",
       "wave": {
@@ -133,7 +126,6 @@
         "by": "Grouper par",
         "wave": "Vague",
         "room": "Salle",
-        "spawn": "Point d’apparition",
         "size": "Classe de vaisseau"
       },
       "sort": {
@@ -149,8 +141,6 @@
       "count": "{count} PNJ",
       "partial": "Certains nombres ou valeurs sont inconnus et ne sont pas comptés.",
       "roomUnknown": "Salle non identifiée",
-      "clock": "à {hour} h en vue de dessus",
-      "noDirection": "direction inconnue",
       "auto": "Attaque à l’arrivée",
       "maybe": "N’apparaît pas toujours",
       "unchecked": "Non vérifié",

@@ -292,7 +292,7 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
       factionID: 0,
       level: 4,
       ded: 6,
-      counts: { rooms: 2, gates: 1, sentries: 1, boxes: 0, spawns: 1 },
+      counts: { rooms: 2, gates: 1, sentries: 1, boxes: 0 },
     },
   ]);
   // 内容一样的任务只留先读到的一条
@@ -316,7 +316,6 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   expect(first!.gates).toEqual([
     expect.objectContaining({ typeID: 17831, away: 28000, to: 1, sure: true, ships: [445] }),
   ]);
-  expect(first!.spawns).toEqual([expect.objectContaining({ number: 1, away: 9000 })]);
   // 舰船和信标不画，太远的不要；名称里的“不用翻译”去掉
   expect(first!.items).toEqual([]);
   expect(second!.items.map(({ kind, away, name }) => [kind, away, name.en])).toEqual([

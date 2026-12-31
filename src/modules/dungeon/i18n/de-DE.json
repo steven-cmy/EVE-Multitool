@@ -12,7 +12,7 @@
     "noKind": "Nicht angegeben",
     "unknown": "Unbekannt",
     "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. NPCs, Wellen und Beute stammen aus dem EVE University Wiki, das nicht jeden Ort abdeckt.",
-    "fine": "Raumdaten aus dem Spielclient {client}. Kreise der Spawnpunkte sind nur schematisch.",
+    "fine": "Raumdaten aus dem Spielclient {client}.",
     "filter": {
       "search": "Name, auch auf Englisch",
       "kind": "Art",
@@ -31,7 +31,6 @@
       "rooms": "Räume",
       "sentries": "Geschütze",
       "boxes": "Behälter",
-      "spawns": "Spawnpunkte",
       "item": "Abzuliefern",
       "reward": "Belohnung",
       "bonus": "Zeitbonus"
@@ -44,7 +43,6 @@
     "versions": "Andere Versionen gleichen Namens",
     "kind": {
       "gate": "Beschleunigungstor",
-      "spawn": "Spawnpunkt",
       "sentry": "Geschütz",
       "box": "Behälter",
       "boss": "Overseer-Struktur",
@@ -56,7 +54,7 @@
       "name": "Raum {number}",
       "all": "Übersicht",
       "switch": "Raum wechseln",
-      "empty": "Nichts Besonderes"
+      "empty": "Keine Geschütze oder Behälter"
     },
     "gate": {
       "to": "Weiter zu {room}",
@@ -72,11 +70,6 @@
       "sure": "Man kommt innerhalb von 2,5 km um den grünen Stern an.",
       "guess": "Ankunft vermutet: Entfernungen können abweichen.",
       "none": "Der Client nennt keinen Ankunftspunkt, daher fehlen Entfernungen."
-    },
-    "spawn": {
-      "name": "Spawnpunkt {number}",
-      "circle": "Der Kreis (2,5 km) ist nur schematisch.",
-      "note": "Spawnpunkte sind aus Auslösern im Client abgeleitet."
     },
     "item": {
       "likely": "Wahrscheinlich hier drin.",
@@ -106,7 +99,7 @@
     "sources": {
       "title": "Quellen",
       "client": "Räume, Objekte und Schiffsbeschränkungen: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
-      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Ankunft hinter Toren und jedes Torziel mit dem Zusatz „vermutet“.",
+      "guess": "Abgeleitet, nicht im Client angegeben: die Ankunft hinter Toren und jedes Torziel mit dem Zusatz „vermutet“.",
       "wiki": "NPCs, Wellen und Beute:"
     },
     "rats": {
@@ -117,8 +110,8 @@
         "several": "Mehrere Versionen tragen diesen Namen und das Wiki sagt nicht, welche es beschreibt. Daher werden keine NPCs aufgeführt.",
         "elsewhere": "Das Wiki nennt nicht, was hier erscheint. Unbekannt."
       },
-      "shared": "Das Wiki beschreibt diesen Ort nicht. Diese NPCs stammen von einem anderen Ort, der im Spielclient dieselbe Spawngruppen-ID verwendet. Nicht aufgeführte Spawnpunkte sind unbekannt.",
-      "unplaced": "Das Wiki nennt NPCs für diesen Raum, sie ließen sich aber keinem Spawnpunkt zuordnen.",
+      "shared": "Das Wiki beschreibt diesen Ort nicht. Diese NPCs stammen von einem anderen Ort, der im Spielclient dieselbe Spawngruppen-ID verwendet. Es kann weitere, nicht aufgeführte NPCs geben.",
+      "unplaced": "Das Wiki nennt weitere NPCs, die keinem Raum zugeordnet werden konnten.",
       "showTable": "Alle NPCs anzeigen",
       "survival": "Missionsberichte auf EVE-Survival",
       "wave": {
@@ -133,7 +126,6 @@
         "by": "Gruppieren",
         "wave": "Welle",
         "room": "Raum",
-        "spawn": "Spawnpunkt",
         "size": "Schiffsklasse"
       },
       "sort": {
@@ -149,8 +141,6 @@
       "count": "{count} NPCs",
       "partial": "Einige Anzahlen oder Werte sind unbekannt und nicht enthalten.",
       "roomUnknown": "Raum nicht zugeordnet",
-      "clock": "{hour} Uhr in der Draufsicht",
-      "noDirection": "Richtung unbekannt",
       "auto": "Greift bei Ankunft an",
       "maybe": "Erscheint nicht immer",
       "unchecked": "Ungeprüft",

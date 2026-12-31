@@ -3,7 +3,6 @@ import { buildRooms } from '../data';
 import {
   buildPlan,
   causes,
-  clock,
   contentsOf,
   figures,
   isPartial,
@@ -20,10 +19,14 @@ const planOf = (id: number) =>
 const plan = planOf(101);
 const [first, second, third, fourth, sentries] = plan.groups;
 
-it('对上的群落在那处刷新区；炮台来自客户端；没有配上的写明是哪一种', () => {
-  expect(first!.things).toEqual([rooms[1]!.spawns[0]!.id]);
-  expect(second!.things).toEqual([]);
-  expect(third!.things).toEqual([rooms[1]!.spawns[1]!.id]);
+it('怪只归到房间，配上的刷新区不用；炮台来自客户端；没有配上的写明是哪一种', () => {
+  expect([first, second, third].map((group) => [group!.room, group!.things])).toEqual([
+    [1, []],
+    [1, []],
+    [1, []],
+  ]);
+  // 距离只有 wiki 写的
+  expect([first!.away, second!.away]).toEqual([undefined, [30000, 30000]]);
   expect(sentries).toMatchObject({
     sentries: true,
     room: 1,
@@ -69,7 +72,7 @@ it('特殊标记：扰频排最前；几种里只有一部分有的写明', () =
   expect(marksOf(first!.rats)).toEqual([]);
 });
 
-it('四种分组：同一波同样的怪合成一行，数量相加', () => {
+it('三种分组：同一波同样的怪合成一行，数量相加', () => {
   const keys = (by: Parameters<typeof sections>[1]) =>
     sections(plan.groups, by, 'page').map(({ room, size, groups, lines }) => [
       size ?? room,
@@ -86,7 +89,6 @@ it('四种分组：同一波同样的怪合成一行，数量相加', () => {
     [1, 4, [1, 7, 2, 2]],
     [2, 1, [undefined]],
   ]);
-  expect(keys('spawn')).toHaveLength(5);
   expect(keys('size').map(([size]) => size)).toEqual(['sentry', 'frigate', 'cruiser']);
   const all = totals(plan.groups);
   const parts = sections(plan.groups, 'size', 'page').map((section) => section.totals);
@@ -106,15 +108,6 @@ it('这一波是打谁触发的', () => {
     [3, 'last'],
   ]);
   expect(causes(first!, plan.groups)).toEqual([]);
-});
-
-it('俯视图上的几点钟方向和画面一致：+z 在上，+x 在左', () => {
-  expect([
-    clock([0, 0, 9], [0, 0, 0]),
-    clock([-9, 0, 0], [0, 0, 0]),
-    clock([0, 0, -9], [0, 0, 0]),
-    clock([9, 5, 0], [0, 0, 0]),
-  ]).toEqual([12, 3, 6, 9]);
 });
 
 it('箱子里的东西按名字配，这一间就一个时直接配，对不上的列出来不猜', () => {

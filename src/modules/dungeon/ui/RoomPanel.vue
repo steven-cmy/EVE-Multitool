@@ -22,7 +22,14 @@
       :note="noteOf(selected)"
       @close="emit('pick', undefined)"
       @room="(index) => emit('room', index)"
+    />
+    <RoomRats
+      :room="room.index"
+      :lit="lit"
+      :failed="failed"
+      @pick="(groups) => emit('groups', groups)"
       @table="emit('table')"
+      @retry="emit('retry')"
     />
     <p class="muted">
       {{
@@ -53,15 +60,16 @@
         </li>
       </ul>
     </details>
-    <p v-if="room.spawns.length" class="muted">{{ $t('dungeon.spawn.note') }}</p>
   </template>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { type ItemPlace, KINDS, type Room, type Thing, thingsIn } from '../domain/data';
+import { type ItemPlace, ITEM_KINDS, type Room, type Thing, thingsIn } from '../domain/data';
+import type { Group } from '../domain/spawns';
 import KindIcon from './KindIcon.vue';
+import RoomRats from './RoomRats.vue';
 import ThingCard from './ThingCard.vue';
 import { roomCounts, useDungeonText } from './useDungeons';
 
@@ -72,8 +80,18 @@ const props = defineProps<{
   selected?: Thing;
   /** 任务物品在哪些箱子里 */
   place?: ItemPlace;
+  /** 正在看的几群怪 */
+  lit: readonly Group[];
+  /** 怪的数据没有读到 */
+  failed: boolean;
 }>();
-const emit = defineEmits<{ room: [index: number]; pick: [id: number | undefined]; table: [] }>();
+const emit = defineEmits<{
+  room: [index: number];
+  pick: [id: number | undefined];
+  groups: [groups: readonly Group[]];
+  table: [];
+  retry: [];
+}>();
 const { t } = useI18n();
 const { about, away, kindName, roomName, thingName } = useDungeonText(() => undefined);
 
@@ -97,7 +115,7 @@ const groups = computed(() => {
   const { room } = props;
   if (!room) return [];
   const things = thingsIn(room);
-  return KINDS.flatMap((kind) => {
+  return ITEM_KINDS.flatMap((kind) => {
     const mine = things.filter((thing) => thing.kind === kind);
     if (!mine.length) return [];
     const lines = new Map<string, { thing: Thing; name: string; count: number; away: string }>();

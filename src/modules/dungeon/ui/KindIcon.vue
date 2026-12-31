@@ -10,11 +10,11 @@
 import { computed } from 'vue';
 import { bracketUrl } from '@/shared/ui/brackets/icons';
 import type { Kind } from '../domain/data';
-import { KIND_LOOK } from './kindLook';
+import { KIND_LOOK, RAT_LOOK } from './kindLook';
 
 /** 和图上一样颜色的图标 */
-const props = defineProps<{ kind: Kind }>();
-const look = computed(() => KIND_LOOK[props.kind]);
+const props = defineProps<{ kind: Kind | 'rat' }>();
+const look = computed(() => (props.kind === 'rat' ? RAT_LOOK : KIND_LOOK[props.kind]));
 const image = computed(() => `url("${bracketUrl(look.value.icon)}")`);
 </script>
 

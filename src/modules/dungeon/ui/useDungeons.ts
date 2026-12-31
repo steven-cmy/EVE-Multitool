@@ -4,7 +4,16 @@ import { pickLocale } from '@/core/sde/locale';
 import type { Localized } from '@/core/sde/types';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { formatDistance } from '@/shared/orbit/camera';
-import type { Counts, DungeonList, Kind, Mission, Room, Site, Thing } from '../domain/data';
+import {
+  type Counts,
+  type DungeonList,
+  type Kind,
+  type Mission,
+  type Room,
+  type Site,
+  type Thing,
+  thingsIn,
+} from '../domain/data';
 import { loadDungeons } from '../domain/load';
 
 /** 站点和任务的清单，全站只读一次 */
@@ -43,14 +52,11 @@ export function useDungeonText(list: () => DungeonList | undefined) {
     /** DED 评级比 1 到 5 的难度细，有就写它 */
     difficulty: (row: Site | Mission) =>
       'ded' in row && row.ded ? `DED ${row.ded}/10` : row.level ? String(row.level) : '—',
-    thingName: (thing: Thing) =>
-      thing.kind === 'spawn'
-        ? t('dungeon.spawn.name', { number: thing.number })
-        : official(thing.name),
+    thingName: ({ name }: Thing) => official(name),
     away: (meters: number) => formatDistance(meters, locale.value),
-    /** 例如：炮台 4 · 刷新区 3 */
+    /** 例如：炮台 4 · 箱子 3 */
     about: (counts: Partial<Record<Kind, number>>) =>
-      (['spawn', 'sentry', 'boss', 'box'] as const)
+      (['sentry', 'boss', 'box'] as const)
         .filter((kind) => counts[kind])
         .map((kind) => `${kindName(kind)} ${counts[kind]}`)
         .join(' · '),
@@ -58,15 +64,14 @@ export function useDungeonText(list: () => DungeonList | undefined) {
   };
 }
 
-export const roomCounts = ({ gates, spawns, items }: Room): Partial<Record<Kind, number>> => {
+export const roomCounts = (room: Room): Partial<Record<Kind, number>> => {
   const counts: Partial<Record<Kind, number>> = {};
-  for (const { kind } of [...gates, ...spawns, ...items]) counts[kind] = (counts[kind] ?? 0) + 1;
+  for (const { kind } of thingsIn(room)) counts[kind] = (counts[kind] ?? 0) + 1;
   return counts;
 };
 /** 清单里的数换成同一种写法 */
-export const listCounts = ({ gates, sentries, boxes, spawns }: Counts) => ({
+export const listCounts = ({ gates, sentries, boxes }: Counts) => ({
   gate: gates,
   sentry: sentries,
   box: boxes,
-  spawn: spawns,
 });

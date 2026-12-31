@@ -33,7 +33,6 @@ import {
   RING,
   roomFrame,
   roomPlaces,
-  SPAWN_RADIUS,
 } from '../domain/layout';
 import type { AbilityCode } from '../domain/spawns';
 import { ABILITY_LOOK, abilityImage } from './abilityLook';
@@ -57,16 +56,15 @@ export interface SceneTexts {
   landing: string;
   away: (meters: number) => string;
 }
-/** 只知道离落点多远、不知道在哪边的怪群，画成落点周围的一圈 */
+/** 正在看的那群怪离落点多远；不知道在哪边，画成落点周围的圈 */
 export interface Band {
   room: number;
-  meters: number;
+  /** 最近到最远（米） */
+  range: readonly [number, number];
   text: string;
-  /** 正在看的 */
-  lit: boolean;
 }
 export interface SceneRats {
-  /** 刷新区、炮台 → 那里的怪有哪些特殊能力 */
+  /** 炮台 → 有哪些特殊能力 */
   marks: ReadonlyMap<number, readonly AbilityCode[]>;
   bands: readonly Band[];
 }
@@ -92,7 +90,7 @@ type Spot = [number, number];
 type Box = [left: number, top: number, right: number, bottom: number];
 type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
 
-const BAND_COLOR = 'rgba(255, 90, 79, 0.45)';
+const BAND_COLOR = '#ff5a4f';
 /** 图上的能力图标（像素） */
 const MARK = 14;
 const BACKGROUND = '#0b0f16';
@@ -111,7 +109,7 @@ const CROWDED = 9;
 /** 和落点一样高的不画竖线 */
 const LEVEL = 400;
 /** 总览里画成圆点的种类 */
-const DOTS: ReadonlySet<Kind> = new Set(['gate', 'spawn', 'sentry', 'box', 'boss', 'ore']);
+const DOTS: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'ore']);
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -249,7 +247,7 @@ export class DungeonScene {
   }
 
   setRats(rats: SceneRats) {
-    // 怪的数据比房间晚到：还没动过镜头的，重新取景把圈放进来
+    // 还没动过镜头的，重新取景把圈放进来
     const untouched = this.camera === this.home;
     this.rats = rats;
     if (untouched && this.index !== undefined && this.rooms.length) this.jump(this.settle());
@@ -302,7 +300,7 @@ export class DungeonScene {
       index === undefined
         ? fitCamera(places, from, view, { margin: RING * 1.3, least: RING * 2 })
         : fitCamera([...framed(rooms[index]!), ...this.bandEdges(rooms[index]!)], from, view, {
-            margin: SPAWN_RADIUS,
+            margin: LANDING_RADIUS,
             least: LEAST,
           });
     return this.home;
@@ -311,7 +309,7 @@ export class DungeonScene {
     if (!landing) return [];
     const far = Math.max(
       0,
-      ...this.rats.bands.filter(({ room }) => room === index).map(({ meters }) => meters),
+      ...this.rats.bands.filter(({ room }) => room === index).map(({ range }) => range[1]),
     );
     const ends: Vec3[] = [
       [far, 0, 0],
@@ -736,7 +734,7 @@ export class DungeonScene {
         if (spot) this.text(this.texts.away(radius), spot.x, spot.y, '#5f9d77', 'center', '10px');
       }
     }
-    if (ground && !hidden.has('spawn')) this.paintBands(room.index, ground);
+    if (ground) this.paintBands(room.index, ground);
     if (ground) {
       this.circle(ground, LANDING_RADIUS, LANDING_COLOR, 1.4, 'rgba(98, 224, 138, 0.12)');
     }
@@ -755,14 +753,12 @@ export class DungeonScene {
         if (crowd.has(cell)) continue;
         crowd.add(cell);
       }
-      const size =
-        thing.kind === 'spawn' ? Math.max(PICK_RADIUS, SPAWN_RADIUS * spot.k) : PICK_RADIUS;
-      this.drawn.push({ x, y, size, order: depth(thing.at), thing });
+      this.drawn.push({ x, y, size: PICK_RADIUS, order: depth(thing.at), thing });
     }
     this.drawn.sort((a, b) => b.order - a.order);
     if (ground) this.paintStems(ground);
     for (const { thing, x, y, size } of this.drawn) {
-      this.paintThing(thing!, x, y, size);
+      this.paintThing(thing!, x, y);
       this.paintMarks(thing!.id, x, y, size);
     }
     const spot = ground && this.spot(ground);
@@ -772,17 +768,17 @@ export class DungeonScene {
     c.globalAlpha = 1;
   }
 
-  /** 不知道方向的怪群：虚线圈，字写在圈的右边 */
+  /** 怪群的距离：最近和最远各一个虚线圈，字写在外圈的右边 */
   private paintBands(room: number, ground: Vec3) {
     const { right } = cameraAxes(this.camera);
-    for (const { meters, text, lit } of this.rats.bands.filter((band) => band.room === room)) {
+    for (const { range, text } of this.rats.bands.filter((band) => band.room === room)) {
       this.context.setLineDash([6, 6]);
-      this.circle(ground, meters, lit ? '#ff5a4f' : BAND_COLOR, lit ? 2 : 1);
+      for (const meters of new Set(range)) if (meters) this.circle(ground, meters, BAND_COLOR, 2);
       this.context.setLineDash([]);
       const long = Math.hypot(right[0], right[2]) || 1;
-      const edge: Vec3 = [(right[0] / long) * meters, 0, (right[2] / long) * meters];
+      const edge: Vec3 = [(right[0] / long) * range[1], 0, (right[2] / long) * range[1]];
       const spot = this.spot(add(ground, edge));
-      if (spot) this.text(text, spot.x - 6, spot.y - 9, lit ? '#ffffff' : '#ff9d96', 'right');
+      if (spot) this.text(text, spot.x - 6, spot.y - 9, '#ffffff', 'right');
     }
   }
 
@@ -821,22 +817,13 @@ export class DungeonScene {
     }
   }
 
-  private paintThing(thing: Thing, x: number, y: number, size: number) {
+  private paintThing(thing: Thing, x: number, y: number) {
     const c = this.context;
     const { kind, id } = thing;
     const chosen = this.picked.has(id);
     const marked = chosen || id === this.hovered;
     c.globalAlpha = marked ? 1 : (FAINT[kind] ?? 1);
     const { color } = KIND_LOOK[kind];
-    if (kind === 'spawn') {
-      c.fillStyle = marked ? 'rgba(255, 90, 79, 0.3)' : 'rgba(255, 90, 79, 0.13)';
-      c.strokeStyle = color;
-      c.lineWidth = marked ? 2 : 1;
-      c.beginPath();
-      c.arc(x, y, size, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-    }
     const icon = this.icons.get(kind);
     if (icon) c.drawImage(icon, Math.round(x - 8), Math.round(y - 8), 16, 16);
     else {
@@ -844,7 +831,7 @@ export class DungeonScene {
       c.fillRect(x - 3, y - 3, 6, 6);
     }
     c.globalAlpha = 1;
-    if (marked && kind !== 'spawn') {
+    if (marked) {
       c.strokeStyle = chosen ? '#ffffff' : '#8fb4d9';
       c.lineWidth = chosen ? 1.5 : 1;
       c.beginPath();
@@ -897,9 +884,7 @@ export class DungeonScene {
           ? this.texts.gate(thing as Gate)
           : active
             ? this.texts.thing(thing)
-            : thing.kind === 'spawn'
-              ? String(thing.number)
-              : undefined;
+            : undefined;
       if (!text) continue;
       const color = active ? '#ffffff' : KIND_LOOK[thing.kind].color;
       write(text, item.x, item.y, color, active);
