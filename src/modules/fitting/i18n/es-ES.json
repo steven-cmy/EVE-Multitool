@@ -94,6 +94,9 @@
         "ship_item": "Módulo de nave, no válido en estructuras",
         "max_group": "Demasiados módulos de este grupo",
         "max_type": "Demasiadas unidades de este módulo",
+        "active_while_cloaked": "No puede estar activo mientras está camuflado",
+        "cannot_cloak": "No puede camuflarse",
+        "activation_blocked": "No se puede activar",
         "not_a_hull": "No es un casco de nave",
         "not_a_mode": "No es un modo de nave",
         "not_a_skill": "No es una habilidad"

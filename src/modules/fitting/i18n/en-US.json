@@ -94,6 +94,9 @@
         "ship_item": "Ship module, cannot be fitted to a structure",
         "max_group": "Too many modules of this group",
         "max_type": "Too many of this module",
+        "active_while_cloaked": "Cannot be active while cloaked",
+        "cannot_cloak": "Cannot cloak",
+        "activation_blocked": "Cannot be activated",
         "not_a_hull": "Not a ship hull",
         "not_a_mode": "Not a ship mode",
         "not_a_skill": "Not a skill"

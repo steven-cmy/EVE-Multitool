@@ -94,6 +94,9 @@
         "ship_item": "舰船装备，不能装在建筑上",
         "max_group": "同组装备数量超限",
         "max_type": "该装备数量超限",
+        "active_while_cloaked": "隐形时不能开启",
+        "cannot_cloak": "无法隐形",
+        "activation_blocked": "无法启动",
         "not_a_hull": "不是舰船船体",
         "not_a_mode": "不是舰船形态",
         "not_a_skill": "不是技能"
