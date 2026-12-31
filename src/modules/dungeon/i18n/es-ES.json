@@ -98,8 +98,8 @@
     },
     "sources": {
       "title": "Fuentes",
-      "client": "Salas, objetos y restricciones de naves: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
-      "guess": "Deducido, no figura en el cliente: la llegada tras un portal y los destinos marcados como deducidos.",
+      "client": "Salas, objetos, restricciones de naves y mensajes al entrar: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
+      "guess": "Deducido, no figura en el cliente: la llegada tras un portal, los destinos marcados como deducidos y que el mensaje aparece al entrar en la sala.",
       "wiki": "PNJ, oleadas y botín:"
     },
     "rats": {
@@ -330,6 +330,11 @@
       "send": "Abrir la herramienta de ajuste con este daño",
       "sendFailed": "El almacenamiento del navegador está lleno; no se guardó el perfil de daño.",
       "elsewhere": "{room} no tiene PNJ con nombre y valores conocidos, así que no se puede comprobar. Abajo se muestra otra sala."
+    },
+    "message": {
+      "title": "Mensaje al entrar",
+      "more": "Ver todo",
+      "less": "Ver menos"
     }
   }
 }

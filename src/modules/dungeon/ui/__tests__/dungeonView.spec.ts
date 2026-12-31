@@ -127,6 +127,25 @@ it('进了一间直接按波次列出这一间的怪；点一行画出距离', a
   expect(scene.rats!.bands).toEqual([]);
 });
 
+it('进场提示写在最上面，势力没有页面只写文字；没有的不显示，总览里标出哪间有', async () => {
+  const { wrapper, router } = await mountAt(DungeonView, '/dungeons/101');
+  expect(wrapper.findAll('.rooms li').map((row) => row.find('.tag').exists())).toEqual([
+    false,
+    true,
+    false,
+  ]);
+  await router.push('/dungeons/101?room=2');
+  await flushPromises();
+  const message = wrapper.get('[data-test="room-message"]');
+  expect(message.get('h3').text()).toContain('Incoming Transmission');
+  expect(message.get('.body').text()).toBe('The Guristas wait.\n\nTurn back.');
+  expect(message.find('a').exists()).toBe(false);
+  expect(message.find('button').exists()).toBe(false);
+  await router.push('/dungeons/101?room=1');
+  await flushPromises();
+  expect(wrapper.find('[data-test="room-message"]').exists()).toBe(false);
+});
+
 it('点列表里的一样东西，图移过去；炮台写数值', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   calls();

@@ -21,6 +21,7 @@ import {
   EMPTY_LIST,
   EMPTY_SHARD,
   readDungeons,
+  readMessages,
   ROOM_FILES,
 } from './dungeons.mjs';
 import { createMissionRewardsCollector } from './missionRewards.mjs';
@@ -890,7 +891,10 @@ await readJsonl('archetypes', (record) => dungeonsCollector.addArchetype(record)
 const dungeonRooms =
   client &&
   (await readDungeons(client, dungeonsCollector.wanted()).catch(clientFailed('dungeons')));
-const dungeons = dungeonRooms && dungeonsCollector.finish(dungeonRooms);
+/** 进场提示的文字；取不到时只少这一样 */
+const roomTexts =
+  dungeonRooms && (await readMessages(client, dungeonRooms).catch(clientFailed('dungeon messages')));
+const dungeons = dungeonRooms && dungeonsCollector.finish(dungeonRooms, roomTexts);
 let dungeonBytes = 0;
 for (const [name, content, empty] of [
   ['dungeons.json', dungeons?.list, EMPTY_LIST],

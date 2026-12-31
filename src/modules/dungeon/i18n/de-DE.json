@@ -98,8 +98,8 @@
     },
     "sources": {
       "title": "Quellen",
-      "client": "Räume, Objekte und Schiffsbeschränkungen: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
-      "guess": "Abgeleitet, nicht im Client angegeben: die Ankunft hinter Toren und jedes Torziel mit dem Zusatz „vermutet“.",
+      "client": "Räume, Objekte, Schiffsbeschränkungen und Meldungen beim Betreten: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
+      "guess": "Abgeleitet, nicht im Client angegeben: die Ankunft hinter Toren, jedes Torziel mit dem Zusatz „vermutet“ und dass die Meldung beim Betreten des Raums erscheint.",
       "wiki": "NPCs, Wellen und Beute:"
     },
     "rats": {
@@ -330,6 +330,11 @@
       "send": "Fitting-Werkzeug mit diesem Schaden öffnen",
       "sendFailed": "Der Browserspeicher ist voll, das Schadensprofil wurde nicht gespeichert.",
       "elsewhere": "{room} hat keine NPCs mit bekannten Namen und Werten und kann nicht geprüft werden. Unten steht ein anderer Raum."
+    },
+    "message": {
+      "title": "Meldung beim Betreten",
+      "more": "Ganz anzeigen",
+      "less": "Weniger anzeigen"
     }
   }
 }

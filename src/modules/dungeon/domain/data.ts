@@ -31,6 +31,8 @@ export interface DungeonsFile {
     spawns: number,
   ][];
 }
+/** 进场提示，客户端里的原文，带游戏的标签；标题可能是空的 */
+export type Message = [title: Localized, body: Localized];
 /** public/sde/dungeon-rooms-<n>.json */
 export interface RoomsFile {
   client: number;
@@ -39,6 +41,7 @@ export interface RoomsFile {
 }
 export interface RoomRow {
   name?: string;
+  message?: Message;
   spot: number[];
   landing?: number[];
   guess?: 1;
@@ -177,6 +180,8 @@ export interface Room {
   index: number;
   /** 做副本的人写的名字，例如 R3，只有英文 */
   name: string;
+  /** 没有的不写 */
+  message?: Message;
   /** 在格子上的位置 */
   spot: Vec3;
   landing?: { at: Vec3; sure: boolean };
@@ -221,6 +226,7 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
     return {
       index,
       name: row.name ?? '',
+      message: row.message,
       spot: row.spot as unknown as Vec3,
       landing: landing && { at: landing, sure: !row.guess },
       gates: gates.sort(byAway),

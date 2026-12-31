@@ -57,6 +57,10 @@ export const roomsFile = (): RoomsFile => ({
       },
       {
         name: 'R1',
+        message: [
+          { en: 'Incoming Transmission', zh: '接收通讯' },
+          { en: 'The <a href=showinfo:30//500010>Guristas</a> wait.\n<P>\nTurn back.', zh: '回头' },
+        ],
         spot: [1, 0, 0],
         landing: [0, 0, 0],
         guess: 1,

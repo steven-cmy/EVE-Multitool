@@ -6,6 +6,7 @@
  * 客户端没有写、这里推出来的有两样：门通向哪间（linkRooms）、门后的落点（landingOf）。拿不准的都带记号，页面写“推测”。
  * 刷新区只有位置和怪群编号：怪名、数量、波次在服务器上，这里没有。同一个编号在几个副本里出现时，刷的是同一群。
  */
+import { readLocalized } from './clientTexts.mjs';
 import { checkLayout, dictRows, listRows, textAt, TOP } from './fsdBinary.mjs';
 
 export const SHARDS = 32;
@@ -30,7 +31,8 @@ const TABLE = {
 };
 const DUNGEON = { size: 120, gates: 24, rooms: 40, level: 72, entry: 84, faction: 92 };
 const GATE = { size: 24, ships: [8, 12], object: 16 };
-const ROOM = { size: 104, objects: 40, name: 64, grid: [84, 88, 92] };
+/** message：标题、正文的文字编号，0 是没有。它在进这一间时弹出（推断：标题多是“Incoming Transmission”，内容写的是所在那一间） */
+const ROOM = { size: 104, objects: 40, name: 64, message: [76, 80], grid: [84, 88, 92] };
 const OBJECT = { size: 160, triggers: 24, at: [124, 128, 132], type: 148 };
 const TRIGGER = { size: 72, group: 52, kind: 64 };
 /** 触发器的种类：在这个摆放物处刷怪（推断，和攻略写的距离对过） */
@@ -78,6 +80,7 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
     const rooms = [...dictRows(data, row + DUNGEON.rooms, ROOM.size)].map((at) => ({
       id: int(at),
       name: textAt(data, at + ROOM.name).trim(),
+      message: ROOM.message.map((column) => int(at + column)),
       grid: ROOM.grid.map((column) => int(at + column)),
       objects: [...dictRows(data, at + ROOM.objects, OBJECT.size)].map((spot) => ({
         id: int(spot),
@@ -102,6 +105,36 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
 
 export const readDungeons = async (client, wanted) =>
   parseDungeons(await client.read(TABLE.path), wanted);
+
+/** 各间进场提示的文字：编号 → 各语言。没有正文的不算 */
+export const readMessages = (client, dungeons) =>
+  readLocalized(
+    client,
+    new Set(
+      [...dungeons.values()].flatMap(({ rooms }) =>
+        rooms.flatMap(({ message: [title, body] }) => (body ? [title, body].filter(Boolean) : [])),
+      ),
+    ),
+  );
+/** 标题开头的“[d]”不知道是什么意思，不要；和英文一样的语言不重复写 */
+const cleanText = (text = {}) =>
+  Object.fromEntries(
+    Object.entries(text)
+      .map(([lang, value]) => [
+        lang,
+        value
+          .replace(/^\s*\[d\]\s*/i, '')
+          .replaceAll('\r', '')
+          .trim(),
+      ])
+      .filter(([lang, value], _, all) => {
+        return value && (lang === 'en' || value !== all.find(([l]) => l === 'en')?.[1]);
+      }),
+  );
+function messageOf([title, body], texts) {
+  const text = body ? cleanText(texts?.get(body)) : undefined;
+  return text?.en ? [cleanText(texts.get(title)), text] : undefined;
+}
 
 const length = (v) => Math.hypot(...v);
 const minus = (a, b) => a.map((value, i) => value - b[i]);
@@ -301,11 +334,12 @@ export function createDungeonsCollector() {
     /** 要从客户端读哪些副本 */
     wanted: () =>
       new Set([...sites.map(({ id }) => id), ...missions.map(({ kill }) => kill.dungeonID)]),
-    finish: (parsed) => build({ types, sites, missions, archetypes, parsed }),
+    /** `texts` 是 readMessages 的结果；没有取到时各间都没有进场提示 */
+    finish: (parsed, texts) => build({ types, sites, missions, archetypes, parsed, texts }),
   };
 }
 
-function build({ types, sites, missions, archetypes, parsed }) {
+function build({ types, sites, missions, archetypes, parsed, texts }) {
   const shards = ROOM_FILES.map(() => ({ types: [], dungeons: {} }));
   const seen = shards.map(() => new Map());
   /** 副本编号 → [几间, 几道门, 几座炮台, 几个箱子, 几处刷新区] */
@@ -326,7 +360,7 @@ function build({ types, sites, missions, archetypes, parsed }) {
       }
       return known.get(typeID);
     };
-    const { rooms, tally } = roomsOf(dungeon, types, typeIndex);
+    const { rooms, tally } = roomsOf(dungeon, types, typeIndex, texts);
     shard.dungeons[id] = rooms;
     counts.set(id, tally);
   }
@@ -395,7 +429,7 @@ function build({ types, sites, missions, archetypes, parsed }) {
   };
 }
 
-function roomsOf({ entry, ships, rooms }, types, typeIndex) {
+function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
   const spots = gridOf(rooms);
   const gatesIn = ({ objects }) => objects.filter(({ type }) => kindOfType(types, type) === 'gate');
   const first = Math.max(
@@ -411,7 +445,8 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
   const place = new Map(order.map((room, i) => [room, i]));
   const tally = [rooms.length, 0, 0, 0, 0];
   const out = order.map((index) => {
-    const { name, objects } = rooms[index];
+    const { name, message, objects } = rooms[index];
+    const said = messageOf(message, texts);
     const landing = landingOf(objects, entry);
     const origin = landing?.at ?? [0, 0, 0];
     const units = (at) => at.map((value) => Math.round(value / UNIT) + 0);
@@ -454,6 +489,8 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
     tally[4] += spawns.size;
     return {
       ...(name && { name }),
+      /** 进场提示：[标题, 正文]，各语言 */
+      ...(said && { message: said }),
       spot: crowded ? [place.get(index), 0, 0] : spots[index],
       ...(landing && { landing: units(landing.at) }),
       ...(landing && !landing.sure && { guess: 1 }),

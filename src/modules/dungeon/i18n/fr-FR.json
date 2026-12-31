@@ -98,8 +98,8 @@
     },
     "sources": {
       "title": "Sources",
-      "client": "Salles, objets et restrictions de vaisseaux : client {client}. Noms et récompenses : SDE. © CCP hf.",
-      "guess": "Déduits, absents du client : l’arrivée derrière un portail et les destinations marquées comme déduites.",
+      "client": "Salles, objets, restrictions de vaisseaux et messages à l’entrée : client {client}. Noms et récompenses : SDE. © CCP hf.",
+      "guess": "Déduits, absents du client : l’arrivée derrière un portail, les destinations marquées comme déduites et l’affichage du message à l’entrée de la salle.",
       "wiki": "PNJ, vagues et butin :"
     },
     "rats": {
@@ -330,6 +330,11 @@
       "send": "Ouvrir l’outil de fitting avec ces dégâts",
       "sendFailed": "Le stockage du navigateur est plein ; le profil de dégâts n’a pas été enregistré.",
       "elsewhere": "{room} n’a aucun PNJ dont le nom et les valeurs sont connus : test impossible. Une autre salle est affichée ci-dessous."
+    },
+    "message": {
+      "title": "Message à l’entrée",
+      "more": "Tout afficher",
+      "less": "Réduire"
     }
   }
 }

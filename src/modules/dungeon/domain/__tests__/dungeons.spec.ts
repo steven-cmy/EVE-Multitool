@@ -71,7 +71,9 @@ it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的�
     record(160, { 0: 7, 24: triggers, 148: 17831 }, { 124: 100, 128: -50.5, 132: 3000 }),
   ]);
   const name = file.text(' R1 ');
-  const rooms = file.dict([record(104, { 0: 5, 40: objects, 64: name, 84: 2, 88: -1, 92: 4 })]);
+  const rooms = file.dict([
+    record(104, { 0: 5, 40: objects, 64: name, 76: 11, 80: 12, 84: 2, 88: -1, 92: 4 }),
+  ]);
   const gates = file.list([record(24, { 8: 445, 16: 7 })]);
   const main = record(120, { 0: 42, 24: gates, 40: rooms, 72: 4, 84: 7, 92: 500011 });
   const others = Array.from({ length: 4999 }, (_, i) => record(120, { 0: 100 + i }));
@@ -90,6 +92,7 @@ it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的�
             {
               id: 5,
               name: 'R1',
+              message: [11, 12],
               grid: [2, -1, 4],
               objects: [{ id: 7, type: 17831, at: [100, -50.5, 3000], spawns: [900, 901] }],
             },
@@ -263,7 +266,13 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
     factionID: 500011,
     entry: 1,
     ships: new Map([[2, [445]]]),
-    rooms: rooms.map((objects, i) => ({ id: i, name: `R${i}`, grid: [i * 5, 0, 0], objects })),
+    rooms: rooms.map((objects, i) => ({
+      id: i,
+      name: `R${i}`,
+      message: i ? [11, 12] : [11, 0],
+      grid: [i * 5, 0, 0],
+      objects,
+    })),
   });
   const { list, shards } = collector.finish(
     new Map([
@@ -281,6 +290,10 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
         ]),
       ],
       [65, dungeon([[at(1, 10124, 0), at(2, 30, 5000)]])],
+    ]),
+    new Map([
+      [11, { en: '[d]Incoming', zh: '通讯', de: '[d]Incoming' }],
+      [12, { en: 'Stay\r\naway', zh: '别过来' }],
     ]),
   );
   const built = reader.buildList({ client: 1, ...list } as unknown as reader.DungeonsFile);
@@ -315,6 +328,14 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   const [first, second] = reader.buildRooms(file, 33)!;
   expect(first!.gates).toEqual([
     expect.objectContaining({ typeID: 17831, away: 28000, to: 1, sure: true, ships: [445] }),
+  ]);
+  // 没有正文的不算有进场提示；“[d]”和 \r 去掉，和英文一样的不重复写
+  expect([first!.message, second!.message]).toEqual([
+    undefined,
+    [
+      { en: 'Incoming', zh: '通讯' },
+      { en: 'Stay\naway', zh: '别过来' },
+    ],
   ]);
   // 舰船和信标不画，太远的不要；名称里的“不用翻译”去掉
   expect(first!.items).toEqual([]);

@@ -98,8 +98,8 @@
     },
     "sources": {
       "title": "Sources",
-      "client": "Rooms, objects and ship restrictions: game client {client}. Names and rewards: SDE. © CCP hf.",
-      "guess": "Inferred, not stated in the client: where you land behind a gate, and gate destinations marked as inferred.",
+      "client": "Rooms, objects, ship restrictions and messages on entry: game client {client}. Names and rewards: SDE. © CCP hf.",
+      "guess": "Inferred, not stated in the client: where you land behind a gate, gate destinations marked as inferred, and that the message appears on entering the room.",
       "wiki": "NPCs, waves and drops:"
     },
     "rats": {
@@ -330,6 +330,11 @@
       "send": "Open the fitting tool with this damage",
       "sendFailed": "The browser storage is full, so the damage profile was not saved.",
       "elsewhere": "{room} has no NPCs with known names and stats, so it cannot be checked. Another room is shown below."
+    },
+    "message": {
+      "title": "Message on entry",
+      "more": "Show all",
+      "less": "Show less"
     }
   }
 }

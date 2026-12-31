@@ -20,7 +20,14 @@ export interface ClientDungeon {
   factionID: number;
   entry: number;
   ships: Map<number, number[]>;
-  rooms: { id: number; name: string; grid: number[]; objects: ClientObject[] }[];
+  rooms: {
+    id: number;
+    name: string;
+    /** 标题、正文的文字编号；0 是没有 */
+    message: number[];
+    grid: number[];
+    objects: ClientObject[];
+  }[];
 }
 export function parseDungeons(
   data: Buffer,
@@ -31,6 +38,10 @@ export function readDungeons(
   client: { read(path: string): Promise<Buffer> },
   wanted: ReadonlySet<number>,
 ): Promise<Map<number, ClientDungeon>>;
+export function readMessages(
+  client: { read(path: string): Promise<Buffer> },
+  dungeons: ReadonlyMap<number, ClientDungeon>,
+): Promise<Map<number, Names>>;
 export function gridOf(rooms: readonly { grid: number[] }[]): number[][];
 export function linkRooms(
   rooms: readonly { name: string; spot: number[]; gates: { id: number; at: number[] }[] }[],
@@ -50,7 +61,10 @@ export function createDungeonsCollector(): {
   addArchetype(record: object): void;
   addMission(record: object): void;
   wanted(): Set<number>;
-  finish(parsed: ReadonlyMap<number, ClientDungeon>): {
+  finish(
+    parsed: ReadonlyMap<number, ClientDungeon>,
+    texts?: ReadonlyMap<number, Names>,
+  ): {
     list: {
       names: Names[];
       sites: number[][];
@@ -64,6 +78,7 @@ export function createDungeonsCollector(): {
 };
 interface Room {
   name?: string;
+  message?: [title: Names, body: Names];
   spot: number[];
   landing?: number[];
   guess?: 1;
