@@ -12,6 +12,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import PlanBuyEvery from './PlanBuyEvery.vue';
 import { useStepText } from './useStepText';
 import { useSystemNames } from './useSystemNames';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
@@ -25,6 +26,7 @@ const rolesOf = (site: BomSite) => site.roles.map((role) => i18n.t(`plan.bom.rol
 
 const whole = (value: number) => Math.max(0, Math.ceil(value - 1e-6)).toLocaleString(i18n.locale.value);
 const onlyShort = ref(false);
+keepOnBack('plan.onlyShort', onlyShort);
 /** 分几次买时，只看哪一次的：地点 → 第几次 */
 const picked = ref<Record<number, number>>({});
 const batchOf = (site: BomSite): number | undefined => buyDates(site)[picked.value[site.place] ?? -1]?.at;

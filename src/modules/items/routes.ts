@@ -33,6 +33,7 @@ const routes: RouteRecordRaw[] = [
     name: 'group',
   },
   {
+    // 这里不能写 replace：来源页那条浏览记录会被顶掉，就退不回去了
     // 物品页已并入市场页的「详情」标签：旧链接和站内链接都落到 /market/<市场分组>?type=<物品>
     path: '/type/:typeid',
     name: 'types-showinfo',
@@ -45,8 +46,8 @@ const routes: RouteRecordRaw[] = [
         : undefined;
       const query = { ...to.query, type: typeId };
       return type?.marketGroupID
-        ? { name: 'market-group', params: { marketgroupid: type.marketGroupID }, query, replace: true }
-        : { name: 'market', query, replace: true };
+        ? { name: 'market-group', params: { marketgroupid: type.marketGroupID }, query }
+        : { name: 'market', query };
     },
   },
 ];

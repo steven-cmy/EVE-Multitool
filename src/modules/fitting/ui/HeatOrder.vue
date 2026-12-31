@@ -66,7 +66,7 @@
                 <template v-if="zone.key === 'hot' && rack.sorted">{{ index + 1 }}</template>
               </span>
               <span class="heat-name">
-                <TypeLabel :type-id="entry.typeID" :name="typeName(entry.typeID)" new-tab />
+                <TypeLabel :type-id="entry.typeID" :name="typeName(entry.typeID)" />
                 <b v-if="entry.count > 1" class="num">×{{ entry.count }}</b>
               </span>
               <span class="num heat-slots">{{ slotsOf(entry) }}</span>

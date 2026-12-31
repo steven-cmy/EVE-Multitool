@@ -36,6 +36,7 @@ import TypeSkills from './TypeSkills.vue';
 import TypeRawData from './TypeRawData.vue';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import { SHOW_UNPUBLISHED } from '@/shared/type/showUnpublished';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -61,12 +62,13 @@ const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 /** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
 const activeTab = ref(props.initialTab);
+const keptTab = keepOnBack(`item.tab.${props.type?.typeID}`, activeTab);
 watch(() => props.type?.typeID, () => (activeTab.value = props.initialTab));
 // 物品的主要标签要等登记表判断完才知道；用户已经换过标签就不再动
 watch(
   () => props.initialTab,
   (next, previous) => {
-    if (activeTab.value === previous) activeTab.value = next;
+    if (activeTab.value === previous && !keptTab()) activeTab.value = next;
   },
 );
 const description = computed(() =>

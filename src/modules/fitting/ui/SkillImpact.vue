@@ -30,7 +30,7 @@
         class="skills-row"
         :class="{ 'is-changed': row.typeID in overrides }"
       >
-        <TypeLabel class="skills-name" :type-id="row.typeID" :name="typeName(row.typeID)" new-tab />
+        <TypeLabel class="skills-name" :type-id="row.typeID" :name="typeName(row.typeID)" />
         <span class="skills-effect">
           <span v-for="effect in row.effects" :key="effect.key">
             {{ effect.label }} <span class="num">{{ effect.text }}</span>

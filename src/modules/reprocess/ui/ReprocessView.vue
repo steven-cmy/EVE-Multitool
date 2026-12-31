@@ -252,6 +252,7 @@ import {
   refinedValuePerUnit,
   type ReprocessParams,
 } from '@/shared/refining/yield';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const BASIS_STORAGE_KEY = 'reprocess-price-basis';
 const GROUP_STORAGE_KEY = 'reprocess-group';
@@ -458,6 +459,7 @@ const quantity = (value: number) => formatQuantity(value, i18n.locale.value, 2);
 
 type SortOrder = 'ascend' | 'descend';
 const sortState = ref<{ key: string; order: SortOrder }>();
+keepOnBack('reprocess.sort', sortState);
 
 const sortableTitle = (key: keyof OreRow) => ({
   key,
@@ -590,6 +592,14 @@ const onSorter = (sorter: { columnKey: string | number; order: SortOrder | false
 
 // ---- 粘贴库存
 const pasteText = ref('');
+/** 后退回来时，算过的重新算一次 */
+const keptPaste = keepOnBack(
+  'reprocess.paste',
+  computed({
+    get: () => ({ text: pasteText.value, ran: pasteLines.value.length > 0 }),
+    set: (kept) => (pasteText.value = kept.text),
+  }),
+);
 const pasteBusy = ref(false);
 const pasteError = ref<string>();
 /** 解析出的行（typeID + 数量），每次点“计算”重新生成 */
@@ -894,7 +904,7 @@ onMounted(() => {
     mode.value = 'paste';
     pasteText.value = sent.map((line) => `${line.name} x ${line.quantity}`).join('\n');
     void runPaste();
-  }
+  } else if (keptPaste()?.ran) void runPaste();
 });
 </script>
 

@@ -23,6 +23,7 @@ import { useFormat } from './useFormat';
 import { useIntelGroup, type GroupKind } from './useIntelGroup';
 import { useMemberCorps } from './useMemberCorps';
 import './intel.css';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -55,6 +56,7 @@ const { nameOf: typeName } = useTypeNames();
 const member = computed(() => (kind.value === 'corporation' ? 'character' : 'corporation'));
 type MemberTab = 'joined' | 'left' | 'members';
 const picked = ref<MemberTab>('joined');
+keepOnBack('intel.members', picked);
 watch([kind, id], () => (picked.value = 'joined'));
 const memberTabs = computed(() => {
   const tabs: { key: MemberTab; label: string }[] = [

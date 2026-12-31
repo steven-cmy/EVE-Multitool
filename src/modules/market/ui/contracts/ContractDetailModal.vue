@@ -26,15 +26,15 @@
             scope="global"
           >
             <template #name>
-              <EntityLink kind="character" v-bind="party(detail.issuerId)" new-tab />
+              <EntityLink kind="character" v-bind="party(detail.issuerId)" />
             </template>
             <template #corporation>
-              <EntityLink kind="corporation" v-bind="party(detail.issuerCorporationId)" new-tab />
+              <EntityLink kind="corporation" v-bind="party(detail.issuerCorporationId)" />
             </template>
           </i18n-t>
           <template v-else>
-            <EntityLink kind="character" v-bind="party(detail.issuerId)" new-tab /> ·
-            <EntityLink kind="corporation" v-bind="party(detail.issuerCorporationId)" new-tab />
+            <EntityLink kind="character" v-bind="party(detail.issuerId)" /> ·
+            <EntityLink kind="corporation" v-bind="party(detail.issuerCorporationId)" />
           </template>
         </dd>
         <template v-for="field in fields" :key="field.label">
@@ -51,7 +51,6 @@
                 :name="field.place.label"
                 :location-id="field.place.locationId"
                 :system-id="field.place.systemId"
-                new-tab
               />
             </template>
             <template v-else>{{ field.value }}</template>
@@ -90,7 +89,7 @@
             :class="{ 'is-current': item.typeId === typeId }"
           >
             <span class="num contract-quantity">{{ int(item.quantity) }} ×</span>
-            <TypeLabel :type-id="item.typeId" :name="nameOf(item.typeId)" new-tab />
+            <TypeLabel :type-id="item.typeId" :name="nameOf(item.typeId)" />
             <span v-if="itemText(item)" class="contract-item-note">{{ itemText(item) }}</span>
           </li>
         </ul>

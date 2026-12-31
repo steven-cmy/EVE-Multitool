@@ -53,6 +53,7 @@ import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import MarketOrderList from './MarketOrderList.vue';
 import TypeMarketAnalysis from './TypeMarketAnalysis.vue';
 import TypeContracts from './contracts/TypeContracts.vue';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{ type?: SdeType }>();
 
@@ -60,6 +61,7 @@ const i18n = useI18n();
 const marketStore = useMarketPageStore();
 
 const sub = ref<'orders' | 'contracts' | 'analysis'>('orders');
+keepOnBack('market.sub', sub);
 
 /** PLEX 之类的全宇宙市场：没有星域和交易中心可选 */
 const global = computed(() => props.type !== undefined && isGlobalMarketType(props.type.typeID));

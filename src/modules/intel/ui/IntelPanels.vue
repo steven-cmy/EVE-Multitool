@@ -16,6 +16,7 @@ import IntelSection from './IntelSection.vue';
 import IntelTabs from './IntelTabs.vue';
 import { useFormat } from './useFormat';
 import type { Block, KillData, Tops } from './useLookups';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 角色、军团、联盟页共用的板块：战斗画像、参与方式、爱用船、常去地点、热力图、关联 */
 const props = defineProps<{
@@ -57,6 +58,8 @@ type Tab = 'recent' | 'all';
 /** 爱用船、常去地点各自的分页，默认近期 */
 const shipTab = ref<Tab>('recent');
 const placeTab = ref<Tab>('recent');
+keepOnBack('intel.shipTab', shipTab);
+keepOnBack('intel.placeTab', placeTab);
 const entity = computed(() => props.field.slice(0, -2) as 'character' | 'corporation' | 'alliance');
 
 const recentShipList = computed(() =>

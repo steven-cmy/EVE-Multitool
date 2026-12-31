@@ -14,6 +14,7 @@ import { useBlueprintTable } from '@/modules/industry/store/useBlueprintTable';
 import type { usePlanOwned } from '@/modules/industry/store/usePlanOwned';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { clampMe, clampTe, type LibraryEntry } from '@/modules/industry/domain/plan/library';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * 蓝图库与库存：ESI（多角色、增量授权、手动刷新）+ 手填 / 粘贴 / JSON。
@@ -93,6 +94,7 @@ const exportJson = async () => {
 
 // ---- 蓝图表 ----
 const filter = ref('');
+keepOnBack('plan.libraryFilter', filter);
 const LIMIT = 200;
 const entries = computed(() => {
   const text = filter.value.trim().toLowerCase();

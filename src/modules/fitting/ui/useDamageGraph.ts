@@ -5,6 +5,7 @@ import type { CombatProfile } from '@/modules/fitting/domain/engine/combat';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import { defaultGraph, type FitTarget } from '@/modules/fitting/domain/graphSettings';
 import type { Scenario } from '@/modules/fitting/domain/scenario';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type DamageGraphDeps = {
   fit: Ref<EsfFit>;
@@ -19,6 +20,7 @@ export function useDamageGraph(deps: DamageGraphDeps) {
   const { fit, stats, scenario, skills, calculateFit, combatOfTarget } = deps;
 
   const showGraph = ref(false);
+  keepOnBack('fit.graph', showGraph);
   const graph = computed(() => scenario.value.graph ?? defaultGraph());
   const attacker = shallowRef<CombatProfile>();
   /** 和 graph.targets 一一对应；预设目标和算不出来的是 undefined */

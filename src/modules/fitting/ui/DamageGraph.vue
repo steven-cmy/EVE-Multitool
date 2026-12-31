@@ -207,7 +207,6 @@
             :type-id="target.fit.ship.type_id"
             :name="typeName(target.fit.ship.type_id)"
             :icon="false"
-            new-tab
             class="graph-hull"
           />
           <n-select

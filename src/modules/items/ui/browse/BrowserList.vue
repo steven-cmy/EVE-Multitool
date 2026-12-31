@@ -1,6 +1,8 @@
 <template>
   <n-virtual-list
+    ref="list"
     class="browser-list"
+    data-own-scroll
     :items="rows"
     :item-size="ROW_MIN_HEIGHT"
     item-resizable
@@ -8,14 +10,16 @@
     @scroll="onScroll"
   >
     <template #default="{ item }">
-      <div :key="item.id" class="browser-list-row"><slot :id="item.id" /></div>
+      <div :key="item.id" class="browser-list-row" :data-row="item.id"><slot :id="item.id" /></div>
     </template>
   </n-virtual-list>
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue';
+import type { VirtualListInst } from 'naive-ui';
 import { prefetchImages } from '@/core/images';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * 浏览器右侧的长列表（子分组、分组里的物品）：虚拟滚动，只渲染看得见的行，
@@ -28,6 +32,37 @@ const ROW_MIN_HEIGHT = 72;
 const PREFETCH_AHEAD = 24;
 
 const rows = computed(() => props.ids.map((id) => ({ id })));
+
+/** 行高不固定，后退回来时按行恢复，不按像素：最上面是哪一行，它被卷上去多少 */
+const list = useTemplateRef<VirtualListInst & { $el: HTMLElement }>('list');
+const topRow = (): { id: number; offset: number } | undefined => {
+  const box = list.value?.$el;
+  if (!box?.clientHeight) return undefined;
+  const { top } = box.getBoundingClientRect();
+  for (const row of box.querySelectorAll<HTMLElement>('[data-row]')) {
+    const rect = row.getBoundingClientRect();
+    if (rect.bottom > top) return { id: Number(row.dataset.row), offset: top - rect.top };
+  }
+  return undefined;
+};
+const keptRow = keepOnBack(
+  `browse.row.${props.ids[0]}`,
+  computed({ get: topRow, set: () => undefined }),
+);
+onMounted(async () => {
+  const kept = keptRow();
+  if (!kept || !props.ids.includes(kept.id)) return;
+  await nextTick();
+  list.value?.scrollTo({ key: kept.id, debounce: false });
+  // 跳过去的行画出来、量好高度后，再补上卷进去的那一点
+  requestAnimationFrame(() => {
+    const box = list.value?.$el;
+    const row = box?.querySelector(`[data-row="${kept.id}"]`);
+    if (!box || !row) return;
+    box.scrollTop +=
+      row.getBoundingClientRect().top - box.getBoundingClientRect().top + kept.offset;
+  });
+});
 
 const prefetchFrom = (index: number) =>
   prefetchImages(props.ids.slice(index, index + PREFETCH_AHEAD).map(props.iconUrl));

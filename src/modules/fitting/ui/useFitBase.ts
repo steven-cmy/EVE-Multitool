@@ -27,6 +27,7 @@ import {
 import type { FitChange } from '@/modules/fitting/domain/fitChanges';
 import { isStructureCategory } from '@/modules/fitting/domain/shipFilter';
 import { type BrowserTab } from '@/modules/fitting/ui/ModuleBrowser.vue';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 历史提示里最多列几项变化 */
 const MAX_CHANGE_LINES = 10;
@@ -103,6 +104,7 @@ export function useFitBase() {
    * 也不动角色和技能设置。
    */
   const tempSkillsByTab = ref<Record<string, Record<number, number>>>({});
+  keepOnBack('fit.tempSkills', tempSkillsByTab);
   const tempSkills = computed(() => tempSkillsByTab.value[activeTabId.value ?? ''] ?? {});
   /** 计算实际用的技能等级 */
   const skills = computed(() => ({ ...skillStore.skills, ...tempSkills.value }));
