@@ -221,6 +221,26 @@ it('任务：写出奖励和物品可能在哪，一点就去那一间把箱子�
   expect(calls()).toContainEqual(['picked', 2, 3]);
 });
 
+it('同名的其他版本写副本名和特征，自己的标题下面也写；难度带刻度', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101');
+  await wrapper.get('[data-test="panel-info"]').trigger('click');
+  expect(wrapper.get('[data-test="feature"]').text()).toBe(
+    '3 rooms · Sentry 1 · Container 1',
+  );
+  const text = wrapper.get('[role="tabpanel"]').text();
+  expect(text).toContain('3 / 5');
+  expect(wrapper.get('[data-test="anomaly"]').text()).toBe('5 / 10');
+  const versions = wrapper.get('[data-test="versions"]');
+  expect(versions.get('a').text()).toBe('Den · Bunker');
+  expect(versions.get('a').attributes('href')).toBe('/dungeons/102');
+  // 势力和难度不同才写
+  expect(versions.text()).toContain('difficulty DED 6/10');
+  const invasion = await mountAt(DungeonView, '/dungeons/103');
+  expect(invasion.wrapper.find('[data-test="feature"]').exists()).toBe(false);
+  await invasion.wrapper.get('[data-test="panel-info"]').trigger('click');
+  expect(invasion.wrapper.get('[role="tabpanel"]').text()).not.toMatch(/9 \/ 5|Anomaly level/);
+});
+
 it('开关种类、距离圈和俯视都交给画布', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   await wrapper.get('[data-test="top"]').trigger('click');

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  marksOf,
   type ClientDungeon,
   type ClientObject,
   createDungeonsCollector,
@@ -234,7 +235,7 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   collector.addArchetype({ archetypeID: 99, title: { en: 'Unused' } });
   collector.addDungeon({
     dungeonID: 33,
-    name: { en: 'Den' },
+    name: { en: 'Den', zh: '巢穴（难度9）' },
     archetypeID: 24,
     factionID: 500021,
     description: { en: 'DED rates this 6 of 10.' },
@@ -300,11 +301,12 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   expect(built.sites).toEqual([
     {
       id: 33,
-      name: { en: 'Den' },
+      name: { en: 'Den', zh: '巢穴（难度9）' },
       kind: 24,
       factionID: 0,
       level: 4,
       ded: 6,
+      anomaly: 9,
       counts: { rooms: 2, gates: 1, sentries: 1, boxes: 0 },
     },
   ]);
@@ -346,4 +348,43 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   expect(reader.buildRooms(file, 97)).toBeUndefined();
   expect(reader.itemPlace(reader.buildRooms(file, 33)!)).toEqual({ kind: 'drop', ids: [] });
   expect(reader.itemPlace(reader.buildRooms(file, 65)!)).toEqual({ kind: 'likely', ids: [1] });
+});
+
+it('同名的几个副本：先用 wiki 的标题，再用只有这一版才有的最大的建筑，几种语言都不能重名', () => {
+  const thing = (typeID: number, radius: number, en: string, zh = en) => ({
+    typeID,
+    radius,
+    name: { en, zh },
+  });
+  const things: Record<number, ReturnType<typeof thing>[]> = {
+    1: [thing(10, 900, 'Gate')],
+    2: [thing(10, 900, 'Gate'), thing(11, 50, 'Silo'), thing(12, 70, 'Factory')],
+    // 英文不同、中文同名的不算；做副本的人自己用的名称不用
+    3: [thing(10, 900, 'Gate'), thing(13, 80, 'Works', 'Factory'), thing(14, 99, 'env_rock')],
+    4: [thing(10, 900, 'Gate')],
+  };
+  const marks = (titles: [number, string][]) =>
+    marksOf(
+      [
+        [0, [1, 2, 3, 3]],
+        [1, [4]],
+      ],
+      (id) => things[id]!,
+      new Map(titles),
+    );
+  expect(
+    marks([
+      [1, 'Rock'],
+      [4, 'Alone'],
+    ]),
+  ).toEqual([
+    [1, 0, 'Rock'],
+    [2, 0, { en: 'Silo', zh: 'Silo' }],
+  ]);
+  expect(
+    marks([
+      [1, 'Rock'],
+      [2, 'Rock'],
+    ]).map(([id]) => id),
+  ).toEqual([2]);
 });

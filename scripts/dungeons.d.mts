@@ -51,6 +51,12 @@ export function landingOf(
   objects: readonly ClientObject[],
   entry: number,
 ): { at: number[]; sure: boolean } | undefined;
+type Mark = [id: number, name: number, mark: string | Names];
+export function marksOf(
+  groups: [name: number, ids: number[]][],
+  thingsOf: (id: number) => { typeID: number; radius: number; name: Names }[],
+  titles?: ReadonlyMap<number, string>,
+): Mark[];
 export function createDungeonsCollector(): {
   addType(
     record: { typeID: number; groupID: number; radius?: number; name?: Names },
@@ -64,10 +70,12 @@ export function createDungeonsCollector(): {
   finish(
     parsed: ReadonlyMap<number, ClientDungeon>,
     texts?: ReadonlyMap<number, Names>,
+    titles?: ReadonlyMap<number, string>,
   ): {
     list: {
       names: Names[];
       sites: number[][];
+      marks: Mark[];
       missions: number[][];
       archetypes: [id: number, title: Names][];
       missionDungeons: number[][];

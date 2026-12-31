@@ -19,6 +19,9 @@ interface Spawns {
 }
 export const ABILITIES: Record<string, Record<number, number[]>>;
 export function readSpawns(): Spawns;
+export function titlesOf(spawns: {
+  dungeons: Record<string, { title?: string }>;
+}): Map<number, string>;
 /** 一种怪的数值，形状见 src/modules/dungeon/domain/spawns.ts 的 NpcStats */
 export function npcStats(
   dogma: Dogma,

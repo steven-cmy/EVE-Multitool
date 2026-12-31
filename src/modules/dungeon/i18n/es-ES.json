@@ -33,7 +33,8 @@
       "boxes": "Contenedores",
       "item": "Objeto a entregar",
       "reward": "Recompensa",
-      "bonus": "Bonificación por tiempo"
+      "bonus": "Bonificación por tiempo",
+      "level": "Dificultad (1–5)"
     },
     "minutes": "en {minutes} min",
     "noReward": "Depende del agente",
@@ -347,6 +348,8 @@
       "title": "Mensaje al entrar",
       "more": "Ver todo",
       "less": "Ver menos"
-    }
+    },
+    "anomaly": "Nivel de la anomalía",
+    "versionID": "ID de emplazamiento {id}"
   }
 }

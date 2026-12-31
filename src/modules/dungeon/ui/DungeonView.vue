@@ -49,6 +49,7 @@
         <span v-if="index !== undefined && rooms && rooms.length > 1">{{
           text.roomName(index)
         }}</span>
+        <small v-if="feature" data-test="feature">{{ feature }}</small>
       </div>
     </template>
     <template #corner>
@@ -129,6 +130,7 @@
         :list="list"
         :site="mission ? undefined : site"
         :mission="mission"
+        :versions="versions"
         :rooms="rooms"
         :place="place"
         :page="page"
@@ -161,6 +163,7 @@ import { useFullView } from '@/shared/hud/useFullView';
 import { ITEM_KINDS, itemPlace, type Kind, type Room, thingsIn } from '../domain/data';
 import { loadRooms, loadSpawns, type SpawnData } from '../domain/load';
 import { buildPlan, type Group, marksOf } from '../domain/spawns';
+import { dungeonOf, type Version, versionsOf } from '../domain/versions';
 import DungeonOptions from './DungeonOptions.vue';
 import InfoPanel from './InfoPanel.vue';
 import RatsPanel from './RatsPanel.vue';
@@ -188,6 +191,16 @@ const mission = computed(() => {
   return mine.find((one) => one.id === wanted.value) ?? (site.value ? undefined : mine[0]);
 });
 const title = computed(() => text.official((mission.value ?? site.value)?.name));
+/** 同名的几个版本；标题下面写清楚正在看哪一个 */
+const versions = computed((): Version[] => {
+  if (!list.value) return [];
+  if (mission.value) return versionsOf(list.value, list.value.missions, mission.value);
+  return site.value ? versionsOf(list.value, list.value.sites, site.value) : [];
+});
+const feature = computed(() => {
+  const mine = versions.value.find(({ row }) => dungeonOf(row) === id.value);
+  return mine && text.featureText(mine);
+});
 
 // ---------- 房间 ----------
 const rooms = shallowRef<Room[]>();
@@ -429,6 +442,10 @@ onBeforeUnmount(() => {
   background: rgb(11 15 22 / 0.9);
 }
 .header a {
+  color: #8d97a8;
+}
+.header small {
+  flex-basis: 100%;
   color: #8d97a8;
 }
 .bar {

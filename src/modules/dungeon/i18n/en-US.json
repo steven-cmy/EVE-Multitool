@@ -33,7 +33,8 @@
       "boxes": "Containers",
       "item": "Item to hand in",
       "reward": "Reward",
-      "bonus": "Bonus reward"
+      "bonus": "Bonus reward",
+      "level": "Difficulty (1–5)"
     },
     "minutes": "within {minutes} min",
     "noReward": "Depends on the agent",
@@ -347,6 +348,8 @@
       "title": "Message on entry",
       "more": "Show all",
       "less": "Show less"
-    }
+    },
+    "anomaly": "Anomaly level",
+    "versionID": "Site ID {id}"
   }
 }

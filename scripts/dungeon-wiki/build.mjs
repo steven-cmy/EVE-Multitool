@@ -331,7 +331,15 @@ for (const [id, { page, variant, picked }] of [...matched].sort((a, b) => a[0] -
     });
   });
   if (out.length || boxes.length)
-    dungeons[id] = { page: pageIndex(page), groups: out, ...(boxes.length && { boxes }) };
+    dungeons[id] = {
+      page: pageIndex(page),
+      // 页面写了几份内容时，这一份的标题；同名的几个版本靠它区分
+      ...(variant.title && {
+        title: variant.title.replace(/^walkthrough \((.+)\)$/i, '$1').replace(/:$/, ''),
+      }),
+      groups: out,
+      ...(boxes.length && { boxes }),
+    };
 }
 
 // 同一个怪群编号在别的副本里出现：刷的是同一群

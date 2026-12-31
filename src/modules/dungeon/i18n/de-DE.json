@@ -33,7 +33,8 @@
       "boxes": "Behälter",
       "item": "Abzuliefern",
       "reward": "Belohnung",
-      "bonus": "Zeitbonus"
+      "bonus": "Zeitbonus",
+      "level": "Schwierigkeit (1–5)"
     },
     "minutes": "innerhalb von {minutes} Min.",
     "noReward": "Hängt vom Agenten ab",
@@ -347,6 +348,8 @@
       "title": "Meldung beim Betreten",
       "more": "Ganz anzeigen",
       "less": "Weniger anzeigen"
-    }
+    },
+    "anomaly": "Anomaliestufe",
+    "versionID": "Einsatzort-ID {id}"
   }
 }

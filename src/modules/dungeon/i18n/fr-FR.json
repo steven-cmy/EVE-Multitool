@@ -33,7 +33,8 @@
       "boxes": "Conteneurs",
       "item": "Objet à remettre",
       "reward": "Récompense",
-      "bonus": "Prime de temps"
+      "bonus": "Prime de temps",
+      "level": "Difficulté (1–5)"
     },
     "minutes": "en {minutes} min",
     "noReward": "Dépend de l’agent",
@@ -347,6 +348,8 @@
       "title": "Message à l’entrée",
       "more": "Tout afficher",
       "less": "Réduire"
-    }
+    },
+    "anomaly": "Niveau de l’anomalie",
+    "versionID": "ID du site {id}"
   }
 }

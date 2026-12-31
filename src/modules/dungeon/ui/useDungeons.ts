@@ -15,6 +15,7 @@ import {
   thingsIn,
 } from '../domain/data';
 import { loadDungeons } from '../domain/load';
+import { dungeonOf, type Version } from '../domain/versions';
 
 /** 站点和任务的清单，全站只读一次 */
 export function useDungeons() {
@@ -43,6 +44,19 @@ export function useDungeonText(list: () => DungeonList | undefined) {
   const official = (name: Localized | undefined) => pickLocale(name, lang.value);
   const kindName = (kind: Kind) => t(`dungeon.kind.${kind}`);
   const roomName = (index: number) => t('dungeon.room.name', { number: index + 1 });
+  /** 例如：炮台 4 · 箱子 3 */
+  const about = (counts: Partial<Record<Kind, number>>) =>
+    (['sentry', 'boss', 'box'] as const)
+      .filter((kind) => counts[kind])
+      .map((kind) => `${kindName(kind)} ${counts[kind]}`)
+      .join(' · ');
+  /** 例如：3 间 · 炮台 4；没有房间数据时是空的 */
+  const size = ({ counts }: Site | Mission) =>
+    counts.rooms
+      ? [t('dungeon.rooms', { count: counts.rooms }), about(listCounts(counts))]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
   return {
     lang,
     official,
@@ -54,12 +68,15 @@ export function useDungeonText(list: () => DungeonList | undefined) {
       'ded' in row && row.ded ? `DED ${row.ded}/10` : row.level ? String(row.level) : '—',
     thingName: ({ name }: Thing) => official(name),
     away: (meters: number) => formatDistance(meters, locale.value),
-    /** 例如：炮台 4 · 箱子 3 */
-    about: (counts: Partial<Record<Kind, number>>) =>
-      (['sentry', 'boss', 'box'] as const)
-        .filter((kind) => counts[kind])
-        .map((kind) => `${kindName(kind)} ${counts[kind]}`)
-        .join(' · '),
+    about,
+    size,
+    /** 和同名的其他版本的区别 */
+    featureText: ({ row, feature }: Version) => {
+      if (!feature) return '';
+      if (feature.kind === 'counts') return size(row);
+      if (feature.kind === 'id') return t('dungeon.versionID', { id: dungeonOf(row) });
+      return typeof feature.mark === 'string' ? feature.mark : official(feature.mark);
+    },
     number: (value: number) => value.toLocaleString(locale.value),
   };
 }

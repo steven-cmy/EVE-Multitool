@@ -33,7 +33,8 @@
       "boxes": "컨테이너",
       "item": "제출 아이템",
       "reward": "보상",
-      "bonus": "시간 보너스"
+      "bonus": "시간 보너스",
+      "level": "난이도 (1–5)"
     },
     "minutes": "{minutes}분 이내",
     "noReward": "에이전트에 따라 다름",
@@ -347,6 +348,8 @@
       "title": "입장 메시지",
       "more": "전체 보기",
       "less": "접기"
-    }
+    },
+    "anomaly": "어노말리 레벨",
+    "versionID": "사이트 ID {id}"
   }
 }

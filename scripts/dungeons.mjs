@@ -15,6 +15,7 @@ export const ROOM_FILES = Array.from({ length: SHARDS }, (_, i) => `dungeon-room
 export const EMPTY_LIST = {
   names: [],
   sites: [],
+  marks: [],
   missions: [],
   archetypes: [],
   missionDungeons: [],
@@ -305,7 +306,7 @@ const kindOf = ({ groupID, categoryID }) =>
 export const cleanName = (name) =>
   Object.fromEntries(
     Object.entries(name)
-      .map(([lang, text]) => [lang, text.replace(/\s*\((?:do not translate|dnt)\)/i, '').trim()])
+      .map(([lang, text]) => [lang, text.replace(/\s*\((?:do not translate|dnt)\s*\)/i, '').trim()])
       .filter(
         ([lang, text], _, all) =>
           text && (lang === 'en' || text !== all.find(([l]) => l === 'en')?.[1]),
@@ -334,12 +335,52 @@ export function createDungeonsCollector() {
     /** 要从客户端读哪些副本 */
     wanted: () =>
       new Set([...sites.map(({ id }) => id), ...missions.map(({ kill }) => kill.dungeonID)]),
-    /** `texts` 是 readMessages 的结果；没有取到时各间都没有进场提示 */
-    finish: (parsed, texts) => build({ types, sites, missions, archetypes, parsed, texts }),
+    /**
+     * `texts` 是 readMessages 的结果；没有取到时各间都没有进场提示。
+     * `titles`：副本 → wiki 里这一版的标题（spawns.json 的 title）
+     */
+    finish: (parsed, texts, titles) =>
+      build({ types, sites, missions, archetypes, parsed, texts, titles }),
   };
 }
 
-function build({ types, sites, missions, archetypes, parsed, texts }) {
+/** 做副本的人自己用的名称，给玩家看没有意义：gs6_wreck_environment_asset */
+const DEV_NAMES = /_|\bhax\b/i;
+
+/**
+ * 同名的几个副本怎么区分：[[副本, 名称序号, wiki 的标题 或 只有这一版才有的建筑、星门的名称], …]。
+ * 同组里有重复的不用，两样都没有的不写，页面再用数量或编号区分。`groups`：[[名称序号, 副本[]]]。
+ */
+export function marksOf(groups, thingsOf, titles = new Map()) {
+  return groups.flatMap(([name, all]) => {
+    const ids = [...new Set(all)];
+    if (ids.length < 2) return [];
+    const things = new Map(ids.map((id) => [id, thingsOf(id)]));
+    return ids.flatMap((id) => {
+      const others = ids.filter((other) => other !== id);
+      const title = titles.get(id);
+      if (title && !others.some((other) => titles.get(other) === title)) return [[id, name, title]];
+      // 几种语言里都不能和别的版本重名
+      const taken = new Set(
+        others.flatMap((other) =>
+          things.get(other).flatMap((thing) => Object.entries(thing.name).map(String)),
+        ),
+      );
+      const [own] = things
+        .get(id)
+        .filter(
+          (thing) =>
+            thing.name.en &&
+            !DEV_NAMES.test(thing.name.en) &&
+            !Object.entries(thing.name).some((n) => taken.has(`${n}`)),
+        )
+        .sort((a, b) => b.radius - a.radius || a.typeID - b.typeID);
+      return own ? [[id, name, own.name]] : [];
+    });
+  });
+}
+
+function build({ types, sites, missions, archetypes, parsed, texts, titles }) {
   const shards = ROOM_FILES.map(() => ({ types: [], dungeons: {} }));
   const seen = shards.map(() => new Map());
   /** 副本编号 → [几间, 几道门, 几座炮台, 几个箱子, 几处刷新区] */
@@ -385,6 +426,8 @@ function build({ types, sites, missions, archetypes, parsed, texts }) {
         parsed.get(id).level,
         // 描述里写了“(6 of 10)”的才有 DED 评级；客户端的难度最高只到 5
         Number(/(\d+) ?(?:of|\/) ?10\b/.exec(description?.en ?? '')?.[1] ?? 0),
+        // 只有中文名写了异常的等级，1 到 10：“天使避难所（难度9）”
+        Number(/难度\s*(\d+)/.exec(name.zh ?? '')?.[1] ?? 0),
       ]),
   );
   const unique = new Map();
@@ -406,11 +449,38 @@ function build({ types, sites, missions, archetypes, parsed, texts }) {
     if (!unique.has(key)) unique.set(key, [id, ...row]);
   }
   const used = new Set(siteRows.map((row) => row[2]));
+  /** 看得见的建筑和星门 */
+  const thingsOf = (id) => {
+    const shard = shards[id % SHARDS];
+    const seenTypes = new Set(
+      shard.dungeons[id].flatMap(({ items, gates = [] }) =>
+        [...items, ...gates].map(([type]) => type),
+      ),
+    );
+    return [...seenTypes]
+      .map((type) => shard.types[type])
+      .filter(([, kind]) => KINDS[kind] === 'gate' || KINDS[kind] === 'structure')
+      .map(([typeID, , radius, name]) => ({ typeID, radius, name }));
+  };
+  const sameName = (rows) => {
+    const groups = new Map();
+    // 按英文名分组，和页面一样；个别副本只有别的语言的名称不同
+    for (const [name, id] of rows) {
+      const { en } = names[name];
+      groups.set(en, [...(groups.get(en) ?? []), [name, id]]);
+    }
+    return [...groups.values()].map((group) => [group[0][0], group.map(([, id]) => id)]);
+  };
+  const groups = [
+    ...sameName(siteRows.map(([id, name]) => [name, id])),
+    ...sameName([...unique.values()].map(([, name, id]) => [name, id])),
+  ];
   return {
     list: {
       names,
-      /** [副本, 名称序号, 种类, 势力, 难度, DED 评级（没有是 0）] */
+      /** [副本, 名称序号, 种类, 势力, 难度, DED 评级（没有是 0）, 异常等级（没有是 0）] */
       sites: siteRows,
+      marks: marksOf(groups, thingsOf, titles),
       /** [任务, 名称序号, 副本, 要交的物品, 数量, 奖励, 数量, 限时奖励, 数量, 限时（分钟）]；没有的是 0，29 是 ISK */
       missions: ordered([...unique.values()]),
       archetypes: ordered(archetypes.filter(([id, title]) => used.has(id) && title)),

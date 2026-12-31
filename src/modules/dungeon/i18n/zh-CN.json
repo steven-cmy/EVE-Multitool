@@ -33,7 +33,8 @@
       "boxes": "箱子",
       "item": "要交的物品",
       "reward": "奖励",
-      "bonus": "限时奖励"
+      "bonus": "限时奖励",
+      "level": "难度（1–5）"
     },
     "minutes": "{minutes} 分钟内",
     "noReward": "由代理人决定，数据里没有写",
@@ -347,6 +348,8 @@
       "title": "进场提示",
       "more": "展开全文",
       "less": "收起"
-    }
+    },
+    "anomaly": "异常等级",
+    "versionID": "副本编号 {id}"
   }
 }

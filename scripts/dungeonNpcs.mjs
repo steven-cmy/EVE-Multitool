@@ -10,6 +10,11 @@ import fs from 'node:fs';
 /** wiki 上整理出来的怪（scripts/dungeon-wiki/build.mjs 生成），这里只看里面有哪些编号 */
 const SPAWNS = new URL('../src/modules/dungeon/data/spawns.json', import.meta.url);
 export const readSpawns = () => JSON.parse(fs.readFileSync(SPAWNS, 'utf8'));
+/** 副本 → wiki 页面里这一版的标题 */
+export const titlesOf = ({ dungeons }) =>
+  new Map(
+    Object.entries(dungeons).flatMap(([id, { title }]) => (title ? [[Number(id), title]] : [])),
+  );
 
 const ENTITY = 11;
 const CHARGE = 8;

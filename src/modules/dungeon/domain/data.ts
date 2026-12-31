@@ -6,7 +6,17 @@ export interface DungeonsFile {
   /** 房间数据来自哪个版本的客户端；0 是从来没有取到过 */
   client: number;
   names: Localized[];
-  sites: [id: number, name: number, kind: number, faction: number, level: number, ded: number][];
+  sites: [
+    id: number,
+    name: number,
+    kind: number,
+    faction: number,
+    level: number,
+    ded: number,
+    anomaly?: number,
+  ][];
+  /** 同名的几个副本怎么区分；旧文件没有 */
+  marks?: [id: number, name: number, mark: string | Localized][];
   missions: [
     id: number,
     name: number,
@@ -74,10 +84,12 @@ export interface Site {
   kind: number;
   /** 0 = SDE 没有写 */
   factionID: number;
-  /** 1 到 5；0 = 没有写 */
+  /** 1 到 5；0 = 没有写；三神裔入侵的几处写的是 9，不在这个刻度里 */
   level: number;
   /** DED 评级 1 到 10；0 = 没有 */
   ded: number;
+  /** 异常等级 1 到 10，只有中文名里写着；0 = 没有 */
+  anomaly: number;
   counts: Counts;
 }
 export interface Goods {
@@ -102,6 +114,8 @@ export interface DungeonList {
   sites: Site[];
   siteByID: ReadonlyMap<number, Site>;
   missions: Mission[];
+  /** “副本编号 英文名” → 和同名的其他副本的区别 */
+  marks: ReadonlyMap<string, string | Localized>;
   /** 种类 → 官方名称；个别种类没有 */
   kinds: ReadonlyMap<number, Localized>;
 }
@@ -121,14 +135,14 @@ export function buildList(file: DungeonsFile): DungeonList {
     ]),
   );
   const about = new Map(file.missionDungeons.map(([id, ...rest]) => [id, rest]));
-  const sites = file.sites.map(([id, name, kind, faction, level, ded]): Site => ({
+  const sites = file.sites.map(([id, name, kind, faction, level, ded, anomaly = 0]): Site => ({
     id,
     name: file.names[name]!,
     kind,
     factionID: factionOf(faction),
-    // 三神裔入侵的几处写的是 9，不在 1 到 5 里
-    level: level <= 5 ? level : 0,
+    level,
     ded,
+    anomaly,
     counts: counts.get(id) ?? NO_COUNTS,
   }));
   return {
@@ -152,6 +166,7 @@ export function buildList(file: DungeonsFile): DungeonList {
         bonus: extra && { ...extra, minutes },
       };
     }),
+    marks: new Map(file.marks?.map(([id, name, mark]) => [`${id} ${file.names[name]!.en}`, mark])),
     kinds: new Map(file.archetypes),
   };
 }

@@ -26,7 +26,7 @@ import {
 } from './dungeons.mjs';
 import { createMissionRewardsCollector } from './missionRewards.mjs';
 import { buildDungeonDrops, droppedTypes } from './dungeonDrops.mjs';
-import { createNpcsCollector, readSpawns } from './dungeonNpcs.mjs';
+import { createNpcsCollector, readSpawns, titlesOf } from './dungeonNpcs.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -897,7 +897,7 @@ const dungeonRooms =
 /** 进场提示的文字；取不到时只少这一样 */
 const roomTexts =
   dungeonRooms && (await readMessages(client, dungeonRooms).catch(clientFailed('dungeon messages')));
-const dungeons = dungeonRooms && dungeonsCollector.finish(dungeonRooms, roomTexts);
+const dungeons = dungeonRooms && dungeonsCollector.finish(dungeonRooms, roomTexts, titlesOf(spawns));
 let dungeonBytes = 0;
 for (const [name, content, empty] of [
   ['dungeons.json', dungeons?.list, EMPTY_LIST],
