@@ -2381,11 +2381,16 @@ onBeforeUnmount(() => map?.dispose());
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
 }
+.canvas {
+  touch-action: none;
+  overscroll-behavior: none;
+}
 .overlay {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  touch-action: none;
 }
 .overlay :deep(.map-label) {
   position: absolute;
@@ -2403,7 +2408,9 @@ onBeforeUnmount(() => map?.dispose());
   border: 0;
   padding: 0 4px;
   cursor: pointer;
-  pointer-events: auto;
+  /* 指针事件交给下面的画布：手指落在标签上时 OrbitControls 仍能收到两根手指，
+     标签点击由 StarMap 按坐标命中处理（键盘 Enter 仍走按钮自己的 click） */
+  pointer-events: none;
 }
 .overlay :deep(.map-label-region) {
   font: 600 13px/18px var(--font-ui);

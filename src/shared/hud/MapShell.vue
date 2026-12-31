@@ -6,7 +6,7 @@
     </header>
     <div :class="full ? 'fill' : 'panel-body body'">
       <div class="map-page" :class="{ closed: !open, full }">
-        <div class="stage">
+        <div ref="stage" class="stage">
           <slot name="canvas" />
           <div class="hud top">
             <div class="notices"><slot name="notices" /></div>
@@ -70,7 +70,9 @@
 </template>
 
 <script setup lang="ts" generic="T extends string">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { LayoutSidebarRightCollapse, LayoutSidebarRightExpand } from '@vicons/tabler';
+import { guardMapTouch } from '@/shared/orbit/touchGuard';
 import HudButton from './HudButton.vue';
 
 /**
@@ -98,6 +100,12 @@ const show = (id: T) => {
   panel.value = id;
   open.value = true;
 };
+const stage = ref<HTMLElement>();
+let releaseTouch: (() => void) | undefined;
+onMounted(() => {
+  if (stage.value) releaseTouch = guardMapTouch(stage.value);
+});
+onBeforeUnmount(() => releaseTouch?.());
 </script>
 
 <style scoped>
@@ -139,6 +147,9 @@ const show = (id: T) => {
   min-width: 0;
   min-height: 0;
   container-type: size;
+  /* 双指手势始终交给地图，不做页面缩放、下拉刷新或滚动回弹 */
+  touch-action: none;
+  overscroll-behavior: none;
 }
 :slotted(.canvas) {
   position: absolute;

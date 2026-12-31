@@ -279,6 +279,22 @@ describe('星图和星系里面在同一页', () => {
     expect(localStorage.getItem('map.view')).toBeNull();
   });
 
+  it('地图区域拦下页面级双指手势，单指不拦', async () => {
+    await open('/map');
+    const stage = page.find('.stage').element as HTMLElement;
+    const gesture = new Event('gesturestart', { cancelable: true });
+    stage.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(true);
+    const pinch = new Event('touchmove', { cancelable: true });
+    Object.defineProperty(pinch, 'touches', { value: [{}, {}] });
+    stage.dispatchEvent(pinch);
+    expect(pinch.defaultPrevented).toBe(true);
+    const drag = new Event('touchmove', { cancelable: true });
+    Object.defineProperty(drag, 'touches', { value: [{}] });
+    stage.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(false);
+  });
+
   it('实体列表：卫星收着，选中卫星时展开；换标签后还记得', async () => {
     await open(`/map/${JITA}`);
     await tab('list').trigger('click');
