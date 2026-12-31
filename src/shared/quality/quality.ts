@@ -13,7 +13,7 @@ export interface ModelQuality {
   extras: boolean;
 }
 
-/** 星门全息投影（信息牌和海报）在画面上的半径（实际像素）到了这么多才显示，50 像素时仍显示；星系内地图和 3D 预览共用 */
+/** 星门全息投影（信息牌和海报）在画面上的半径（CSS 像素）到了这么多才显示；星系内地图和 3D 预览共用 */
 export const BOARDS_FROM = 50;
 
 export const PRESETS = {

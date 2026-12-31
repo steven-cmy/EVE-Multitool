@@ -480,9 +480,6 @@ export class StarMap {
     const canvas = this.renderer.domElement;
     canvas.style.display = 'block';
     canvas.style.touchAction = 'none';
-    container.style.touchAction = 'none';
-    container.style.overscrollBehavior = 'none';
-    overlay.style.touchAction = 'none';
     container.prepend(canvas, this.discs.canvas);
     this.look.ratio.value = this.renderer.getPixelRatio();
     this.attach();

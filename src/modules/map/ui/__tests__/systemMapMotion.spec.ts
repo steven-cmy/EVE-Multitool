@@ -144,12 +144,10 @@ const open = async (bodies = [gate(1, 0)], quality: ModelQuality = PRESETS.mediu
   }
 };
 
-it('星系内地图的画布和容器都不把触摸交给页面', async () => {
+it('星系内地图的画布不把触摸交给页面', async () => {
   await open();
   const container = document.body.firstElementChild as HTMLElement;
   const canvas = container.querySelector('canvas')!;
-  expect(container.style.touchAction).toBe('none');
-  expect(container.style.overscrollBehavior).toBe('none');
   expect(canvas.style.touchAction).toBe('none');
 });
 

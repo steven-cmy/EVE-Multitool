@@ -405,8 +405,6 @@ export class SystemMap {
   ) {
     const canvas = this.canvas;
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
-    container.style.touchAction = 'none';
-    container.style.overscrollBehavior = 'none';
     container.prepend(canvas);
     setDrawnText(canvas, this.textAt);
     void whenMapFontsReady(() => {
