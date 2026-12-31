@@ -13,6 +13,9 @@ export interface ModelQuality {
   extras: boolean;
 }
 
+/** 星门的信息牌和海报在画面上的半径（实际像素）到了这么多才显示；星系内地图和 3D 预览共用 */
+export const BOARDS_FROM = 100;
+
 export const PRESETS = {
   low: {
     detail: 'mid',
