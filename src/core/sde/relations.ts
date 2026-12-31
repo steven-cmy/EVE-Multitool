@@ -38,6 +38,8 @@ export interface TypeFlags {
   npcTraded?: number[];
   /** 有任务拿它当奖励的物品；旧索引没有 */
   missionReward?: number[];
+  /** 有副本掉它的物品；旧索引没有 */
+  dungeonDrop?: number[];
 }
 
 /**
@@ -93,6 +95,7 @@ const TAB_FLAGS = [
   'refinesInto',
   'npcTraded',
   'missionReward',
+  'dungeonDrop',
 ] as const;
 type TabFlag = (typeof TAB_FLAGS)[number];
 const eachFlag = <T>(value: (flag: TabFlag) => T) =>

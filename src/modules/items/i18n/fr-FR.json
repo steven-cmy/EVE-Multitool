@@ -249,7 +249,17 @@
       "bonus": "Récompense bonus",
       "bonusWithin": "Récompense bonus si terminé en {time}",
       "missionNote": "Seules les missions dont la récompense figure dans les données du jeu sont listées.",
-      "missionBlueprint": "Les données du jeu n'indiquent pas si les missions donnent un original ou une copie."
+      "missionBlueprint": "Les données du jeu n'indiquent pas si les missions donnent un original ou une copie.",
+      "dungeon": "Butin des sites",
+      "sure": "Toujours",
+      "maybe": "Possible",
+      "task": "Objet de mission",
+      "versions": "ID des sites",
+      "more": "Afficher les {count} sites",
+      "less": "Réduire",
+      "dungeonNote": "Les sites que le wiki ne décrit pas ne figurent pas ici. Source :",
+      "room": "Salle {number}",
+      "roomUnknown": "Salle non identifiée"
     },
     "lp": {
       "empty": "Aucune offre en LP.",

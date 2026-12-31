@@ -249,7 +249,17 @@
       "bonus": "限时奖励",
       "bonusWithin": "限时奖励：{time}内完成",
       "missionNote": "只列出游戏数据里写明给这件物品的任务。",
-      "missionBlueprint": "任务给的是原版还是拷贝，游戏数据没有写。"
+      "missionBlueprint": "任务给的是原版还是拷贝，游戏数据没有写。",
+      "dungeon": "副本掉落",
+      "sure": "固定",
+      "maybe": "可能",
+      "task": "任务物品",
+      "versions": "副本编号",
+      "more": "显示全部 {count} 个副本",
+      "less": "收起",
+      "dungeonNote": "wiki 没写到的副本不在这里。来源：",
+      "room": "第 {number} 间",
+      "roomUnknown": "对不上是哪一间"
     },
     "lp": {
       "empty": "没有兑换方式。",

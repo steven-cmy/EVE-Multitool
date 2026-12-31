@@ -42,6 +42,7 @@ export const FILES = [
   'mission-rewards.json',
   'dungeons.json',
   'dungeon-npcs.json',
+  'dungeon-drops.json',
   // 和 scripts/dungeons.mjs 的 ROOM_FILES 一样；镜像里这个文件不在 scripts 旁边，不能引用
   ...Array.from({ length: 32 }, (_, i) => `dungeon-rooms-${i}.json`),
 ];

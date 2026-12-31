@@ -25,6 +25,7 @@ import {
   ROOM_FILES,
 } from './dungeons.mjs';
 import { createMissionRewardsCollector } from './missionRewards.mjs';
+import { buildDungeonDrops, droppedTypes } from './dungeonDrops.mjs';
 import { createNpcsCollector, readSpawns } from './dungeonNpcs.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
@@ -119,7 +120,8 @@ const starbasesCollector = createStarbasesCollector();
 const variationsCollector = createVariationsCollector();
 const modelsCollector = createModelsCollector();
 const dungeonsCollector = createDungeonsCollector();
-const npcsCollector = createNpcsCollector(readSpawns());
+const spawns = readSpawns();
+const npcsCollector = createNpcsCollector(spawns);
 await eachRecord(groupsResponse.body, 'groups.jsonl', (record) => {
   if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
     groupCategory.set(record.groupID, record.categoryID);
@@ -917,10 +919,11 @@ console.log(
 );
 
 // 物品页的「获得来源」：哪些任务给这个物品。副本页的链接以刚写好的 dungeons.json 为准
+const writtenDungeons = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'dungeons.json'), 'utf8'));
 const missionRewards = rewardsCollector.finish(
   epicArcs,
   new Map(tables.npcCharacters.map((record) => [keyOf(record), record.agent.level])),
-  JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'dungeons.json'), 'utf8')),
+  writtenDungeons,
 );
 const rewardsFile = path.join(OUT_DIR, 'mission-rewards.json');
 fs.writeFileSync(rewardsFile, JSON.stringify({ release: info.release, generatedAt, ...missionRewards }));
@@ -934,6 +937,13 @@ fs.writeFileSync(
   JSON.stringify({ release: info.release, generatedAt, ...npcs }),
 );
 console.log(`[sde:index] wrote dungeon-npcs.json (${Object.keys(npcs.npcs).length} npcs)`);
+// 物品页的「获得来源」：哪些副本掉这个物品
+const dungeonDrops = buildDungeonDrops(spawns, writtenDungeons, npcs.names);
+const dropsText = JSON.stringify({ release: info.release, generatedAt, ...dungeonDrops });
+fs.writeFileSync(path.join(OUT_DIR, 'dungeon-drops.json'), dropsText);
+console.log(
+  `[sde:index] wrote dungeon-drops.json (${(dropsText.length / 1024).toFixed(1)} KB, ${dungeonDrops.dungeons.length} dungeons)`,
+);
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
 /** `星系:行星序号` → 有专名的行星 */
@@ -1091,13 +1101,14 @@ const typeFlags = computeTypeFlags({
   refinesInto: refining.sourceIDs,
   npcTraded: variationsCollector.traded(),
   missionReward: missionRewards.missions.flatMap(([, items]) => items.map(([typeID]) => typeID)),
+  dungeonDrop: droppedTypes(dungeonDrops),
 });
 fs.writeFileSync(
   TYPE_FLAGS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, ...typeFlags }),
 );
 console.log(
-  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto, ${typeFlags.npcTraded.length} npcTraded, ${typeFlags.missionReward.length} missionReward)`,
+  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto, ${typeFlags.npcTraded.length} npcTraded, ${typeFlags.missionReward.length} missionReward, ${typeFlags.dungeonDrop.length} dungeonDrop)`,
 );
 
 // 变种家族、元组名称、蓝图有没有原版和拷贝的依据

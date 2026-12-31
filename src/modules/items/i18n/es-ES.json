@@ -249,7 +249,17 @@
       "bonus": "Recompensa adicional",
       "bonusWithin": "Recompensa adicional si se completa en {time}",
       "missionNote": "Solo aparecen las misiones cuya recompensa figura en los datos del juego.",
-      "missionBlueprint": "Los datos del juego no indican si las misiones dan un original o una copia."
+      "missionBlueprint": "Los datos del juego no indican si las misiones dan un original o una copia.",
+      "dungeon": "Botín de emplazamientos",
+      "sure": "Siempre",
+      "maybe": "Posible",
+      "task": "Objeto de misión",
+      "versions": "ID de emplazamiento",
+      "more": "Ver los {count} emplazamientos",
+      "less": "Ver menos",
+      "dungeonNote": "No aparecen los emplazamientos que la wiki no describe. Fuente:",
+      "room": "Sala {number}",
+      "roomUnknown": "Sala sin identificar"
     },
     "lp": {
       "empty": "No hay ofertas de LP.",

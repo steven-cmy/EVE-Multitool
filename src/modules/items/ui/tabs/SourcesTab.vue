@@ -4,14 +4,21 @@ import { getGroup, type SdeType } from '@/core/sde';
 import { BLUEPRINT_CATEGORY } from '@/core/modules/typeTabs';
 import { hasSource, SOURCES, type Source } from '@/modules/items/domain/sources';
 import DirectSource from './sources/DirectSource.vue';
+import DungeonSource from './sources/DungeonSource.vue';
 import LpSource from './sources/LpSource.vue';
 import MissionSource from './sources/MissionSource.vue';
 import NpcSource from './sources/NpcSource.vue';
 
-/** 获得来源：远程购买、NPC 出售、LP 兑换、任务奖励。没有的块不显示，各自加载、各自报错 */
+/** 获得来源：远程购买、NPC 出售、LP 兑换、任务奖励、副本掉落。没有的块不显示，各自加载、各自报错 */
 const props = defineProps<{ type: SdeType }>();
 
-const BLOCKS = { direct: DirectSource, npc: NpcSource, lp: LpSource, mission: MissionSource };
+const BLOCKS = {
+  direct: DirectSource,
+  npc: NpcSource,
+  lp: LpSource,
+  mission: MissionSource,
+  dungeon: DungeonSource,
+};
 /** 没有查完的是 undefined */
 const found = reactive<Partial<Record<Source, boolean>>>({});
 const isBlueprint = ref(false);

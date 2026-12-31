@@ -249,7 +249,17 @@
       "bonus": "Bonusbelohnung",
       "bonusWithin": "Bonusbelohnung bei Abschluss innerhalb von: {time}",
       "missionNote": "Aufgeführt sind nur Missionen, deren Belohnung in den Spieldaten angegeben ist.",
-      "missionBlueprint": "Ob Missionen ein Original oder eine Kopie geben, steht nicht in den Spieldaten."
+      "missionBlueprint": "Ob Missionen ein Original oder eine Kopie geben, steht nicht in den Spieldaten.",
+      "dungeon": "Beute an Einsatzorten",
+      "sure": "Immer",
+      "maybe": "Möglich",
+      "task": "Missionsgegenstand",
+      "versions": "Einsatzort-IDs",
+      "more": "Alle {count} Einsatzorte anzeigen",
+      "less": "Weniger anzeigen",
+      "dungeonNote": "Einsatzorte, die das Wiki nicht beschreibt, fehlen hier. Quelle:",
+      "room": "Raum {number}",
+      "roomUnknown": "Raum nicht zugeordnet"
     },
     "lp": {
       "empty": "Keine Angebote im LP-Laden.",

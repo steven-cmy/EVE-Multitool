@@ -12,6 +12,7 @@ import { currentTabKey, registerTypeTabs } from '@/core/modules/typeTabs';
 import { getTypeTabFlags, type SdeType } from '@/core/sde';
 import manifest from '@/modules/items/manifest';
 import en from '@/modules/items/i18n/en-US.json';
+import { type DungeonDropsFile, loadDungeonDrops } from '@/modules/items/domain/dungeonDrops';
 import { loadMissionRewards } from '@/modules/items/domain/missionRewards';
 import SourcesTab from '../SourcesTab.vue';
 
@@ -54,6 +55,10 @@ vi.mock('@/modules/items/domain/missionRewards', async (original) => ({
   ...(await original<object>()),
   loadMissionRewards: vi.fn(),
 }));
+vi.mock('@/modules/items/domain/dungeonDrops', async (original) => ({
+  ...(await original<object>()),
+  loadDungeonDrops: vi.fn(),
+}));
 
 const def = manifest.typeTabs!.find((tab) => tab.key === 'sources')!;
 const type = { typeID: 27339, groupID: 7 } as SdeType;
@@ -64,8 +69,8 @@ const reply = (body: unknown, ok = true) => ({
   status: ok ? 200 : 503,
   json: async () => body,
 });
-const flag = (npcTraded: boolean, missionReward: boolean) =>
-  vi.mocked(getTypeTabFlags).mockResolvedValue({ npcTraded, missionReward } as never);
+const flag = (npcTraded: boolean, missionReward: boolean, dungeonDrop = false) =>
+  vi.mocked(getTypeTabFlags).mockResolvedValue({ npcTraded, missionReward, dungeonDrop } as never);
 const sell = (location_id: number, system_id: number, price = 30_000) => ({
   is_buy_order: false,
   type_id: 27339,
@@ -96,6 +101,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.mocked(getNpcSells).mockReset();
   vi.mocked(loadMissionRewards).mockReset();
+  vi.mocked(loadDungeonDrops).mockReset();
   resetLpCache();
   await probeBackend();
 });
@@ -283,6 +289,45 @@ describe('SourcesTab', () => {
       '/agents/epic/40',
       '/agents/epic/40',
     ]);
+  });
+
+  it('副本：链接到那一间，写谁掉的、固定还是可能；多于十个先收起', async () => {
+    flag(false, false, true);
+    const file: DungeonDropsFile = {
+      names: Array.from({ length: 12 }, (_, i) => ({ en: `Site ${i}` })),
+      pages: [['Page', 'https://wiki.example/Page']],
+      npcs: { 5: { en: 'Five' }, 6: { en: 'Six' } },
+      who: [[5, 6], 'Crate'],
+      dungeons: [
+        ...Array.from({ length: 12 }, (_, i) => [i + 1, i, 0, 501, 0, 0]),
+        [99, 0, 0, 501, 0, 0],
+        [50, 1, 0, 501, 4, 7],
+      ] as DungeonDropsFile['dungeons'],
+      spots: [
+        ...Array.from({ length: 12 }, (_, i) => [i, 2, 0, 0, 0]),
+        [12, -1, 1, 0, 1],
+      ] as DungeonDropsFile['spots'],
+      items: { 27339: [...Array(13).keys()] },
+      kinds: [],
+    };
+    vi.mocked(loadDungeonDrops).mockResolvedValue(file);
+    const wrapper = await render();
+    expect(blocks(wrapper)).toEqual(['source-dungeon']);
+    const rows = () => wrapper.findAll('[data-test=dungeon-drop]');
+    expect(rows()).toHaveLength(10);
+    const first = rows()[0]!;
+    expect(first.text()).toContain('Five / Six');
+    expect(first.text()).toContain('Crate');
+    expect(first.text()).toContain(en.types.sources.maybe);
+    expect(first.findAll('a').map((a) => a.attributes('href'))).toEqual([
+      '/dungeons/1',
+      'https://wiki.example/Page',
+      '/dungeons/1?room=3',
+      '/dungeons/1',
+      '/dungeons/99',
+    ]);
+    await wrapper.get('[data-test=dungeon-more]').trigger('click');
+    expect(rows()).toHaveLength(12);
   });
 
   it('一块取不到时有错误和重试，另外的照样显示', async () => {
