@@ -98,4 +98,5 @@ PyFa 的数据版本记在 `cases.json` 的 `pyfaSde` 里，目前是 3798390（
 
 PyFa 换了数据版本以后，要把 `@eveshipfit/sde-pyfa` 指向对应版本，按上面的步骤重新生成全部夹具
 （`build` / `structures` / `boosts` / `environments` / `graphs`，必要时重新 `pull`），再清空
-`known.json` 里的 `sde-version` 条目，重新检查剩余的不一致。
+`known.json` 里的 `sde-version` 条目，重新检查剩余的不一致。清空 `sde-version` 时，伤害图的条目
+（`graph:` 开头）要手动处理：`PYFA_UPDATE=1` 只重写 PyFa 用例，并原样保留伤害图的登记。

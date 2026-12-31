@@ -39,7 +39,9 @@ function activeFit(eft: string): Fit {
 }
 
 function rulesOf(fit: Fit): string[] {
-  return (calculateFit(fit, { validate: true }).violations ?? []).map((violation) => violation.rule.type);
+  return (calculateFit(fit, { validate: true }).violations ?? []).map(
+    (violation) => violation.rule.type,
+  );
 }
 
 /** 界面按 fitting.editor.rules.<type> 取文案；八种语言都必须是文字，不能显示键名 */

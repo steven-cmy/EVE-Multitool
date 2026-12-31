@@ -95,7 +95,7 @@
         "max_group": "Zu viele Module dieser Gruppe",
         "max_type": "Zu viele dieses Moduls",
         "active_while_cloaked": "Kann getarnt nicht aktiv sein",
-        "cannot_cloak": "Keine Tarnung",
+        "cannot_cloak": "Kann nicht getarnt werden",
         "activation_blocked": "Kann nicht aktiviert werden",
         "not_a_hull": "Kein Schiffsrumpf",
         "not_a_mode": "Kein Schiffsmodus",

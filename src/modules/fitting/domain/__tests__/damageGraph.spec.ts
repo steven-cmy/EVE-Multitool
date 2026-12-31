@@ -14,13 +14,7 @@ import {
   type ResistMode,
 } from '../damageGraph';
 import type { CombatProfile, DamageVector } from '../engine/combat';
-import {
-  computeCase,
-  fixtureDir,
-  initPyfaEngine,
-  readFixture,
-  type PyfaFixture,
-} from './pyfaCase';
+import { computeCase, fixtureDir, initPyfaEngine, readFixture, type PyfaFixture } from './pyfaCase';
 
 /** 伤害图和 PyFa 的 Damage Stats 图逐点对照；夹具生成方法见 scripts/pyfa-regression/README.md */
 
@@ -50,8 +44,7 @@ const knownPath = join(fixtureDir, 'known.json');
 const known: Known = existsSync(knownPath)
   ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known)
   : {};
-const graphKey = (index: number, graph: GraphCase): string =>
-  `graph:${index}:${graph.attacker}`;
+const graphKey = (index: number, graph: GraphCase): string => `graph:${index}:${graph.attacker}`;
 const pointKey = (axis: string, metric: string, x: number): string => `${axis}:${metric}:${x}`;
 
 beforeAll(initPyfaEngine);
@@ -124,9 +117,7 @@ describe('伤害图和 PyFa 对照', () => {
           if (known[caseKey]?.[entry]) {
             found.add(`${caseKey} ${entry}`);
           } else {
-            wrong.push(
-              `${index} ${graph.attacker} ${axis} ${metric} ${x}: ${expected} / ${value}`,
-            );
+            wrong.push(`${index} ${graph.attacker} ${axis} ${metric} ${x}: ${expected} / ${value}`);
           }
         }
       });
