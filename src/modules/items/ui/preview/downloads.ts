@@ -148,18 +148,20 @@ export async function receive(
   response: Response,
   file: Pick<FileReport, 'id' | 'name' | 'packed'>,
   send: Report,
+  /** 事先知道一共多少字节 */
+  known?: number,
 ): Promise<Uint8Array> {
   if (!response.body) return new Uint8Array(await response.arrayBuffer());
   const { name, packed } = file;
   const chunks: Uint8Array[] = [];
   let loaded = 0;
-  let total: number | undefined;
+  let total = known;
   let last = 0;
   const reader = response.body.getReader();
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    if (!chunks.length) total = name.endsWith('.gr2') ? modelSizeIn(value) : rawSize(value);
+    if (!chunks.length) total ??= name.endsWith('.gr2') ? modelSizeIn(value) : rawSize(value);
     chunks.push(value);
     loaded += value.byteLength;
     const now = Date.now();

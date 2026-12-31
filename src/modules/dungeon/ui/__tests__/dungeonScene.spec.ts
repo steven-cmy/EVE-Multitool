@@ -1,0 +1,225 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { roomsFile } from '../../domain/__tests__/fixture';
+import { buildRooms, thingsIn } from '../../domain/data';
+import { ABILITY_LOOK } from '../abilityLook';
+import { DungeonScene, type SceneOptions } from '../dungeonScene';
+
+vi.mock('../kindLook', async (original) => ({
+  ...(await original<object>()),
+  kindIcons: async () => new Map(),
+}));
+
+vi.mock('../abilityLook', async (original) => ({
+  ...(await original<object>()),
+  abilityImage: () => Promise.reject(new Error('offline')),
+}));
+
+let frames: FrameRequestCallback[] = [];
+let now = 0;
+let still = false;
+let written: { text: string; x: number; y: number }[] = [];
+let resize = () => {};
+const rooms = buildRooms(roomsFile(), 101)!;
+
+beforeEach(() => {
+  frames = [];
+  now = 0;
+  still = false;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run));
+  vi.stubGlobal('cancelAnimationFrame', () => (frames = []));
+  vi.stubGlobal('matchMedia', () => ({ matches: still }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(run: () => void) {
+        resize = run;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { load: async () => [] } });
+  HTMLCanvasElement.prototype.setPointerCapture = () => undefined;
+  const context = new Proxy({} as Record<string, unknown>, {
+    get: (target, key: string) =>
+      target[key] ??
+      (key === 'measureText'
+        ? (text: string) => ({ width: text.length * 6 })
+        : key === 'fillText'
+          ? (text: string, x: number, y: number) => written.push({ text, x, y })
+          : () => undefined),
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** 播完动画，返回最后一帧写的字 */
+const settle = () => {
+  for (let i = 0; i < 100 && frames.length; i++) {
+    now += 50;
+    const waiting = frames;
+    frames = [];
+    written = [];
+    for (const run of waiting) run(now);
+  }
+  return written.map(({ text }) => text);
+};
+const texts = {
+  room: (index: number) => `room ${index + 1}`,
+  about: () => 'about',
+  gate: ({ to }: { to?: number }) => `to ${to}`,
+  thing: ({ id }: { id: number }) => `thing ${id}`,
+  landing: 'landing',
+  away: (meters: number) => `${meters / 1000} km`,
+};
+const setup = (index?: number, size: [number, number] = [900, 600]) => {
+  const box = document.createElement('div');
+  const grow = ([width, height]: [number, number]) =>
+    Object.defineProperties(box, {
+      clientWidth: { configurable: true, value: width },
+      clientHeight: { configurable: true, value: height },
+    });
+  grow(size);
+  const events = { onPick: vi.fn(), onRoom: vi.fn(), onEdge: vi.fn() };
+  const scene = new DungeonScene(box, events, texts);
+  scene.setRooms(rooms, index);
+  settle();
+  return { box, canvas: box.querySelector('canvas')!, events, scene, grow };
+};
+const options = (part: Partial<SceneOptions> = {}): SceneOptions => ({
+  hidden: new Set(),
+  rings: true,
+  top: false,
+  ...part,
+});
+const at = (canvas: HTMLElement, type: string, x: number, y: number) =>
+  canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true }));
+const click = (canvas: HTMLElement, { x, y }: { x: number; y: number }) => {
+  at(canvas, 'pointerdown', x, y);
+  at(canvas, 'pointerup', x, y);
+};
+
+it('总览写出每一间，点圈里进去，点空白不算', () => {
+  const { canvas, events } = setup();
+  expect(settle).not.toThrow();
+  const names = written.filter(({ text }) => text.startsWith('room'));
+  expect(names.map(({ text }) => text).sort()).toEqual(['room 1', 'room 2', 'room 3']);
+  const spot = names.find(({ text }) => text === 'room 1')!;
+  // 名称写在圈的正下方
+  click(canvas, { x: spot.x, y: spot.y - 40 });
+  expect(events.onRoom).toHaveBeenCalledWith(0);
+  click(canvas, { x: 1, y: 1 });
+  expect(events.onRoom).toHaveBeenCalledTimes(1);
+  expect(events.onPick).toHaveBeenCalledWith(undefined);
+});
+
+it('单间：写落点、门去哪里、刷新区编号和距离圈，都在画面里；点图标选中，落点拉线写距离', () => {
+  const { scene, canvas, events } = setup(1);
+  scene.setOptions(options());
+  expect(settle()).toEqual(expect.arrayContaining(['landing', 'to 2', '1', '2', '20 km']));
+  for (const { x, y } of written.filter(({ text }) => !text.endsWith('km'))) {
+    expect(x > 0 && x < 900 && y > 0 && y < 600).toBe(true);
+  }
+  const gate = written.find(({ text }) => text === 'to 2')!;
+  const { id } = rooms[1]!.gates[0]!;
+  // 字在图标右边 13 像素，或左边
+  for (const x of [gate.x - 13, gate.x + 'to 2'.length * 6 + 13]) click(canvas, { x, y: gate.y });
+  expect(events.onPick).toHaveBeenCalledWith(id);
+  scene.setPicked([id]);
+  expect(settle()).toContain('28 km');
+});
+
+it('关掉的种类和距离圈不画', () => {
+  const { scene } = setup(1);
+  scene.setOptions(options({ hidden: new Set(['spawn', 'gate']), rings: false }));
+  expect(settle()).toEqual(['landing']);
+});
+
+it('进一间、回总览都有过渡；减少动态效果时直接到', () => {
+  const { scene } = setup();
+  scene.show(1);
+  now += 10;
+  expect(frames).toHaveLength(1);
+  expect(settle()).toContain('landing');
+  scene.show(undefined);
+  expect(settle()).toContain('room 3');
+  still = true;
+  const quick = setup();
+  quick.scene.show(1);
+  written = [];
+  for (const run of frames.splice(0)) run(now);
+  expect(written.map(({ text }) => text)).toContain('landing');
+  expect(frames).toHaveLength(0);
+});
+
+it('单间缩小到头后停一下再缩小，报给页面回总览；总览里不报', () => {
+  const wheel = (canvas: HTMLElement) => {
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+    settle();
+    now += 300;
+  };
+  const inside = setup(1);
+  for (let i = 0; i < 8; i++) wheel(inside.canvas);
+  expect(inside.events.onEdge).toHaveBeenCalledWith(1);
+  const all = setup();
+  for (let i = 0; i < 8; i++) wheel(all.canvas);
+  expect(all.events.onEdge).not.toHaveBeenCalled();
+});
+
+it('俯视时东南西北和真实坐标一样，拖动是平移；换大小后还放得下', () => {
+  const { scene, canvas, grow } = setup(1);
+  scene.setOptions(options({ top: true, rings: false }));
+  settle();
+  const find = (text: string) => written.find((item) => item.text === text)!;
+  // 炮台等都比落点靠西（+X），画在左边；门在北（+Z），画在上面
+  expect(find('to 2').y).toBeLessThan(find('landing').y - 50);
+  const before = find('landing');
+  at(canvas, 'pointerdown', 400, 300);
+  at(canvas, 'pointermove', 440, 320);
+  at(canvas, 'pointerup', 440, 320);
+  settle();
+  expect(find('landing').x - before.x).toBeCloseTo(40);
+  expect(find('landing').y - before.y).toBeCloseTo(20);
+  scene.reset();
+  settle();
+  grow([390, 500]);
+  resize();
+  settle();
+  for (const { x, y } of written) expect(x > 0 && x < 390 && y > 0 && y < 500).toBe(true);
+});
+
+it('没有房间时画布是空的；拆掉后不再画', () => {
+  const { scene, box } = setup();
+  scene.setRooms([], undefined);
+  expect(settle()).toEqual([]);
+  scene.dispose();
+  expect(box.querySelector('canvas')).toBeNull();
+  scene.setPicked([1]);
+  expect(frames).toHaveLength(0);
+  expect(thingsIn(rooms[0]!)).toHaveLength(1);
+});
+
+it('扰频画红圈、扰断画橙圈，不知道方向的写在圈边上；数据来晚了重新取景', () => {
+  const { scene } = setup(1);
+  settle();
+  const context = document.createElement('canvas').getContext('2d')! as unknown as {
+    strokeStyle: string;
+    arc: unknown;
+  };
+  const rings: string[] = [];
+  context.arc = () => rings.push(context.strokeStyle);
+  scene.setRats({
+    marks: new Map([[rooms[1]!.spawns[0]!.id, ['scram', 'disrupt', 'web']]]),
+    bands: [{ room: 1, meters: 90000, text: 'far group', lit: false }],
+  });
+  expect(settle()).toContain('far group');
+  expect(rings).toContain(ABILITY_LOOK.scram.color);
+  expect(rings).toContain(ABILITY_LOOK.disrupt.color);
+  scene.setOptions({ hidden: new Set(['spawn']), rings: true, top: false });
+  expect(settle()).not.toContain('far group');
+});

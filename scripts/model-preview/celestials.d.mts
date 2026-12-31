@@ -12,5 +12,8 @@ export function createCelestials(tools: {
   body: (graphicFile?: string, heightFiles?: (string | undefined)[]) => Promise<BodyRecipe>;
   flare: (graphicFile?: string) => Promise<Flare | undefined>;
   ball: (graphicFile?: string, patternFile?: string) => Promise<Ball>;
-  simple: (graphic: SdeGraphic) => Promise<{ json: SimpleRecipe; data: Uint8Array }>;
+  simple: (
+    graphic: SdeGraphic,
+    roomy?: boolean,
+  ) => Promise<{ json: SimpleRecipe; data: Uint8Array }>;
 };

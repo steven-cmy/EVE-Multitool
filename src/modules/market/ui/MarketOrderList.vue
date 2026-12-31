@@ -233,7 +233,7 @@ import {
   type OrderColumn,
 } from '@/modules/market/domain/orderSort';
 import MarketSkeleton from './MarketSkeleton.vue';
-import { isNpcOrder } from '@/modules/market/domain/npcOrder';
+import { isNpcOrder } from '@/core/capabilities/prices/npcOrder';
 import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import { useOrderMarks } from './useOrderMarks';
 import { CONTRACT_RESUME, useOpenContract } from './useOpenContract';

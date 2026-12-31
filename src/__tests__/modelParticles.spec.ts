@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { effectsOf } from '../../scripts/model-preview/effects.mjs';
 import { withWarp } from '../../scripts/model-preview/rig.mjs';
 import type { ParticleEmitter } from '@/modules/items/ui/preview/modelApi';
 import { particleColor, ParticleField, particleSize } from '@/modules/items/ui/preview/particles';
+import { effectStates } from './liveStates';
 
 const emitter = (more: Partial<ParticleEmitter> = {}): ParticleEmitter => ({
   position: [10, 0, 0],
@@ -53,6 +53,29 @@ describe('粒子的运动', () => {
     expect(run(emitter({ shown: false }), 1)).toEqual([]);
   });
 
+  it('发射器在动时按走了多远冒，沿路排开；一次走太远的是换了地方，不冒', () => {
+    const trail = { density: 2, densest: 100, farthest: 50, carry: 0 };
+    const field = new ParticleField(() => 0.5);
+    const at = (x: number) =>
+      field.step([emitter({ rate: 0, speed: [0, 0], position: [x, 0, 0], trail })], 0, 0.05);
+    at(0);
+    expect(field.alive).toHaveLength(0);
+    at(5);
+    expect(field.alive.map(({ position }) => position.x)).toEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => n / 2),
+    );
+    at(500);
+    expect(field.alive).toHaveLength(10);
+  });
+
+  it('一个发射器占不满全部名额，给别的留地方', () => {
+    const field = new ParticleField(() => 0.5);
+    const busy = emitter({ rate: 1e5 });
+    for (let i = 0; i < 5; i++) field.step([busy, emitter({ rate: 40 })], 0, 0.05);
+    expect(field.alive.filter(({ owner }) => owner === 0)).toHaveLength(2500);
+    expect(field.alive.filter(({ owner }) => owner === 1)).toHaveLength(10);
+  });
+
   it('沿发射方向飞；吸引点强度是负数时往外推', () => {
     const [first] = run(emitter(), 1);
     expect(first!.position.x).toBeCloseTo(10);
@@ -86,7 +109,7 @@ describe('配方里的发射器', () => {
     ],
   };
   const read = (set: object) =>
-    effectsOf([{ tree: set }], {}, { colorSet: {} }, new Set(['primary'])).still.emitters;
+    effectStates([{ tree: set }], {}, { colorSet: {} }, new Set(['primary'])).still.emitters;
 
   it('位置跟着上级变换，不冒的和只有黑烟的去掉，没写的是 0', () => {
     const [only, ...rest] = read(source);

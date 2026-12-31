@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const read = (path: string): string =>
+  readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 /** 镜像里只放 Dockerfile COPY 的文件：生成脚本 import 的相邻文件一个都不能漏 */
 describe('SDE 索引生成镜像', () => {
@@ -20,6 +21,9 @@ describe('SDE 索引生成镜像', () => {
       }
       seen.add(file);
       expect(copied.has(file), `${file} 没有 COPY 进镜像`).toBe(true);
+      for (const [, json] of read(`scripts/${file}`).matchAll(/new URL\('\.\.\/([^']+\.json)'/g)) {
+        expect(dockerfile, `${json} 没有 COPY 进镜像`).toContain(json);
+      }
       for (const match of read(`scripts/${file}`).matchAll(/from '\.\/([\w.-]+\.mjs)'/g)) {
         queue.push(match[1]!);
       }

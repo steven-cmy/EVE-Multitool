@@ -96,7 +96,7 @@
       "process": "Processus",
       "pi": "Planétaire",
       "mine": "Minage",
-      "lpOffers": "Boutique LP",
+      "sources": "Sources",
       "preview": "Aperçu"
     },
     "preview": {
@@ -130,7 +130,7 @@
       "flights": {
         "docked": "Amarré",
         "still": "À l’arrêt",
-        "moving": "En mouvement",
+        "speed": "Vitesse : {percent} %",
         "warp": "Warp"
       },
       "currentFile": "Fichier en cours",
@@ -156,13 +156,23 @@
       "doors": "Ouvrir les portes du hangar",
       "gate": "Portail actif",
       "wreck": "Épave",
+      "show": {
+        "cloud": "Enfants de la lumière",
+        "hide": "Masquer Enfants de la lumière",
+        "fireworks": "Tirer un feu d’artifice de fête",
+        "playing": "Feu d’artifice en cours…",
+        "loading": "Téléchargement de l’effet…",
+        "failed": "L’effet n’a pas pu être téléchargé. Appuyez à nouveau pour réessayer."
+      },
       "events": {
         "title": "Effets d'événement",
         "corruption": "Corruption",
         "suppression": "Répression",
         "disconnectedTriglavian": "Portail déconnecté (Triglavian)",
         "disconnectedEmpire": "Portail déconnecté (Empires)",
-        "propaganda": "Propagande"
+        "propaganda": "Propagande",
+        "winterFireworks": "Feux d’artifice d’hiver",
+        "valentineFireworks": "Feux d’artifice de la Saint-Valentin"
       }
     },
     "usage": {
@@ -223,6 +233,24 @@
       }
     },
     "retry": "Réessayer",
+    "sources": {
+      "direct": "Achat direct",
+      "directHow": "Peut être achetée directement dans la fenêtre des compétences du jeu et est injectée automatiquement. Elle coûte plus cher que le prix des PNJ ; le prix affiché en jeu fait foi.",
+      "directPrice": "Prix de vente PNJ le plus bas",
+      "directNote": "Les données du jeu n'indiquent pas quelles compétences peuvent être achetées directement. Cette information est déduite des ordres de vente actuels des PNJ.",
+      "npc": "Vendu par des PNJ",
+      "lp": "Boutique LP",
+      "mission": "Récompenses de mission",
+      "empty": "Aucune source connue.",
+      "stations": "Stations : {count}",
+      "level": "Niveau {level}",
+      "site": "Site : {faction}",
+      "arc": "Arc épique : {name}",
+      "bonus": "Récompense bonus",
+      "bonusWithin": "Récompense bonus si terminé en {time}",
+      "missionNote": "Seules les missions dont la récompense figure dans les données du jeu sont listées.",
+      "missionBlueprint": "Les données du jeu n'indiquent pas si les missions donnent un original ou une copie."
+    },
     "lp": {
       "empty": "Aucune offre en LP.",
       "updated": "Données du {date}",

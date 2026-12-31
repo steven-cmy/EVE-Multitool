@@ -96,7 +96,7 @@
       "process": "流程",
       "pi": "行星开发",
       "mine": "采矿",
-      "lpOffers": "LP 兑换",
+      "sources": "获得来源",
       "preview": "预览"
     },
     "preview": {
@@ -130,7 +130,7 @@
       "flights": {
         "docked": "停靠",
         "still": "静止",
-        "moving": "航行",
+        "speed": "航速 {percent}%",
         "warp": "跃迁"
       },
       "currentFile": "当前文件",
@@ -156,13 +156,23 @@
       "doors": "打开机库门",
       "gate": "启动星门",
       "wreck": "残骸",
+      "show": {
+        "cloud": "光明之子",
+        "hide": "收起光明之子",
+        "fireworks": "放一轮节日烟花",
+        "playing": "正在放烟花…",
+        "loading": "正在下载特效…",
+        "failed": "特效没有下载成功，请再按一次"
+      },
       "events": {
         "title": "活动特效",
         "corruption": "腐蚀",
         "suppression": "镇压",
         "disconnectedTriglavian": "断开的星门（三神裔）",
         "disconnectedEmpire": "断开的星门（帝国）",
-        "propaganda": "宣传广告"
+        "propaganda": "宣传广告",
+        "winterFireworks": "冬季烟花",
+        "valentineFireworks": "情人节烟花"
       }
     },
     "usage": {
@@ -223,6 +233,24 @@
       }
     },
     "retry": "重试",
+    "sources": {
+      "direct": "远程购买",
+      "directHow": "可以在游戏的技能窗口直接购买，买后自动吸收。比 NPC 卖价贵，以游戏内显示为准。",
+      "directPrice": "NPC 最低卖价",
+      "directNote": "游戏数据没有写哪些技能能直接购买，这里按现在有 NPC 卖单推断。",
+      "npc": "NPC 出售",
+      "lp": "LP 兑换",
+      "mission": "任务奖励",
+      "empty": "没有查到来源。",
+      "stations": "空间站 {count}",
+      "level": "等级 {level}",
+      "site": "副本：{faction}",
+      "arc": "史诗任务：{name}",
+      "bonus": "限时奖励",
+      "bonusWithin": "限时奖励：{time}内完成",
+      "missionNote": "只列出游戏数据里写明给这件物品的任务。",
+      "missionBlueprint": "任务给的是原版还是拷贝，游戏数据没有写。"
+    },
     "lp": {
       "empty": "没有兑换方式。",
       "updated": "数据日期：{date}",

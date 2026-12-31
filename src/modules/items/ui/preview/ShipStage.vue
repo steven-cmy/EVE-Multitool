@@ -36,6 +36,7 @@ import {
   turretModel,
 } from './modelApi';
 import type { ModelScene } from './ModelScene';
+import { previewQuality, qualityOf } from './previewQuality';
 import { partsOf } from './shipParts';
 
 /** 装配圆圈中心的舰船：星云背景，只能旋转和缩放 */
@@ -146,7 +147,7 @@ const load = async () => {
     }
     batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }] = await Promise.all([
-      loadModel(target, signal),
+      loadModel(target, signal, previewQuality.value.items.textures),
       import('./ModelScene'),
     ]);
     if (signal.aborted || !host.value) return;
@@ -157,11 +158,10 @@ const load = async () => {
         data,
         () => failed('failed', 'WebGL context lost'),
         old?.view(),
-        { fixed: true, stance: props.stance },
+        { fixed: true, stance: props.stance, ...qualityOf() },
       );
       scene.value = next;
       old?.dispose();
-      next.fly('still');
       for (const mark of ['killmark', 'corporation', 'alliance'] as const) next.show(mark, false);
       next.show('sky', true);
     } catch (reason) {
@@ -194,6 +194,7 @@ watch(
   () => props.stance,
   (stance) => stance && scene.value?.take(stance),
 );
+watch(previewQuality, ({ items }) => scene.value?.setQuality(items));
 onBeforeUnmount(() => {
   stop();
   clear();

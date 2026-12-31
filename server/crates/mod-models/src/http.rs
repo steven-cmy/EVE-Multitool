@@ -76,7 +76,7 @@ async fn folder(
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct FileQuery {
-    /// 贴图只要边长不超过这么多的几级：1024 或 2048，写别的不起作用。不是贴图的照原样给
+    /// 贴图只要边长不超过这么多的几级：256、512、1024 或 2048，写别的不起作用。不是贴图的照原样给
     pub max: Option<u32>,
 }
 

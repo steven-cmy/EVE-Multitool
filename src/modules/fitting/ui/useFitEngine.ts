@@ -1,11 +1,10 @@
-import { getTypeDogma } from '@/core/sde';
 import { getEngineClient, type CalcRequest } from '@/modules/fitting/domain/engine/client';
 import { stripTemplateAbyssal } from '@/modules/fitting/domain/model';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { FITTING_SECURITY } from '@/modules/fitting/ui/useConditions';
-import { scenarioOf, withoutScenario } from '@/modules/fitting/domain/scenario';
+import { withoutScenario } from '@/modules/fitting/domain/scenario';
 import type { CombatProfile } from '@/modules/fitting/domain/engine/combat';
-import type { IncomingRequest } from '@/modules/fitting/domain/engine/incoming';
+import { calcRequest, highSlotKinds } from '@/modules/fitting/ui/calcRequest';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
 export type FitEngineDeps = Pick<
@@ -54,49 +53,6 @@ export function useFitEngine(deps: FitEngineDeps) {
   /* ---------- 计算 ---------- */
   let calcToken = 0;
 
-  /**
-   * 高槽模块里按效果区分的两类：装在炮台硬点上的（turretFitted，电容模拟里同类炮台同时激活），
-   * 和收割者类末日（doomsdaySlash，每个目标只受一次伤害）
-   */
-  const highSlotKinds = async (
-    target: EsfFit,
-  ): Promise<{ turrets: number[]; singleHit: number[] }> => {
-    const highs = [
-      ...new Set(
-        target.items.filter((item) => item.slot.type === 'high').map((item) => item.type_id),
-      ),
-    ];
-    const dogma = await Promise.all(highs.map((id) => getTypeDogma(id)));
-    const having = (effectID: number) =>
-      highs.filter((_, index) =>
-        (dogma[index]?.dogmaEffects ?? []).some((effect) => effect.effectID === effectID),
-      );
-    return { turrets: having(42), singleHit: having(6201) };
-  };
-
-  /** 装配上设置的外部影响；建筑不适用 */
-  const incomingOf = async (target: EsfFit): Promise<IncomingRequest | undefined> => {
-    const scenario = scenarioOf(target);
-    const boosts = (scenario.boosts ?? []).filter((boost) => !boost.off);
-    const environment = scenario.environment ?? [];
-    if ((boosts.length === 0 && environment.length === 0) || isStructureType(target.ship.type_id)) {
-      return undefined;
-    }
-    const fits = boosts.filter((boost) => boost.kind === 'fit');
-    if (fits.some((boost) => boost.skills === 'all5')) {
-      await skillStore.ensureSkillIDs().catch(() => undefined);
-    }
-    const all5 = Object.fromEntries(skillStore.skillIDs.map((id) => [id, 5]));
-    return {
-      environment: [...environment],
-      links: boosts.filter((boost) => boost.kind === 'links'),
-      fits: fits.map((boost) => ({
-        fit: stripTemplateAbyssal(boost.fit, abyssalTypes.value),
-        skills: boost.skills === 'all5' ? all5 : { ...skills.value },
-      })),
-    };
-  };
-
   /** 按当前的技能、条件和放出的无人机计算任意一个装配；`combat` 另外给出伤害图用的数据 */
   const calculateFit = async (
     target: EsfFit,
@@ -110,36 +66,18 @@ export function useFitEngine(deps: FitEngineDeps) {
       stacks
         .map(({ typeID, key }) => ({ typeID, key, count: counts[key ?? typeID] ?? 0 }))
         .filter((entry) => entry.count > 0);
-    const boosterEffects = target.items
-      .filter((item) => item.slot.type === 'booster' && item.state !== 'offline')
-      .map((item) => ({
-        typeID: item.type_id,
-        effects: [...boosterSideEffects(item.type_id)],
-      }));
-
-    const [kinds, incoming] = await Promise.all([
-      highSlotKinds(target).catch(() => undefined),
-      incomingOf(target),
-    ]);
     return getEngineClient().calculate({
-      // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-      fit: JSON.parse(
-        JSON.stringify(stripTemplateAbyssal(withoutScenario(target), abyssalTypes.value)),
-      ) as EsfFit,
-      skills: { ...skills.value },
-      environment: {
-        damage_profile: conditions.damageProfile.value,
-        reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
-        security: isStructureType(target.ship.type_id)
-          ? conditions.structureSecurity.value
-          : FITTING_SECURITY,
-      },
+      ...(await calcRequest(target, {
+        skillStore,
+        skills: skills.value,
+        conditions,
+        damage: conditions.damageProfile.value,
+        abyssalTypes: abyssalTypes.value,
+        isStructureType,
+        boosterSideEffects,
+      })),
       drones: requested(drones.value, conditions.activeDrones.value),
       fighters: requested(fighters.value, conditions.activeFighters.value),
-      boosterEffects,
-      turrets: kinds?.turrets,
-      singleHit: kinds?.singleHit,
-      incoming,
       validate: true,
       combat: options.combat,
       impact: options.impact,

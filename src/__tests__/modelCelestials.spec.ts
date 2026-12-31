@@ -45,10 +45,11 @@ const setup = () => {
 
 describe('在浏览器里解码天体', () => {
   it('SDE 写的是 .red，读的是 .black；去掉客户端里没有的贴图', async () => {
-    const { layers, heights, flare } = await setup().body(PLANET.replace('.black', '.red'), [
+    const { file, layers, heights, flare } = await setup().body(PLANET.replace('.black', '.red'), [
       HEIGHT,
       undefined,
     ]);
+    expect(file).toBe(PLANET);
     expect(layers).toHaveLength(1);
     expect(layers[0]!.maps).toEqual({ Here: 'res:/here.dds' });
     expect(heights).toEqual([HEIGHT, null]);

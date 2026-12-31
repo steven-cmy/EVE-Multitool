@@ -1,0 +1,102 @@
+{
+  "agents": {
+    "title": "代理人",
+    "tab": {
+      "search": "查找",
+      "epic": "史诗任务"
+    },
+    "failed": "代理人数据加载失败",
+    "retry": "重试",
+    "level": "{level} 级",
+    "locator": "定位代理人",
+    "kind": {
+      "basic": "普通",
+      "research": "科研",
+      "career": "职业",
+      "warfare": "势力战争",
+      "epic": "史诗任务",
+      "storyline": "剧情",
+      "concord": "统合部",
+      "event": "活动",
+      "tutorial": "教程"
+    },
+    "hint": {
+      "locator": "能帮忙查找其他玩家在哪里",
+      "research": "会对应领域的技能，就能和它合作研究，换取数据核心",
+      "career": "给新飞行员的教学任务",
+      "warfare": "只给参加势力战争、为这一方作战的飞行员任务",
+      "epic": "史诗任务里的一步",
+      "paragon": "任务奖励长青点，可以换舰船徽章等外观",
+      "storyline": "只有别的代理人介绍后才给任务",
+      "old": "多半是老内容，不确定现在还给不给任务"
+    },
+    "filter": {
+      "search": "代理人、军团、空间站、信标、星系或科研领域",
+      "locator": "只看定位代理人",
+      "open": "只看现在能接的",
+      "space": "只看太空里的",
+      "kind": "种类",
+      "level": "等级",
+      "division": "部门",
+      "security": "安全等级",
+      "high": "高安",
+      "low": "低安",
+      "null": "零安",
+      "faction": "势力",
+      "corporation": "军团",
+      "from": "从这里算跳数",
+      "reset": "清除筛选"
+    },
+    "total": "{count} 个代理人",
+    "hidden": "另有 {count} 个活动和教程类没有列出",
+    "showHidden": "也列出来",
+    "hideHidden": "不列活动和教程类",
+    "view": {
+      "label": "合并方式",
+      "agents": "逐个",
+      "stations": "按空间站",
+      "systems": "按星系"
+    },
+    "column": {
+      "place": "位置",
+      "jumps": "跳数",
+      "access": "能不能接",
+      "count": "数量"
+    },
+    "access": {
+      "open": "能接",
+      "gap": "声望还差 {value}",
+      "hostile": "声望低于 -2，不给任务",
+      "reason": "读取声望和技能，标出哪些代理人现在给你任务。不授权也能查代理人。"
+    },
+    "station": {
+      "more": "另有 {count} 个活动和教程类"
+    },
+    "space": {
+      "title": "太空代理人",
+      "group": "{name}：{count} 个",
+      "overview": "在游戏总览里找到这个信标，跃迁过去。数据里没有坐标，图上不画。",
+      "scan": "要先用扫描探针找到这个信号。数据里没有坐标，图上不画。",
+      "unknown": "未知信标"
+    },
+    "map": {
+      "note": "代理人 {count}，最高 {level} 级",
+      "toggle": "空间站的代理人"
+    },
+    "epic": {
+      "restart": "每 {days} 天可以重做一次",
+      "steps": "{count} 步",
+      "courses": "新飞行员课程",
+      "part": "第 {number} 段",
+      "next": "接下来",
+      "choose": "接下来选一条",
+      "end": "这条线到此结束",
+      "kind": {
+        "site": "任务地点",
+        "courier": "运送",
+        "talk": "对话"
+      }
+    },
+    "source": "代理人和史诗任务来自 SDE，信标名称来自游戏客户端。声望按代理人、军团、势力里最高的算，已计入社交技能。"
+  }
+}

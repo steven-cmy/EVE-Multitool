@@ -135,6 +135,18 @@ export const npcEntityName = (id: number | undefined, lang: string): string | un
   return pickLocale(index.value?.entities.get(id), lang) || undefined;
 };
 
+/** 名称完全相同（任一语言，不分大小写）的 NPC 军团；先调 `loadNpcNames` */
+export const npcCorporationsNamed = (name: string): number[] => {
+  const wanted = name.trim().toLowerCase();
+  return [...(index.value?.entities ?? [])]
+    .filter(
+      ([id, names]) =>
+        isNpcCorporation(id) &&
+        Object.values(names).some((text) => text?.toLowerCase() === wanted),
+    )
+    .map(([id]) => id);
+};
+
 const compose = (data: NpcNames, id: number): Localized | undefined => {
   const row = data.stations.get(id);
   if (!row) return undefined;
@@ -176,6 +188,39 @@ export const stationNames = (id: number | undefined): Localized | undefined => {
 /** NPC 空间站的全名 */
 export const stationName = (id: number | undefined, lang: string): string | undefined =>
   pickLocale(stationNames(id), lang) || undefined;
+
+/**
+ * 按名称或 ID 搜 NPC 空间站，返回 ID。每个词都要出现在同一种语言的站名里；
+ * `4-4` 这样的词表示第 4 颗行星的第 4 颗卫星。索引读不到时抛出。
+ */
+export async function searchStations(query: string, limit = 20): Promise<number[]> {
+  await loadNpcNames();
+  const data = index.value;
+  if (!data) throw new Error('NPC name index is not available');
+  const words = query.toLowerCase().split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
+  if (!words.length) return [];
+  if (words.length === 1 && data.stations.has(Number(words[0]))) return [Number(words[0])];
+  const isSpot = (word: string) => /^\d+-\d+$/.test(word);
+  const spots = words.filter(isSpot);
+  const texts = words.filter((word) => !isSpot(word));
+  const found: { id: number; rank: number; length: number }[] = [];
+  for (const [id, row] of data.stations) {
+    if (spots.some((spot) => spot !== `${row[2]}-${row[3]}`)) continue;
+    const names = Object.values(stationNames(id) ?? {}).map((name) => name.toLowerCase());
+    const matched = names.filter((name) => texts.every((word) => name.includes(word)));
+    if (!matched.length) continue;
+    const rank = matched.some((name) => name.startsWith(texts[0] ?? '')) ? 0 : 1;
+    found.push({ id, rank, length: Math.min(...matched.map((name) => name.length)) });
+  }
+  return found
+    .sort((a, b) => a.rank - b.rank || a.length - b.length || a.id - b.id)
+    .slice(0, limit)
+    .map(({ id }) => id);
+}
+
+/** NPC 空间站所在的星系；索引还没读到或没有这座空间站时是 undefined */
+export const npcStationSystem = (id: number): number | undefined =>
+  index.value?.stations.get(id)?.[1];
 
 /** 显示一批空间站之前调用：读索引，索引里没有的（刚加的站、索引太旧）再向 ESI 查英文名 */
 export async function loadStationNames(ids: Iterable<number>): Promise<void> {

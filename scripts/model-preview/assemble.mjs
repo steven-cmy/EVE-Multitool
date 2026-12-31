@@ -3,9 +3,21 @@
  * 所以开发服务器和浏览器都能用。
  */
 import { backdropOf, previewSky, reflectionOf } from './backdrop.mjs';
-import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
-import { effectPlaces, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
+import { decodeBlack, decodeGeometry, decodeStill, matchVertices } from './decode.mjs';
+import { grainsOf, stillEmitters } from './dust.mjs';
+import {
+  effectPlaces,
+  effectsOf,
+  hasGate,
+  INTRO_FILE,
+  introOf,
+  lightProfile,
+  link,
+  locatorsOf,
+} from './effects.mjs';
 import { assembleEvent, chooseEvents } from './events.mjs';
+import { glowsOf } from './glows.mjs';
+import { createLive, pruned } from './live.mjs';
 import { COMMON, loadedIn, plainArea, stand } from './missiles.mjs';
 import {
   buildRecipe,
@@ -15,6 +27,7 @@ import {
   variantPath,
   visibleGroups,
 } from './recipe.mjs';
+import { overlaysOf } from './overlay.mjs';
 import { MOUNTED_CLIPS, startOf, TURRET_CLIPS, withWarp } from './rig.mjs';
 import {
   AMMO_STAGE_FILES,
@@ -28,7 +41,16 @@ import {
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
 /** 没有灯光和特效 */
-const PLAIN = { lights: [], flares: [], meshes: [], emitters: [], beams: [], traffic: [] };
+const PLAIN = {
+  lights: [],
+  flares: [],
+  meshes: [],
+  emitters: [],
+  beams: [],
+  dust: [],
+  traffic: [],
+  clouds: [],
+};
 
 /** 一份数据里提到的贴图和模型 */
 export function filesIn(value, found = new Set()) {
@@ -166,31 +188,91 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
     return true;
   };
 
-  /** 去掉模型或贴图不在客户端里的特效，别的照常画 */
-  const drawable = async (effects) => {
-    for (const state of Object.values(effects)) {
-      for (const list of ['meshes', 'beams']) {
-        const whole = await Promise.all(state[list].map(textured));
-        state[list] = state[list].filter((_, i) => whole[i]);
-      }
-      const found = await Promise.all(
-        state.meshes.map(({ geometry }) => !geometry || has(geometry)),
-      );
-      state.meshes.filter((_, i) => !found[i]).forEach(({ geometry }) => onMissing?.(geometry));
-      state.meshes = state.meshes.filter((_, i) => found[i]);
-      const lanes = await Promise.all(
-        state.traffic.map(async (item) => {
-          const missing = [];
-          for (const file of [item.routes, item.spots]) {
-            if (!file || !(await has(file))) missing.push(file);
-          }
-          missing.filter(Boolean).forEach((file) => onMissing?.(file));
-          return missing.length === 0;
-        }),
-      );
-      state.traffic = state.traffic.filter((_, i) => lanes[i]);
+  /** 模型或贴图不在客户端里、画不了的是哪几项。贴图路径顺便换成客户端里有的 */
+  const missingIn = async (state) => {
+    const gone = {};
+    const check = async (list, ready) => {
+      // 地图打包的那一份没有老式粒子
+      if (!state[list]) return;
+      const found = await Promise.all(state[list].map(ready));
+      gone[list] = found.flatMap((ok, i) => (ok ? [] : [i]));
+    };
+    const present = async (file) => {
+      if (file && (await has(file))) return true;
+      if (file) onMissing?.(file);
+      return false;
+    };
+    await check(
+      'meshes',
+      async (item) => (await textured(item)) && (!item.geometry || (await present(item.geometry))),
+    );
+    await check('beams', textured);
+    await check(
+      'dust',
+      async (item) =>
+        (await Promise.all(item.looks.map(textured))).every(Boolean) &&
+        (!item.geometry || (await present(item.geometry))),
+    );
+    await check(
+      'traffic',
+      async (item) => (await present(item.routes)) && (await present(item.spots)),
+    );
+    return gone;
+  };
+
+  /** 去掉画不了的，别的照常画 */
+  const drawable = async (state) => {
+    const gone = await missingIn(state);
+    for (const [list, numbers] of Object.entries(gone)) {
+      state[list] = state[list].filter((_, i) => !numbers.includes(i));
     }
-    return effects;
+    return state;
+  };
+
+  /** 特效树里的贴图路径换成客户端里有的；引擎开着时在主线程里读同一棵树 */
+  const repath = async (tree) => {
+    const effects = [];
+    const seen = new Set();
+    const visit = (node) => {
+      if (node === null || typeof node !== 'object' || seen.has(node)) return;
+      seen.add(node);
+      if (node._type === 'Tr2Effect') effects.push(node);
+      for (const child of Object.values(node)) visit(child);
+    };
+    visit(tree);
+    await Promise.all(
+      effects
+        .flatMap((effect) => effect.resources ?? [])
+        .map(async (map) => {
+          if (map.resourcePath)
+            map.resourcePath = (await findTexture(map.resourcePath, has)) ?? map.resourcePath;
+        }),
+    );
+    return tree;
+  };
+
+  /** 实时运行要的一份：特效树、配色、灯位，和船体自己的发光部件（见 live.mjs） */
+  const liveOf = async (trees, hull, faction, groups, variables) => {
+    const glows = await drawable({ ...PLAIN, ...glowsOf(hull, faction, groups) });
+    const disconnected = variables.InvasionState > 0;
+    const sources = await Promise.all(
+      trees.map(async (place) => ({ ...place, tree: await repath(pruned(place.tree)) })),
+    );
+    const live = {
+      sources,
+      size: hull.boundingSphere?.[3] ?? 0,
+      locators: locatorsOf(hull),
+      faction,
+      variables,
+      glows,
+      disconnected,
+      gate: !disconnected && trees.some(({ tree }) => hasGate(tree)),
+    };
+    for (const source of sources) {
+      const own = { ...live, sources: [source], glows: {} };
+      source.skip = await missingIn(createLive(own).read());
+    }
+    return live;
   };
 
   /** 船体配方。`parts` 是三级战略巡洋舰四个子系统位各用第几种外形，不传就用默认模型的 */
@@ -350,8 +432,9 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       : whole;
     const materials = await materialsOf(materialNames(hull, faction, look, generic));
     const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
+    recipe.overlays = await overlaysOf(hull, groups, black);
     const folder = look?.folder ?? faction.resPathInsert;
-    for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
+    for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals, ...recipe.overlays]) {
       part.textures = await existing(part.textures, folder);
     }
     recipe.reflection = { ...reflectionOf(window), radius: hull.boundingSphere?.[3] };
@@ -368,7 +451,8 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       });
     const trees = (
       await Promise.all(
-        places.map(async ({ path, ...place }) => {
+        places.map(async (place) => {
+          const { path } = place;
           // 算下载大小和真正打开用同一棵，清单只算一次
           const key = [path, look?.faction ?? model.faction, JSON.stringify(variables)].join('|');
           const whole = async (tree) => tree && assembleEvent(tree, variables, treeAt);
@@ -388,7 +472,10 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       mounts: mountsOf(hull),
       controllers: hull.controllers,
       events,
-      effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips, variables)),
+      effects: () => liveOf(trees, hull, faction, groups, variables),
+      hull,
+      trees,
+      stillOf: (chosen) => drawable(effectsOf(chosen, hull, faction, groups, variables)),
     };
   }
 
@@ -426,33 +513,24 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
   /** 检查时一样的排在一起，留最近的就够 */
   const checked = recent(2);
 
-  /** 配方、模型和算好的特效凑成预览要用的一份 */
-  async function finish(model, { recipe, backdrop, mounts, controllers, events, ...found }, make) {
+  /** 配方、模型和特效（`liveOf` 的结果）凑成预览要用的一份 */
+  async function finish(model, { recipe, backdrop, mounts, controllers, events, ...found }, live) {
     const { data, info, rig: own } = await shapeOf(recipe);
     if (found.hulls) await matchDecals({ recipe, ...found }, await need(recipe.geometry));
     recipe.reflection.radius ||= farthest(data, info.vertices);
     const rig = rigFor(model, recipe, own);
     const start = rig && startOf(rig, controllers);
-    const made = await make(rig?.clips);
-    // 灯具的配光曲线：路径换成编号
-    const lights = Object.values(made).flatMap((state) => state.lights);
-    const profiles = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
-    const numbered = (light) =>
-      light.profile ? { ...light, profile: profiles.indexOf(light.profile) } : light;
-    const effects = Object.fromEntries(
-      Object.entries(made).map(([name, state]) => [
-        name,
-        { ...state, lights: state.lights.map(numbered) },
-      ]),
-    );
-    effects.profiles = await Promise.all(
-      profiles.map(async (name) => lightProfile(await need(name))),
+    // 灯具的配光曲线，按路径找
+    const { lights } = createLive(live).read();
+    const paths = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
+    const profiles = Object.fromEntries(
+      await Promise.all(paths.map(async (path) => [path, lightProfile(await need(path))])),
     );
     const intro = introOf(decodeBlack(await need(INTRO_FILE)));
     return {
       json: {
         ...recipe,
-        effects,
+        effects: { ...live, profiles },
         intro,
         rig: rig && { ...rig, start },
         backdrop,
@@ -466,8 +544,7 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
 
   const assembler = {
     /**
-     * 检查用：特效只按船自己的动画算一遍，要下载的文件从同一份里找。
-     * 比 `files` 多出进出跃迁那几段用到的，其余一样。
+     * 检查用：特效只建一次，要下载的文件从刚建好的那份里找，和 `files` 一样；再走到稳定的样子。
      * @param whole 连模型一起凑出来，和 `build` 一样
      */
     async inspect(model, options, whole = false) {
@@ -477,15 +554,18 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       }
       const found = await plan(model, options);
       const { recipe, backdrop, effects } = found;
-      const { made, used } = await checked(effectKeyOf(model, recipe, options), async () => {
-        const made = await effects(rigFor(model, recipe, (await shapeOf(recipe)).rig)?.clips);
-        return { made, used: filesIn(made) };
+      const { live, used, made } = await checked(effectKeyOf(model, recipe, options), async () => {
+        const live = await effects();
+        const running = createLive(live);
+        const used = filesIn(running.read());
+        running.step(0);
+        return { live, used, made: running.read() };
       });
       const files = [...new Set([...filesIn([recipe, backdrop]), ...used])];
       return {
         files,
         effects: made,
-        built: whole ? await finish(model, found, async () => made) : undefined,
+        built: whole ? await finish(model, found, live) : undefined,
       };
     },
 
@@ -500,19 +580,39 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
         return filesIn([geometry, area, await surroundings(model)]);
       }
       const { recipe, backdrop, effects } = await plan(model, options);
-      // 算特效要一两秒，用的文件一样的只算一次
+      // 用的文件一样的只算一次。清单从头到尾项数不变，藏着的也在里面，刚建好的这一份就是全部
       const key = effectKeyOf(model, recipe, options);
-      const more = await effectFiles(key, async () => filesIn(await effects()));
+      const more = await effectFiles(key, async () => filesIn(createLive(await effects()).read()));
       return [...new Set([...filesIn([recipe, backdrop]), ...more])];
+    },
+
+    /** 同上，加上决定贴图用多大的那几部分配方，后台下载用 */
+    async needs(model, options) {
+      const [files, { recipe }] = await Promise.all([
+        assembler.files(model, options),
+        plan(model, options),
+      ]);
+      const { areas, decals, pattern } = recipe;
+      return { files, recipe: { areas, decals, pattern } };
     },
 
     /** `json` 是配方和特效，`data` 是模型（见 decode.mjs） */
     async build(model, options) {
       if (model.turret || model.missile) {
         const { json, data } = await (model.turret ? buildTurret(model) : buildMissile(model));
-        const effects = { docked: PLAIN, still: PLAIN, moving: PLAIN, profiles: [] };
+        const effects = {
+          sources: [],
+          size: 0,
+          locators: new Map(),
+          faction: {},
+          variables: {},
+          glows: PLAIN,
+          gate: false,
+          profiles: {},
+        };
         const none = {
           energy: [],
+          overlays: [],
           pattern: [],
           decals: [],
           lights: [],
@@ -524,7 +624,44 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
         return { json: { ...none, ...more, effects, mounts: [], ...json }, data };
       }
       const found = await plan(model, options);
-      return finish(model, found, async (clips) => found.effects(clips));
+      return finish(model, found, await found.effects());
+    },
+
+    /** 只要实时运行的那一份，不解码模型；检查用 */
+    live: async (model, options) => (await plan(model, options)).effects(),
+
+    /**
+     * 按按钮才放的特效，不带船体。
+     * @param places 见 `cloudShow` 和 `fireworksShow`；没写位置的用文件自己的
+     */
+    async show(places) {
+      const trees = await Promise.all(
+        places.map(async ({ path, lasts, translation }) => {
+          const { tree } = link(decodeBlack(await need(path)));
+          // 单独摆在太空里的特效，下级换了个名字
+          tree.objects ??= tree.effectChildren;
+          for (const emitter of stillEmitters(tree)) {
+            emitter.grains = grainsOf(
+              emitter,
+              decodeStill(await need(emitter.geometryResourcePath)),
+            );
+          }
+          return { path, lasts, tree, translation: translation ?? tree.translation };
+        }),
+      );
+      return { ...(await liveOf(trees, {}, {}, new Set(), {})), fresh: true, profiles: {} };
+    },
+
+    /** 一份船体配方 */
+    hull: async (name) => (await hullOf({ hull: name })).hull,
+
+    /**
+     * 地图打包用：配方、船体、附带的特效树，和只算停着的样子的 `stillOf`（传要算的那几棵树）。
+     * 模型由打包脚本自己读。
+     */
+    async outline(model, options) {
+      const { recipe, hull, trees, stillOf } = await plan(model, options);
+      return { recipe, hull, trees, stillOf };
     },
 
     /** 装在船上的一种炮台 */

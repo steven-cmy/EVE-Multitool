@@ -96,7 +96,7 @@
       "process": "Process",
       "pi": "Planetary",
       "mine": "Mining",
-      "lpOffers": "LP store",
+      "sources": "Sources",
       "preview": "Preview"
     },
     "preview": {
@@ -130,7 +130,7 @@
       "flights": {
         "docked": "Docked",
         "still": "Stationary",
-        "moving": "Under way",
+        "speed": "Speed {percent}%",
         "warp": "Warp"
       },
       "currentFile": "Current file",
@@ -156,13 +156,23 @@
       "doors": "Open hangar doors",
       "gate": "Gate active",
       "wreck": "Wreck",
+      "show": {
+        "cloud": "Children of Light",
+        "hide": "Hide Children of Light",
+        "fireworks": "Set off holiday fireworks",
+        "playing": "Fireworks in progress…",
+        "loading": "Downloading effect…",
+        "failed": "The effect could not be downloaded. Press again to retry."
+      },
       "events": {
         "title": "Event effects",
         "corruption": "Corruption",
         "suppression": "Suppression",
         "disconnectedTriglavian": "Disconnected gate (Triglavian)",
         "disconnectedEmpire": "Disconnected gate (Empire)",
-        "propaganda": "Propaganda"
+        "propaganda": "Propaganda",
+        "winterFireworks": "Winter fireworks",
+        "valentineFireworks": "Valentine's Day fireworks"
       }
     },
     "usage": {
@@ -223,6 +233,24 @@
       }
     },
     "retry": "Retry",
+    "sources": {
+      "direct": "Direct purchase",
+      "directHow": "Can be bought directly in the in-game Skills window and is injected automatically. It costs more than the NPC price; the price shown in game applies.",
+      "directPrice": "Lowest NPC sell price",
+      "directNote": "The game data does not say which skills can be bought directly. This is inferred from current NPC sell orders.",
+      "npc": "Sold by NPCs",
+      "lp": "LP store",
+      "mission": "Mission rewards",
+      "empty": "No known sources.",
+      "stations": "Stations: {count}",
+      "level": "Level {level}",
+      "site": "Site: {faction}",
+      "arc": "Epic arc: {name}",
+      "bonus": "Bonus reward",
+      "bonusWithin": "Bonus reward if completed within {time}",
+      "missionNote": "Only missions whose reward item is stated in the game data are listed.",
+      "missionBlueprint": "The game data does not say whether missions give an original or a copy."
+    },
     "lp": {
       "empty": "No LP store offers.",
       "updated": "Data from {date}",

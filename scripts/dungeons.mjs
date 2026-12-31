@@ -1,0 +1,477 @@
+/**
+ * 副本地图的数据：SDE 收录的站点、任务用到的副本。
+ *  - dungeons.json：查询用的清单（站点、任务、种类、名称），全部来自 SDE，另加几间、几座炮台等从客户端数出来的数；
+ *  - dungeon-rooms-<0..31>.json：每个副本的房间和摆放物，来自客户端 dungeons.fsdbinary，按 副本编号 % 32 分开放。
+ *
+ * 客户端没有写、这里推出来的有两样：门通向哪间（linkRooms）、门后的落点（landingOf）。拿不准的都带记号，页面写“推测”。
+ * 刷新区只有位置和怪群编号：怪名、数量、波次在服务器上，这里没有。同一个编号在几个副本里出现时，刷的是同一群。
+ */
+import { checkLayout, dictRows, listRows, textAt, TOP } from './fsdBinary.mjs';
+
+export const SHARDS = 32;
+export const ROOM_FILES = Array.from({ length: SHARDS }, (_, i) => `dungeon-rooms-${i}.json`);
+/** 从来没有取到过客户端数据时写这两样 */
+export const EMPTY_LIST = {
+  names: [],
+  sites: [],
+  missions: [],
+  archetypes: [],
+  missionDungeons: [],
+  counts: [],
+};
+export const EMPTY_SHARD = { types: [], dungeons: {} };
+/** 坐标的单位（米） */
+export const UNIT = 10;
+
+/** 没有列名，后面是各列的位置 */
+const TABLE = {
+  path: 'res:/staticdata/dungeons.fsdbinary',
+  layout: '191cc12001f4a94c997ca09257fdd02d',
+};
+const DUNGEON = { size: 120, gates: 24, rooms: 40, level: 72, entry: 84, faction: 92 };
+const GATE = { size: 24, ships: [8, 12], object: 16 };
+const ROOM = { size: 104, objects: 40, name: 64, grid: [84, 88, 92] };
+const OBJECT = { size: 160, triggers: 24, at: [124, 128, 132], type: 148 };
+const TRIGGER = { size: 72, group: 52, kind: 64 };
+/** 触发器的种类：在这个摆放物处刷怪（推断，和攻略写的距离对过） */
+const SPAWNS = new Set([160, 164]);
+const MIN_DUNGEONS = 5000;
+
+/** 摆放物的种类；写进文件的是序号 */
+export const KINDS = ['gate', 'sentry', 'box', 'boss', 'ore', 'structure', 'cloud'];
+/** SDE 的物品组 → 种类；没有列出的是普通建筑 */
+const GROUP_KIND = new Map([
+  [366, 'gate'],
+  [383, 'sentry'],
+  ...[306, 496, 952, 1207, 2009].map((id) => [id, 'box']),
+  ...[494, 495].map((id) => [id, 'boss']),
+  ...[711, 4918, 4930, 4935, 4937, 4938].map((id) => [id, 'ore']),
+  ...[227, 1882, 1971, 4579, 4719].map((id) => [id, 'cloud']),
+]);
+const ASTEROIDS = 25;
+/** 副本里会出现的分类：天体、实体、小行星、玩家建筑 */
+const CATEGORIES = new Set([2, 11, 25, 65]);
+/** 看不见的：定位点、信标、异常和信号本身、镜头和音乐。不画，在这里刷怪的照样有刷新区 */
+const UNSEEN_GROUPS = new Set([0, 310, 502, 885, 1973, 4055, 4825, 4828]);
+const UNSEEN_NAMES = /^invisible |boombox|\bmusic\b/i;
+/** 加速门送到这种信标旁边 */
+const BEACON = 10124;
+/** 离落点超过 1,000 公里的（多半是布景，个别是摆错的）不要 */
+const FAR = 1e6;
+
+/** 副本编号 → { level, factionID, entry, ships, rooms }；只留 `wanted` 里的 */
+export function parseDungeons(data, wanted, layout = TABLE.layout) {
+  checkLayout(data, { path: TABLE.path, layout });
+  const int = (at) => data.readInt32LE(at);
+  const out = new Map();
+  let total = 0;
+  for (const row of dictRows(data, TOP, DUNGEON.size)) {
+    total += 1;
+    const id = int(row);
+    if (!wanted.has(id)) continue;
+    const ships = new Map(
+      [...listRows(data, row + DUNGEON.gates, GATE.size)].map((at) => [
+        int(at + GATE.object),
+        GATE.ships.map((column) => int(at + column)).filter(Boolean),
+      ]),
+    );
+    const rooms = [...dictRows(data, row + DUNGEON.rooms, ROOM.size)].map((at) => ({
+      id: int(at),
+      name: textAt(data, at + ROOM.name).trim(),
+      grid: ROOM.grid.map((column) => int(at + column)),
+      objects: [...dictRows(data, at + ROOM.objects, OBJECT.size)].map((spot) => ({
+        id: int(spot),
+        type: int(spot + OBJECT.type),
+        at: OBJECT.at.map((column) => data.readFloatLE(spot + column)),
+        spawns: [...dictRows(data, spot + OBJECT.triggers, TRIGGER.size)]
+          .filter((trigger) => SPAWNS.has(int(trigger + TRIGGER.kind)))
+          .map((trigger) => int(trigger + TRIGGER.group)),
+      })),
+    }));
+    out.set(id, {
+      level: int(row + DUNGEON.level),
+      factionID: int(row + DUNGEON.faction),
+      entry: int(row + DUNGEON.entry),
+      ships,
+      rooms,
+    });
+  }
+  if (total < (wanted.size && MIN_DUNGEONS)) throw new Error(`only ${total} dungeons`);
+  return out;
+}
+
+export const readDungeons = async (client, wanted) =>
+  parseDungeons(await client.read(TABLE.path), wanted);
+
+const length = (v) => Math.hypot(...v);
+const minus = (a, b) => a.map((value, i) => value - b[i]);
+
+/** 房间在格子上的位置：每个方向只留先后次序。客户端里有的隔 5 格、有的隔 300 格，照原样画会挤在一起 */
+export function gridOf(rooms) {
+  const axes = [0, 1, 2].map((axis) =>
+    [...new Set(rooms.map(({ grid }) => grid[axis]))].sort((a, b) => a - b),
+  );
+  return rooms.map(({ grid }) => grid.map((value, axis) => axes[axis].indexOf(value)));
+}
+
+/** “R3”“Room 2”里的数字；“S1”（旁支）这种不算 */
+const numberIn = (name) => {
+  const found = /^(?:r|rm|room|l|level)?\s*(\d+)$/i.exec(name);
+  return found ? Number(found[1]) : undefined;
+};
+
+/** 从 `from` 经过全部 `middle` 到 `to`，总路程最短的次序；房间很少，全部试一遍 */
+function shortest(from, middle, to, gap) {
+  if (!middle.length) return { path: [], long: gap(from, to) };
+  let best;
+  for (const next of middle) {
+    const rest = shortest(
+      next,
+      middle.filter((room) => room !== next),
+      to,
+      gap,
+    );
+    const long = gap(from, next) + rest.long;
+    if (!best || long < best.long) best = { path: [next, ...rest.path], long };
+  }
+  return best;
+}
+
+/** 两间之间走一道门的代价：编号倒着走最不像，其次是方向不对、隔得远 */
+const COST = { back: 1.2, skip: 0.25, unnumbered: 0.5, turn: 0.35, far: 0.1 };
+/** 门离房间中心不到这么远（米）时看不出朝哪边 */
+const CENTERED = 500;
+/** 房间比这还多的（只有两个 36 间的迷宫）不猜 */
+const MOST_ROOMS = 16;
+
+/**
+ * 每道门通向哪间，客户端没有写。`rooms` 是 [{ name, spot（格子）, gates: [{ id, at }] }]，返回
+ * { order：房间的先后（序号）, to：门的编号 → { room, sure } }。
+ *
+ * - 每间最多一道门、门比房间少一道时，是一条直线：没有门的那间一定是最后一间。中间只有一间时没有别的可能；
+ *   中间有几间时按房间名里的数字排（有数字的 444 个副本，数字最大的都正好是没有门的那间），没有数字就按格子上最近的走。
+ * - 只有两间时，第一间的门都通向另一间。
+ * - 其余的（岔路）每道门选代价最小的那间，再改动代价最小的几道门，让每一间都走得到。
+ */
+export function linkRooms(rooms, first) {
+  const to = new Map();
+  const all = rooms.map((_, i) => i);
+  if (rooms.length < 2) return { order: all, to };
+  const gap = (a, b) => length(minus(rooms[a].spot, rooms[b].spot));
+  const total = rooms.reduce((sum, { gates }) => sum + gates.length, 0);
+  const numbers = rooms.map(({ name }, i) => numberIn(name) ?? (i === first ? 0 : undefined));
+  const single = rooms.every(({ gates }) => gates.length <= 1);
+  if (single && total === rooms.length - 1 && rooms[first].gates.length) {
+    const last = all.find((i) => !rooms[i].gates.length);
+    const middle = all.filter((i) => i !== first && i !== last);
+    const named = new Set(middle.map((i) => numbers[i])).size === middle.length;
+    const inside =
+      named && middle.every((i) => numbers[i] !== undefined)
+        ? middle.sort((a, b) => numbers[a] - numbers[b])
+        : middle.length < 8
+          ? shortest(first, middle, last, gap).path
+          : middle;
+    const order = [first, ...inside, last];
+    const sure = middle.length < 2;
+    order.slice(1).forEach((room, i) => to.set(rooms[order[i]].gates[0].id, { room, sure }));
+    return { order, to };
+  }
+  const byName = (a, b) =>
+    rooms[a].name.localeCompare(rooms[b].name, 'en', { numeric: true }) || a - b;
+  if (rooms.length > MOST_ROOMS) {
+    return { order: [first, ...all.filter((i) => i !== first).sort(byName)], to };
+  }
+
+  // 每道门都有去有回的（迷宫那种）编号说明不了先后，只看方向
+  const both = total >= 2 * (rooms.length - 1);
+  const costOf = (from, room, at) => {
+    const way = minus(rooms[room].spot, rooms[from].spot);
+    const long = length(way) * length(at);
+    const facing = way.reduce((sum, value, axis) => sum + value * at[axis], 0);
+    const turn = length(at) >= CENTERED && long ? 1 - facing / long : 1;
+    const step = numbers[room] - numbers[from];
+    let cost = COST.turn * turn + COST.far * length(way);
+    if (!both) {
+      cost += Number.isNaN(step)
+        ? COST.unnumbered
+        : step <= 0
+          ? COST.back
+          : Math.min(1, COST.skip * (step - 1));
+    }
+    return cost;
+  };
+  const doors = all.flatMap((from) => rooms[from].gates.map((gate) => ({ from, ...gate })));
+  /** 同一间的几道门尽量通向不同的房间 */
+  const free = (door, room) =>
+    room !== door.from &&
+    (rooms[door.from].gates.length >= rooms.length ||
+      !doors.some((other) => other !== door && other.from === door.from && other.room === room));
+  for (const door of doors) {
+    door.room = all
+      .filter((room) => free(door, room))
+      .sort((a, b) => costOf(door.from, a, door.at) - costOf(door.from, b, door.at) || a - b)[0];
+  }
+  const walk = () => {
+    const order = [first];
+    for (const from of order) {
+      for (const door of doors) {
+        if (door.from === from && !order.includes(door.room)) order.push(door.room);
+      }
+    }
+    return order;
+  };
+  let order = walk();
+  while (order.length < rooms.length) {
+    let best;
+    for (const door of doors.filter(({ from }) => order.includes(from))) {
+      const was = door.room;
+      const before = costOf(door.from, was, door.at);
+      for (const room of all) {
+        if (order.includes(room) || !free(door, room)) continue;
+        door.room = room;
+        const extra = costOf(door.from, room, door.at) - before;
+        if (walk().length > order.length && (!best || extra < best.extra))
+          best = { door, room, extra };
+      }
+      door.room = was;
+    }
+    if (!best) break;
+    best.door.room = best.room;
+    order = walk();
+  }
+  const sure = (from) => rooms.length === 2 && from === first;
+  for (const { id, from, room } of doors)
+    if (room !== undefined) to.set(id, { room, sure: sure(from) });
+  // 有编号的按编号排，没有编号的（旁支）接在通向它的那间后面；没有门能到的放最后
+  const listed = order.filter((i) => i !== first && numbers[i] !== undefined);
+  listed.sort((a, b) => numbers[a] - numbers[b]);
+  listed.unshift(first);
+  for (const i of order) {
+    if (listed.includes(i)) continue;
+    const before = doors.find(({ from, room }) => room === i && listed.includes(from));
+    listed.splice(before ? listed.indexOf(before.from) + 1 : listed.length, 0, i);
+  }
+  return { order: [...listed, ...all.filter((i) => !order.includes(i)).sort(byName)], to };
+}
+
+/**
+ * 玩家落在哪。第一间就是副本的入口摆放物，客户端写明了。门后的房间落在信标旁边：
+ * 先不算兼做刷怪点的，有几个时取编号最小的（做房间时信标总是先放）。没有信标时没有落点。
+ */
+export function landingOf(objects, entry) {
+  const start = objects.find(({ id }) => id === entry);
+  if (start) return { at: start.at, sure: true };
+  const beacons = objects.filter(({ type }) => type === BEACON).sort((a, b) => a.id - b.id);
+  const quiet = beacons.filter(({ spawns }) => !spawns.length);
+  const found = quiet[0] ?? beacons[0];
+  return found && { at: found.at, sure: quiet.length === 1 || beacons.length === 1 };
+}
+
+const kindOf = ({ groupID, categoryID }) =>
+  GROUP_KIND.get(groupID) ?? (categoryID === ASTEROIDS ? 'ore' : 'structure');
+export const cleanName = (name) =>
+  Object.fromEntries(
+    Object.entries(name)
+      .map(([lang, text]) => [lang, text.replace(/\s*\((?:do not translate|dnt)\)/i, '').trim()])
+      .filter(
+        ([lang, text], _, all) =>
+          text && (lang === 'en' || text !== all.find(([l]) => l === 'en')?.[1]),
+      ),
+  );
+
+export function createDungeonsCollector() {
+  /** 物品 → { groupID, categoryID, radius, name }，只有副本里会出现的分类 */
+  const types = new Map();
+  const sites = [];
+  const missions = [];
+  const archetypes = [];
+  const idOf = (record) => Object.values(record)[0];
+  return {
+    addType(record, categoryID) {
+      if (!CATEGORIES.has(categoryID)) return;
+      const { typeID, groupID, radius, name = {} } = record;
+      types.set(typeID, { groupID, categoryID, radius: radius ?? 0, name });
+    },
+    addDungeon: (record) => sites.push({ id: idOf(record), ...record }),
+    addArchetype: (record) => archetypes.push([idOf(record), record.title]),
+    addMission(record) {
+      const { killMission: kill, missionRewards: rewards, name } = record;
+      if (kill?.dungeonID && name) missions.push({ id: idOf(record), name, kill, rewards });
+    },
+    /** 要从客户端读哪些副本 */
+    wanted: () =>
+      new Set([...sites.map(({ id }) => id), ...missions.map(({ kill }) => kill.dungeonID)]),
+    finish: (parsed) => build({ types, sites, missions, archetypes, parsed }),
+  };
+}
+
+function build({ types, sites, missions, archetypes, parsed }) {
+  const shards = ROOM_FILES.map(() => ({ types: [], dungeons: {} }));
+  const seen = shards.map(() => new Map());
+  /** 副本编号 → [几间, 几道门, 几座炮台, 几个箱子, 几处刷新区] */
+  const counts = new Map();
+  for (const [id, dungeon] of [...parsed].sort((a, b) => a[0] - b[0])) {
+    const shard = shards[id % SHARDS];
+    const known = seen[id % SHARDS];
+    const typeIndex = (typeID) => {
+      if (!known.has(typeID)) {
+        const type = types.get(typeID);
+        const row = [
+          typeID,
+          KINDS.indexOf(kindOf(type)),
+          Math.round(type.radius),
+          cleanName(type.name),
+        ];
+        known.set(typeID, shard.types.push(row) - 1);
+      }
+      return known.get(typeID);
+    };
+    const { rooms, tally } = roomsOf(dungeon, types, typeIndex);
+    shard.dungeons[id] = rooms;
+    counts.set(id, tally);
+  }
+
+  const names = [];
+  const nameIndex = new Map();
+  const indexOf = (name) => {
+    const clean = cleanName(name);
+    const key = JSON.stringify(clean);
+    if (!nameIndex.has(key)) nameIndex.set(key, names.push(clean) - 1);
+    return nameIndex.get(key);
+  };
+  const ordered = (rows) => rows.sort((a, b) => a[0] - b[0]);
+  const siteRows = ordered(
+    sites
+      .filter(({ id }) => parsed.has(id))
+      .map(({ id, name, archetypeID, factionID, description }) => [
+        id,
+        indexOf(name),
+        archetypeID ?? 0,
+        factionID ?? 0,
+        parsed.get(id).level,
+        // 描述里写了“(6 of 10)”的才有 DED 评级；客户端的难度最高只到 5
+        Number(/(\d+) ?(?:of|\/) ?10\b/.exec(description?.en ?? '')?.[1] ?? 0),
+      ]),
+  );
+  const unique = new Map();
+  for (const { id, name, kill, rewards } of missions) {
+    if (!parsed.has(kill.dungeonID)) continue;
+    const pay = (reward) =>
+      reward ? [reward.rewardTypeID ?? 0, reward.rewardQuantity ?? 0] : [0, 0];
+    const row = [
+      indexOf(name),
+      kill.dungeonID,
+      kill.objectiveTypeID ?? 0,
+      kill.objectiveTypeID ? kill.objectiveQuantity || 1 : 0,
+      ...pay(rewards?.reward),
+      ...pay(rewards?.bonusReward),
+      rewards?.bonusTimeInterval ?? 0,
+    ];
+    // 不同代理人给的同一个任务有好几条记录，内容相同的只留一条
+    const key = row.join();
+    if (!unique.has(key)) unique.set(key, [id, ...row]);
+  }
+  const used = new Set(siteRows.map((row) => row[2]));
+  return {
+    list: {
+      names,
+      /** [副本, 名称序号, 种类, 势力, 难度, DED 评级（没有是 0）] */
+      sites: siteRows,
+      /** [任务, 名称序号, 副本, 要交的物品, 数量, 奖励, 数量, 限时奖励, 数量, 限时（分钟）]；没有的是 0，29 是 ISK */
+      missions: ordered([...unique.values()]),
+      archetypes: ordered(archetypes.filter(([id, title]) => used.has(id) && title)),
+      /** 任务用的副本：[副本, 敌人的势力, 任务等级]；势力 500021 是“未知” */
+      missionDungeons: ordered(
+        [...new Set([...unique.values()].map((row) => row[2]))].map((id) => [
+          id,
+          parsed.get(id).factionID,
+          parsed.get(id).level,
+        ]),
+      ),
+      /** [副本, 几间, 几道门, 几座炮台, 几个箱子, 几处刷新区] */
+      counts: ordered([...counts].map(([id, tally]) => [id, ...tally])),
+    },
+    shards,
+  };
+}
+
+function roomsOf({ entry, ships, rooms }, types, typeIndex) {
+  const spots = gridOf(rooms);
+  const gatesIn = ({ objects }) => objects.filter(({ type }) => kindOfType(types, type) === 'gate');
+  const first = Math.max(
+    0,
+    rooms.findIndex(({ objects }) => objects.some(({ id }) => id === entry)),
+  );
+  const { order, to } = linkRooms(
+    rooms.map((room, i) => ({ name: room.name, spot: spots[i], gates: gatesIn(room) })),
+    first,
+  );
+  // 有两间在同一格时，改成按先后排成一列
+  const crowded = new Set(spots.map(String)).size < rooms.length;
+  const place = new Map(order.map((room, i) => [room, i]));
+  const tally = [rooms.length, 0, 0, 0, 0];
+  const out = order.map((index) => {
+    const { name, objects } = rooms[index];
+    const landing = landingOf(objects, entry);
+    const origin = landing?.at ?? [0, 0, 0];
+    const units = (at) => at.map((value) => Math.round(value / UNIT) + 0);
+    const near = objects.filter(
+      ({ at }) => at.every(Number.isFinite) && length(minus(at, origin)) <= FAR,
+    );
+    const items = new Map();
+    const gates = [];
+    const spawns = new Map();
+    for (const object of near.sort((a, b) => a.id - b.id)) {
+      const at = units(object.at);
+      if (object.spawns.length) {
+        const key = at.join();
+        if (!spawns.has(key)) spawns.set(key, []);
+        spawns.get(key).push(...object.spawns);
+      }
+      const type = types.get(object.type);
+      if (!type || UNSEEN_GROUPS.has(type.groupID)) continue;
+      if (object.type === BEACON || UNSEEN_NAMES.test(type.name.en ?? '')) continue;
+      const kind = kindOf(type);
+      if (kind === 'gate') {
+        const link = to.get(object.id);
+        const room = link ? place.get(link.room) : -1;
+        gates.push([
+          typeIndex(object.type),
+          ...at,
+          room,
+          link?.sure ? 1 : 0,
+          ...(ships.get(object.id) ?? []),
+        ]);
+        tally[1] += 1;
+        continue;
+      }
+      if (kind === 'sentry') tally[2] += 1;
+      if (kind === 'box') tally[3] += 1;
+      const index = typeIndex(object.type);
+      if (!items.has(index)) items.set(index, [index]);
+      items.get(index).push(...at);
+    }
+    tally[4] += spawns.size;
+    return {
+      ...(name && { name }),
+      spot: crowded ? [place.get(index), 0, 0] : spots[index],
+      ...(landing && { landing: units(landing.at) }),
+      ...(landing && !landing.sure && { guess: 1 }),
+      /** [物品序号, x, y, z, 通向第几间（-1 是不知道）, 1 = 确定, 允许进入的舰船清单…] */
+      ...(gates.length && { gates }),
+      /** [x, y, z, 几个触发器, 各自的怪群编号…] */
+      ...(spawns.size && {
+        spawns: [...spawns].map(([key, groups]) => [
+          ...key.split(',').map(Number),
+          groups.length,
+          ...groups,
+        ]),
+      }),
+      /** [物品序号, x, y, z, x, y, z, …] */
+      items: [...items.values()],
+    };
+  });
+  return { rooms: out, tally };
+}
+
+const kindOfType = (types, id) => (types.has(id) ? kindOf(types.get(id)) : undefined);

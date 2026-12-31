@@ -13,9 +13,8 @@ import {
   SCOPE_ALLIANCE_CONTACTS,
   SCOPE_CONTACTS,
   SCOPE_CORPORATION_CONTACTS,
-  SCOPE_SKILLS,
-  SCOPE_STANDINGS,
 } from '@/core/esi/scopes';
+import { loadSkills, loadStandings } from '@/core/esi/social';
 import type { EsiGet } from '@/core/esi/types';
 import { getStructureSystem } from '@/core/esi/structureMarket';
 import { getSdeRecord } from '@/core/sde/queries';
@@ -171,22 +170,6 @@ const loadCharacterIndex = (): Promise<CharacterIndex> =>
     }));
 /** 只用位置、安全等级和势力，名称用不到，语言随便给一种 */
 const loadSystems = async () => (await loadUniverse('en-US')).systems;
-
-const loadSkills = async (characterId: number) => {
-  const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/skills'>>(
-    `/characters/${characterId}/skills/`,
-    { characterId, scope: SCOPE_SKILLS },
-  );
-  const levels = new Map(data.skills.map((row) => [row.skill_id, row.active_skill_level]));
-  return (typeID: number) => levels.get(typeID) ?? 0;
-};
-const loadStandings = async (characterId: number) =>
-  (
-    await esiAuthedGet<EsiGet<'/characters/{character_id}/standings'>>(
-      `/characters/${characterId}/standings/`,
-      { characterId, scope: SCOPE_STANDINGS },
-    )
-  ).data;
 
 /** 角色现在的军团和联盟（公开数据）；缓存交给浏览器，换军团后最多滞后一天 */
 const loadAffiliation = async (characterId: number) => {

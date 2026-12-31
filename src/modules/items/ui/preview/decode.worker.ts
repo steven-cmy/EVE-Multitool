@@ -1,8 +1,10 @@
 /** 在 Worker 里解码客户端的配方和模型，凑成预览要用的一份；解码库只在这里加载 */
 import { createAssembler } from '../../../../../scripts/model-preview/assemble.mjs';
+import { cloudVolume } from '../../../../../scripts/model-preview/cloud.mjs';
 import { createCelestials } from '../../../../../scripts/model-preview/celestials.mjs';
 import { decodeEffectMesh, decodeSpots } from '../../../../../scripts/model-preview/decode.mjs';
 import type { DecodeCalls, DecodeReply, DecodeRequest } from './decoder';
+import type { ModelRecipe } from './modelApi';
 import { createSource } from './source';
 
 let base = '';
@@ -30,17 +32,28 @@ const plain = <T extends object>({ json, data }: { json: T; data: Uint8Array }) 
   geometry: copy(data),
 });
 
+/** 特效树里有互相指着的对象和大整数，不能转成 JSON，留给浏览器的结构化拷贝 */
+const whole = ({ json, data }: { json: object; data: Uint8Array }) => {
+  const { effects, ...rest } = json as ModelRecipe;
+  const { recipe, geometry } = plain({ json: rest, data });
+  return { recipe: { ...recipe, effects }, geometry };
+};
+
 const calls: DecodeCalls = {
+  files: async (model, chosen) => JSON.parse(JSON.stringify(await assembler.needs(model, chosen))),
   size: async (model, chosen) => source.size(await assembler.files(model, chosen)),
   parts: (model) => assembler.defaultParts(model),
-  model: async (model, chosen) => plain(await assembler.build(model, chosen)),
+  model: async (model, chosen) => whole(await assembler.build(model, chosen)),
   turret: async (model, ship, chosen) => plain(await assembler.turret(model, ship, chosen)),
+  show: (places) => assembler.show(places),
   mesh: async (path, index) => copy(decodeEffectMesh(await need(path), index)),
   spots: async (path, index) => copy(decodeSpots(await need(path), index)),
+  cloud: async ([density, temperature]) =>
+    cloudVolume(...(await Promise.all([need(density), need(temperature)]))),
   body: celestials.body,
   flare: celestials.flare,
   ball: celestials.ball,
-  simple: async (graphic) => plain(await celestials.simple(graphic)),
+  simple: async (graphic, roomy) => plain(await celestials.simple(graphic, roomy)),
 };
 
 const buffersIn = (result: unknown): Transferable[] =>

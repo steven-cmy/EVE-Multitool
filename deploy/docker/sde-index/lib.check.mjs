@@ -16,6 +16,7 @@ import {
   generateAndSwitch,
   generatorVersion,
   healthy,
+  packModels,
   readStatus,
   runForever,
   runGenerator,
@@ -36,7 +37,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sde-index-test-'));
 const target = (volume) => path.basename(fs.readlinkSync(path.join(volume, 'current')));
 const releases = (volume) => fs.readdirSync(path.join(volume, 'releases')).sort();
 
-/** 假生成器：写全部（27 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
+/** 假生成器：写全部文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
 const fakeRun = (written, mutate) => async ({ outDir, release }) => {
   for (const name of FILES) {
     fs.writeFileSync(path.join(outDir, name), JSON.stringify({ release: written ?? release }));
@@ -63,7 +64,7 @@ const makeCtx = (volume, over = {}) => {
   return { ctx, clock };
 };
 
-test('成功时切换 current，写好 status.json，27 个文件齐全', async () => {
+test('成功时切换 current，写好 status.json，全部文件都在', async () => {
   const volume = tmp();
   const { ctx } = makeCtx(volume);
   assert.equal(await checkOnce(ctx), 'generated');
@@ -89,18 +90,25 @@ test('release 没变但 current 缺文件（升级后多了新文件）：重新
   assert.ok(fs.existsSync(path.join(currentDir(volume), 'rigs.json')));
 });
 
-test('没有矿石数据（client 是 0）：release 没变也再试，取到后不再试', async () => {
-  const volume = tmp();
-  let client = 0;
-  const { ctx } = makeCtx(volume, {
-    run: fakeRun(undefined, (dir) =>
-      fs.writeFileSync(path.join(dir, 'map-ore.json'), JSON.stringify({ client })),
-    ),
+for (const name of ['map-ore.json', 'dungeons.json']) {
+  test(`没有客户端数据（${name} 的 client 是 0）：release 没变也再试，取到后不再试`, async () => {
+    const volume = tmp();
+    let client = 0;
+    const { ctx } = makeCtx(volume, {
+      run: fakeRun(undefined, (dir) =>
+        fs.writeFileSync(path.join(dir, name), JSON.stringify({ client })),
+      ),
+    });
+    await checkOnce(ctx);
+    client = 123;
+    assert.equal(await checkOnce(ctx), 'generated');
+    assert.equal(await checkOnce(ctx), 'unchanged');
   });
-  await checkOnce(ctx);
-  client = 123;
-  assert.equal(await checkOnce(ctx), 'generated');
-  assert.equal(await checkOnce(ctx), 'unchanged');
+}
+
+test('文件清单和生成脚本写的一样', async () => {
+  const { ROOM_FILES } = await import('../../../scripts/dungeons.mjs');
+  assert.deepEqual(FILES.filter((name) => name.startsWith('dungeon-rooms-')), ROOM_FILES);
 });
 
 test('release 没变但生成脚本变了（或旧状态没记脚本版本）：重新生成一次', async () => {
@@ -283,6 +291,23 @@ test('常驻：冷启动一次，之后每天在设定的时间', async () => {
   assert.equal(clock.sleeps[0], 75 * 60 * 1000, '第一次等到当天 11:15');
 });
 
+test('每轮检查完打包一次地图模型；失败只记日志，不影响索引的状态', async () => {
+  const volume = tmp();
+  const logs = [];
+  const dirs = [];
+  const { ctx } = makeCtx(volume, { log: (line) => logs.push(line) });
+  const pack = async ({ outDir }) => {
+    assert.ok(fs.existsSync(currentDir(volume)), '索引先切换好');
+    dirs.push(path.relative(volume, outDir));
+    throw new Error('exited with 1');
+  };
+  await runForever({ ...ctx, pack }, 11 * 60 + 15, 2);
+  assert.deepEqual(dirs, ['models', 'models', 'models'], '冷启动一次，两天各一次');
+  assert.ok(logs.includes('map models failed: exited with 1'));
+  assert.equal(readStatus(volume).lastError, null);
+  await packModels(ctx);
+});
+
 test('健康检查看上次成功检查，36 小时内才算健康', async () => {
   const volume = tmp();
   assert.equal(healthy(volume, Date.now()), false, '还没有任何状态');
@@ -305,7 +330,7 @@ test('向 SDE 站问版本：非 200 或没有 release 都报错', async () => {
 
 // ---- 用真正的生成脚本对着假 SDE 服务 ----
 
-test('真实生成脚本：产出全部文件，每次正好 35 个请求；取不到客户端文件时矿石沿用上一份', async () => {
+test('真实生成脚本：产出全部文件，每次正好 40 个请求；取不到客户端文件时矿石和副本沿用上一份', async () => {
   const fx = await startFixture();
   withoutClient(fx);
   const volume = tmp();
@@ -317,19 +342,33 @@ test('真实生成脚本：产出全部文件，每次正好 35 个请求；取�
     assert.equal(await checkOnce(ctx), 'generated');
     for (const name of FILES) assert.ok(fs.existsSync(path.join(currentDir(volume), name)), name);
     assert.equal(readStatus(volume).release, '2026-12-01');
-    // latest 1 次（检查）+ 生成脚本里的 34 个 GET（latest 1 次 + 32 个 .jsonl + 客户端清单 1 次，404 不重试）= 35
-    assert.equal(fx.requests(), 35);
+    // latest 1 次（检查）+ 生成脚本里的 39 个 GET（latest 1 次 + 37 个 .jsonl + 客户端清单 1 次，404 不重试）= 40
+    assert.equal(fx.requests(), 40);
+    // 任务里有 U+2028，整条记录要读得到
+    const arcs = JSON.parse(fs.readFileSync(path.join(currentDir(volume), 'epic-arcs.json'), 'utf8'));
+    assert.match(JSON.stringify(arcs), /"Mission"/);
     for (const [name, key] of [['map-ore.json', 'systems'], ['belt-ores.json', 'belts']]) {
       const file = path.join(currentDir(volume), name);
       const made = JSON.parse(fs.readFileSync(file, 'utf8'));
       assert.deepEqual([made.client, made[key]], [0, []], name);
       fs.writeFileSync(file, JSON.stringify({ client: 7, [key]: [[1, 2, 3]] }));
     }
+    // 怪的数值只来自 SDE，没有客户端数据也有
+    const npcs = JSON.parse(fs.readFileSync(path.join(currentDir(volume), 'dungeon-npcs.json'), 'utf8'));
+    assert.equal(npcs.release, '2026-12-01');
+    // 副本：没有客户端数据时是空的，有上一份就 33 个文件一起沿用
+    const dungeonFiles = FILES.filter((name) => /^dungeon(?:s|-rooms-\d+)\.json$/.test(name));
+    assert.equal(dungeonFiles.length, 33);
+    for (const name of dungeonFiles) {
+      const file = path.join(currentDir(volume), name);
+      assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).client, 0, name);
+      fs.writeFileSync(file, JSON.stringify({ client: 7 }));
+    }
     fx.release = '2026-12-02';
     const run = ({ outDir }) =>
       runGenerator({ script, base: fx.base, outDir, previousDir: currentDir(volume) });
     assert.equal(await checkOnce({ ...ctx, run }), 'generated');
-    for (const name of ['map-ore.json', 'belt-ores.json']) {
+    for (const name of ['map-ore.json', 'belt-ores.json', ...dungeonFiles]) {
       assert.equal(JSON.parse(fs.readFileSync(path.join(currentDir(volume), name), 'utf8')).client, 7);
     }
   } finally {

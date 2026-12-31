@@ -15,6 +15,8 @@ import {
   Matrix4,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
+  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
@@ -35,12 +37,20 @@ import {
   WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import { type ModelQuality, PRESETS, SlowWatch } from '@/shared/quality/quality';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
+import {
+  FIREWORKS_AFTER,
+  FIREWORKS_DARK,
+  STATION_BRIGHT,
+  STATION_DARK,
+} from '../../../../../scripts/model-preview/shows.mjs';
 import { Backdrop } from './backdrop';
 import type { DdsImage } from './dds';
-import { EffectGroup, type Follow, Lamps, routeTexture } from './effects';
+import { Dust } from './dust';
+import { EffectGroup, type Follow, Lamps, readMesh, routeTexture } from './effects';
 import { engineGroup } from './engines';
 import { addAreas, readShape, type Shape } from './geometry';
 import {
@@ -54,27 +64,35 @@ import {
   LIGHT_REACH,
   lightMaterial,
   logoMaterial,
+  overlayMaterial,
   type MarkKind,
   type MarkUniforms,
   placementMatrix,
 } from './materials';
 import {
+  type EffectState,
   type HullBanner,
+  meshKey,
   type ModelData,
+  type ShowData,
   type ModelIntro,
   type ModelStage,
   PARTICLE_ATLAS,
   type Pose,
   type Stance,
-  type WarpStage,
 } from './modelApi';
+import { clings, HullMist } from './mist';
 import { Particles } from './particles';
 import type { Rig, RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
+import { Cloud } from './cloud';
 import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
+import { isNotch } from '@/shared/orbit/zoom';
 import { Stage } from './stage';
 import { nebulaRoom, studio } from './studio';
+import { Show } from './Show';
+import { Bloom, GLOW } from './simple/Bloom';
 import { cubeLookup, makeTexture, missingExtension, textureLookup } from './textures';
 import { type MountedTurret, Turrets } from './turrets';
 import { UnsupportedError } from './unsupported';
@@ -142,17 +160,25 @@ export interface SceneView {
   pose?: RigPose;
 }
 
-/** 飞行状态：停靠、静止、航行、跃迁 */
-export type Flight = 'docked' | 'still' | 'moving' | 'warp';
+/** 飞行状态：停靠、跃迁，或者航速占最大航速的比例，0 是停着 */
+export type Flight = 'docked' | 'warp' | number;
 /** 停靠时引擎熄火；太空里停着时留一点火焰 */
-const THRUST: Record<Flight, Thrust> = {
-  docked: { speed: 0, idle: 0 },
-  still: { speed: 0, idle: 0.4 },
-  moving: { speed: 1, idle: 0.4 },
-  warp: { speed: 1.25, idle: 0.4 },
-};
-/** 灯光和特效的几种状态 */
-type EffectStage = Exclude<Flight, 'warp'> | WarpStage | 'gateOff';
+const thrustOf = (flight: Flight): Thrust =>
+  flight === 'docked'
+    ? { speed: 0, idle: 0 }
+    : { speed: flight === 'warp' ? 1.25 : flight, idle: 0.4 };
+
+/** 船体动画的哪一段，特效文件里叫什么 */
+const RANGES = {
+  normal: 'NormalLoop',
+  toWarp: 'Normal2Warp',
+  warp: 'WarpLoop',
+  toNormal: 'Warp2Normal',
+} as const;
+/** 特效算一次平均超过这么多毫秒，就隔一次画面再算 */
+const SLOW_MS = 10;
+/** 光斑两边都超过船体半径的这么多倍时画在船体后面，不然整艘船像蒙了一层雾 */
+const WIDE = 4;
 
 /** 可以开关的部分 */
 export type ScenePart = MarkKind | 'sky';
@@ -164,6 +190,10 @@ export interface SceneSettings {
   fixed?: boolean;
   /** 战术驱逐舰的模式 */
   stance?: Stance;
+  /** 不传的是“高” */
+  quality?: ModelQuality;
+  /** 一直画得慢；只在传了的时候量，只叫一次 */
+  onSlow?: () => void;
 }
 
 export { UnsupportedError };
@@ -185,6 +215,8 @@ export class ModelScene {
     alliance: { value: null },
   };
   private readonly logoUrls: Partial<Record<HullBanner['kind'], string>> = {};
+  /** 只照亮船体的光雾 */
+  private mist?: HullMist;
   private readonly kills = { value: 0 };
   /** 秒；系统设置了减少动态效果时停在 0 */
   private readonly time = { value: 0 };
@@ -197,13 +229,28 @@ export class ModelScene {
   private readonly throttle = new Throttle();
   private readonly gain = { value: 0 };
   private readonly speed = { value: 0 };
-  /** 停着时的短火焰，航行时换成全速的，停靠时熄灭 */
-  /** 附带的灯光和特效。停靠、停着、全速各一套；跃迁的三段各有自己的 */
-  private readonly effects = new Map<EffectStage, EffectGroup>();
-  /** 换了状态以后，已经冒出来的烟接着飘 */
+  /** 附带的灯光和特效，每次画面换一份清单 */
+  private effects!: EffectGroup;
+  /** 现在画的清单 */
+  private shown?: EffectState;
+  /** 特效上一次走到第几秒 */
+  private lived?: number;
+  /** 刚换过状态。减少动态效果时靠它知道要重算一次稳定的样子 */
+  private jumped = true;
+  /** 特效算一次平均要几毫秒；太慢时这一次画面歇着 */
+  private cost = 0;
+  private resting = false;
   private particles?: Particles;
-  private shownEffects: EffectStage = 'still';
-  private flight: Flight = 'still';
+  private dust!: Dust;
+  /** 正在放的烟花 */
+  private fireworks?: { show: Show; from: number; dark: boolean; done: () => void };
+  private cloud?: Cloud;
+  private bloom?: Bloom;
+  /** 画得慢不慢；不用量的时候没有 */
+  private slow?: SlowWatch;
+  /** 上一次画完接着就要画下一次：两次之间隔多久才看得出快慢 */
+  private flowing = false;
+  private flight: Flight = 0;
   /** 星门启动了没有 */
   private gate = true;
   /** 是不是信息窗口的灯光：没开天空盒，也不是展示场景 */
@@ -217,7 +264,7 @@ export class ModelScene {
   private lamps!: Lamps;
   private sky!: Mesh;
   private readonly backdrop?: Backdrop;
-  /** 点选的位置。锁定时滚轮往这里缩放，平移后解除 */
+  /** 点选的位置。锁定时双指往这里缩放，平移后解除 */
   private locked?: Vector3;
   private readonly spin = new Spin();
   private readonly glide = new Glide();
@@ -271,7 +318,6 @@ export class ModelScene {
       this.renderer.dispose();
       throw new UnsupportedError(`missing ${missing}`);
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.domElement.addEventListener('webglcontextlost', this.lost);
     host.append(renderer.domElement);
@@ -289,7 +335,6 @@ export class ModelScene {
     this.show('sky', false);
     if (view?.pose) this.rig?.restore(view.pose);
     if (settings.stance) this.rig?.take(settings.stance, 0, true);
-    this.showEffects();
     this.addSun();
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
@@ -297,7 +342,7 @@ export class ModelScene {
     this.controls.screenSpacePanning = true;
     this.controls.enableDamping = false;
     this.controls.minDistance = this.bounds.radius * 0.35;
-    this.controls.maxDistance = this.bounds.radius * 8;
+    this.controls.maxDistance = Math.max(this.bounds.radius * 8, (this.cloud?.length ?? 0) * 1.5);
     this.controls.addEventListener('start', () => (this.turn = undefined));
     this.controls.addEventListener('change', () => {
       // 平移离开了点选的位置（滚轮和旋转不会移动视点）
@@ -328,8 +373,10 @@ export class ModelScene {
     });
     this.lights.uniforms.uReach!.value = this.bounds.radius * LIGHT_REACH;
     this.camera.near = this.bounds.radius / 100;
-    this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
+    this.camera.far = Math.max(this.controls.maxDistance * 1.5, data.recipe.stage?.size ?? 0);
 
+    this.setQuality(settings.quality ?? PRESETS.high);
+    if (settings.onSlow) this.slow = new SlowWatch();
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
     this.seen = new IntersectionObserver((entries) => {
@@ -344,6 +391,25 @@ export class ModelScene {
     // 换涂装时不重放
     if (!view && !settings.fixed && !this.still && data.recipe.intro)
       this.startIntro(data.recipe.intro);
+  }
+
+  /** 贴图的大小在下载时就定了，不在这里换 */
+  setQuality({ detail, lights, particles, extras }: ModelQuality): void {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, detail === 'high' ? 2 : 1));
+    this.lamps.on = lights;
+    this.effects.glints.visible = lights;
+    if (this.navigation) this.navigation.points.visible = lights;
+    this.effects.streams.visible = particles;
+    this.dust.group.visible = particles;
+    if (this.particles) this.particles.mesh.visible = particles;
+    if (this.cloud) this.cloud.behind.visible = this.cloud.over.visible = extras;
+    if (extras) this.bloom ??= new Bloom();
+    else {
+      this.bloom?.dispose();
+      this.bloom = undefined;
+    }
+    this.slow?.restart();
+    this.invalidate();
   }
 
   private light(share: number): void {
@@ -440,7 +506,7 @@ export class ModelScene {
     const shape = readShape(data.geometry, recipe);
     const { attributes, solid } = shape;
     const hull = shape.whole;
-    this.lamps = new Lamps(recipe.effects, recipe.engines);
+    this.lamps = new Lamps(data.live.read().lights.length, recipe.effects.profiles, recipe.engines);
     const lamps = this.lamps.uniforms;
     if (shape.rig) {
       this.rig = shape.rig;
@@ -459,6 +525,12 @@ export class ModelScene {
     }
     this.hull = solid(hull, materials);
     this.scene.add(this.hull);
+    for (const overlay of recipe.overlays) {
+      if (!lookup(overlay.textures.volume)) continue;
+      const layer = solid(hull, overlayMaterial(overlay, lookup));
+      layer.renderOrder = 1;
+      this.scene.add(layer);
+    }
     if (recipe.stage) {
       // 炮台展开以后和没变形时差得远
       this.poseBounds();
@@ -534,6 +606,7 @@ export class ModelScene {
         speed: this.speed,
       });
       this.scene.add(this.engines);
+      shines(this.engines);
     }
     this.addLights(recipe.lights);
     const traffic = {
@@ -542,26 +615,60 @@ export class ModelScene {
       ),
       spots: data.traffic.spots,
     };
-    for (const stage of [
-      'docked',
-      'still',
-      'moving',
-      'gateOff',
-      'toWarp',
-      'warp',
-      'toNormal',
-    ] as const) {
-      const state = recipe.effects[stage];
-      if (!state) continue;
-      const group = new EffectGroup(state, data.shapes, traffic, lookup, this.time, lamps);
-      this.effects.set(stage, group);
-      this.scene.add(group.group);
-    }
+    this.effects = new EffectGroup(
+      data.live.read(),
+      data.shapes,
+      traffic,
+      lookup,
+      this.time,
+      lamps,
+      WIDE * (recipe.effects.size || Infinity),
+    );
+    this.scene.add(this.effects.group);
     const atlas = lookup(PARTICLE_ATLAS);
     if (atlas) {
       this.particles = new Particles(atlas);
       this.scene.add(this.particles.mesh);
     }
+    const hazes = data.live.read().meshes.filter(clings);
+    if (hazes.length > 0) {
+      this.mist = new HullMist(hazes, solid, this.hull.geometry);
+      this.scene.add(this.mist.mesh);
+      this.mist.mesh.layers.set(MIST);
+      shines(this.mist.mesh);
+    }
+    this.dust = new Dust(
+      data.live.read().dust,
+      (item) => readMesh(data.shapes.get(meshKey(item))!, item.area, item.count),
+      lookup,
+      this.particles?.field,
+    );
+    this.scene.add(this.dust.group);
+    shines(this.effects.group, this.dust.group);
+    if (this.particles) shines(this.particles.mesh);
+    const [vapor] = data.live.read().clouds;
+    if (vapor && data.cloud) {
+      this.cloud = new Cloud(
+        vapor,
+        data.cloud,
+        lookup(vapor.ramp)!,
+        this.bounds.center,
+        (material) => solid(hull, material),
+      );
+      this.scene.add(this.cloud.behind, this.cloud.over);
+    }
+    // 挡住后面的光；透明的分区不挡
+    const [solidArea, clear] = [
+      new MeshBasicMaterial({ colorWrite: false }),
+      new MeshBasicMaterial({ visible: false }),
+    ];
+    const blocker = solid(
+      hull,
+      materials.map(({ transparent }) => (transparent ? clear : solidArea)),
+    );
+    blocker.layers.set(GLOW);
+    blocker.renderOrder = -1;
+    this.scene.add(blocker);
   }
 
   /** 按现在的姿势算范围 */
@@ -602,9 +709,81 @@ export class ModelScene {
     this.invalidate();
   }
 
-  private smoke(at: number, follow?: Follow): void {
-    const { emitters } = this.data.recipe.effects[this.shownEffects]!;
-    this.particles?.update(emitters, at, this.time.value, this.camera, follow);
+  /** 特效往前走到现在：状态机、曲线和烟都按这一刻的航速、镜头算 */
+  private live(follow?: Follow): void {
+    const now = this.time.value;
+    this.resting = this.cost > SLOW_MS && !this.resting && !this.still;
+    if (!this.resting || !this.shown) {
+      const start = performance.now();
+      this.shown = this.advance(now);
+      this.cost += (performance.now() - start - this.cost) * 0.1;
+      this.effects.use(this.shown);
+      this.lamps.use(this.shown.lights);
+      this.mist?.use(this.shown.meshes.filter(clings));
+    }
+    this.effects.update(now, follow);
+    this.lamps.update(now, follow);
+    this.dust.use(this.shown.dust);
+    this.dust.update(now, this.camera, follow);
+    this.particles?.update(this.shown.emitters, now, now, this.camera, follow);
+    this.celebrate(now);
+  }
+
+  /** 减少动态效果时放不了烟花 */
+  get plays(): boolean {
+    return !this.still;
+  }
+
+  /** 放一轮烟花：空间站的灯先暗下去，两秒后开始；放完自己收掉 */
+  launch(data: ShowData, textures: Map<string, DdsImage>): Promise<void> {
+    const show = new Show(data, textures, this.time);
+    show.group.visible = false;
+    this.scene.add(show.group);
+    shines(show.group);
+    this.data.live.vary(STATION_DARK);
+    this.invalidate();
+    return new Promise((done) => {
+      this.fireworks = { show, from: this.time.value, dark: true, done };
+    });
+  }
+
+  private celebrate(now: number): void {
+    const { fireworks } = this;
+    if (!fireworks) return;
+    const { show, from } = fireworks;
+    if (fireworks.dark && now > from + FIREWORKS_DARK) {
+      fireworks.dark = false;
+      this.data.live.vary(STATION_BRIGHT);
+    }
+    if (now < from + FIREWORKS_AFTER) return;
+    show.group.visible = true;
+    show.update(this.camera);
+    if (!show.over || fireworks.dark) return;
+    this.fireworks = undefined;
+    this.scene.remove(show.group);
+    show.dispose();
+    fireworks.done();
+  }
+
+  private advance(now: number): EffectState {
+    const { live } = this.data;
+    live.stage(RANGES[this.rig?.stage ?? 'normal'], !this.gate);
+    live.fly({
+      // 停靠、跃迁的变量当场就换，航速跟着火焰慢慢变
+      docked: this.flight === 'docked',
+      warping: this.flight === 'warp',
+      speed: this.engines ? this.throttle.speed : typeof this.flight === 'number' ? this.flight : 0,
+    });
+    const { elements } = this.camera.matrixWorld;
+    live.look(
+      [elements[8]!, elements[9]!, elements[10]!],
+      this.camera.position.distanceTo(this.bounds.center),
+    );
+    if (!this.still) live.step(now - (this.lived ?? now));
+    else if (this.jumped) live.rest();
+    this.lived = now;
+    this.jumped = false;
+    return live.read();
   }
 
   /** 主光源；船体会挡住自己 */
@@ -645,20 +824,10 @@ export class ModelScene {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  /** 换成现在这个状态的灯光和特效 */
-  private showEffects(): void {
-    const stage = this.rig?.stage ?? 'normal';
-    const plain = this.flight === 'warp' ? 'moving' : this.flight;
-    const calm = plain === 'still' && !this.gate && this.hasGate ? 'gateOff' : plain;
-    this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : calm;
-    for (const [name, { group }] of this.effects) group.visible = name === this.shownEffects;
-    this.lamps.use(this.data.recipe.effects[this.shownEffects]!.lights);
-  }
-
   /** 火焰和尾迹跟着航速变；熄火后不画 */
   private thrust(now: number): void {
     if (!this.engines) return;
-    if (this.throttle.update(now, THRUST[this.flight], this.still)) this.stale = true;
+    if (this.throttle.update(now, thrustOf(this.flight), this.still)) this.stale = true;
     const gain = this.data.recipe.engines?.alwaysOn ? 1 : this.throttle.gain;
     this.gain.value = gain;
     this.speed.value = this.throttle.speed;
@@ -676,23 +845,40 @@ export class ModelScene {
     return this.rig?.warps ?? false;
   }
 
+  /** 有没有停靠时会变的 */
+  /** 有体积云，但这次没有下载 */
+  get lacksCloud(): boolean {
+    return !this.cloud && this.data.live.read().clouds.length > 0;
+  }
+
+  get docks(): boolean {
+    return (
+      this.data.live.docks || (this.engines !== undefined && !this.data.recipe.engines?.alwaysOn)
+    );
+  }
+
+  /** 有没有跟着击杀数变的特效 */
+  get countsKills(): boolean {
+    return this.data.live.kills;
+  }
+
   /** 换飞行状态。跃迁要展开，离开跃迁要收回；正在展开或收回时，放完这一段再换 */
   fly(flight: Flight): void {
     this.flight = flight;
     this.rig?.warp(flight === 'warp', this.time.value, this.still);
-    this.showEffects();
+    this.jumped = true;
     this.invalidate();
   }
 
   /** 是不是能启动的星门 */
   get hasGate(): boolean {
-    return this.data.recipe.effects.gateOff !== undefined;
+    return this.data.recipe.effects.gate;
   }
 
   /** 启动或关掉星门 */
   openGate(on: boolean): void {
     this.gate = on;
-    this.showEffects();
+    this.jumped = true;
     this.invalidate();
   }
 
@@ -740,9 +926,7 @@ export class ModelScene {
     const { rig } = this;
     if (!rig) {
       this.turrets?.update(this.time.value);
-      this.running.update(this.time.value);
-      this.lamps.update(this.time.value);
-      this.smoke(this.time.value);
+      this.live();
       return false;
     }
     const moving = rig.update(this.time.value);
@@ -750,14 +934,10 @@ export class ModelScene {
     this.warped.value = rig.warped(this.time.value);
     const changed = rig.stage !== this.posed;
     this.posed = rig.stage;
-    if (changed) this.showEffects();
+    if (changed) this.jumped = true;
     if (moving || changed) this.renderer.shadowMap.needsUpdate = true;
     const follow = rig.bends ? (bone: number | undefined) => rig.matrix(bone) : undefined;
-    // 跃迁的三段从头算，平时的一直往前走
-    const at = this.shownEffects === rig.stage ? rig.elapsed(this.time.value) : this.time.value;
-    this.running.update(at, follow);
-    this.lamps.update(at, follow);
-    this.smoke(at, follow);
+    this.live(follow);
     for (const { mesh, bone } of this.riders) {
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(rig.matrix(bone));
@@ -879,6 +1059,8 @@ export class ModelScene {
 
   setKills(count: number): void {
     this.kills.value = count;
+    this.data.live.kill(count, this.still);
+    this.jumped = true;
     this.invalidate();
   }
 
@@ -954,7 +1136,6 @@ export class ModelScene {
 
   private lock(point: Vector3 | undefined): void {
     this.locked = point?.clone();
-    this.controls.zoomToCursor = !point && !this.settings.fixed;
   }
 
   private endFlash(): void {
@@ -967,8 +1148,9 @@ export class ModelScene {
     this.turn = undefined;
     if (this.wheel?.sending) return;
     this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
-    // 双指缩放本来就是连续的
-    if (this.still || event.ctrlKey) return;
+    this.controls.zoomToCursor = false;
+    // 触控板本来就是连续的
+    if (this.still || event.ctrlKey || !isNotch(event)) return;
     event.preventDefault();
     event.stopPropagation();
     this.wheel = { event, sending: false };
@@ -1007,8 +1189,10 @@ export class ModelScene {
     }
   }
 
-  /** 按下时停住惯性。触屏双指缩放和按住中键拖动用平常的方向 */
-  private readonly pinch = (): void => {
+  /** 按下时停住惯性。触屏双指缩放和按住中键拖动用平常的方向；只有双指缩放跟着手指 */
+  private readonly pinch = (event: PointerEvent): void => {
+    this.controls.zoomToCursor =
+      event.pointerType === 'touch' && !this.locked && !this.settings.fixed;
     this.glide.stop();
     this.spin.hold(this.angles(), performance.now());
     this.controls.zoomSpeed = 1;
@@ -1123,14 +1307,12 @@ export class ModelScene {
     }
   };
 
-  /** 正在显示的那一套特效 */
-  private get running(): EffectGroup {
-    return this.effects.get(this.shownEffects)!;
-  }
-
   private readonly draw = (now: number): void => {
     this.frame = 0;
-    if (!this.visible) return;
+    if (!this.visible) {
+      this.flowing = false;
+      return;
+    }
     if (this.turn) {
       const { from, to, target, start } = this.turn;
       const t = Math.min(1, (now - start) / (this.turn.ms ?? TURN_MS));
@@ -1147,12 +1329,14 @@ export class ModelScene {
     }
     this.coast(now);
     if (this.stale || now - this.lastFrame >= BLINK_FRAME_MS) {
+      if (this.flowing) this.measure(now - this.lastFrame);
       this.stale = Boolean(this.turn ?? this.intro) || this.spin.moving || this.glide.moving;
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
       if (!this.still) this.time.value = now / 1000;
-      if (this.pose()) this.stale = true;
+      // 特效要看这一刻的航速，引擎先走
       this.thrust(now / 1000);
+      if (this.pose()) this.stale = true;
       if (this.flash) {
         const t = (now - this.flash.start) / FLASH_MS;
         // 亮两下
@@ -1164,7 +1348,7 @@ export class ModelScene {
       this.lights.uniforms.uDots!.value = this.renderer.getPixelRatio();
       this.playIntro(now);
       this.aimSun();
-      this.renderer.render(this.scene, this.camera);
+      this.paint();
     }
     const projecting = [...this.marks].some(
       ([kind, { group }]) => kind !== 'killmark' && group.visible,
@@ -1177,12 +1361,38 @@ export class ModelScene {
           this.rig?.spins ||
           projecting ||
           this.turrets?.animated ||
-          this.running.animated ||
-          this.particles?.busy));
-    if (this.stale || moving) {
-      this.frame ||= requestAnimationFrame(this.draw);
-    }
+          this.data.recipe.effects.sources.length > 0 ||
+          this.effects.animated ||
+          this.particles?.busy ||
+          this.dust.busy ||
+          this.fireworks));
+    this.flowing = Boolean(this.stale || moving);
+    if (this.flowing) this.frame ||= requestAnimationFrame(this.draw);
   };
+
+  private measure(ms: number): void {
+    if (!this.slow) return;
+    if (document.hidden) this.slow.drop();
+    else if (this.slow.add(ms)) {
+      this.slow = undefined;
+      this.settings.onSlow?.();
+    }
+  }
+
+  private paint(): void {
+    const { renderer, scene, camera, bloom, host } = this;
+    if (this.cloud?.behind.visible) this.cloud.update(renderer, camera);
+    renderer.autoClear = true;
+    renderer.render(scene, camera);
+    renderer.autoClear = false;
+    bloom?.render(renderer, host.clientWidth, host.clientHeight, { scene, camera });
+    if (!this.mist?.mesh.visible) return;
+    // 整片船体都是亮的，参加泛光会把板缝洗没：放在泛光后面画，光晕只算它自己那一遍
+    const { mask } = camera.layers;
+    camera.layers.set(MIST);
+    renderer.render(scene, camera);
+    camera.layers.mask = mask;
+  }
 
   private readonly lost = (event: Event): void => {
     event.preventDefault();
@@ -1210,6 +1420,13 @@ export class ModelScene {
     this.renderer.domElement.remove();
   }
 }
+
+/** 船体上的光雾在第几层 */
+const MIST = 2;
+/** 这些东西发光：做泛光时按原来的亮度再画一遍 */
+const shines = (...objects: Object3D[]): void => {
+  for (const object of objects) object.traverse(({ layers }) => layers.enable(GLOW));
+};
 
 /** 贴在船体上的标记：朝向取所贴三角形的平均法线 */
 function decalSpot(

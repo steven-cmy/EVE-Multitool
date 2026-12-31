@@ -9,7 +9,6 @@
             v-if="regionID"
             :area="{ kind: 'region', id: regionID }"
             :deep="false"
-            :leave="false"
             @open="(next) => emit('area', next)"
             >{{ universe.regions.get(regionID) ?? regionID }}</AreaLink
           >

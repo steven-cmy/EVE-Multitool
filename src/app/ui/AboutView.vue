@@ -48,7 +48,7 @@ const credits = [
   { key: 'evepraisal', name: 'go-evepraisal', url: 'https://github.com/evepraisal/go-evepraisal' },
 ];
 const libraries = {
-  web: 'Vue, Vite, Naive UI, Pinia, Vue I18n, Dexie, three.js, Tabler Icons',
+  web: 'Vue, Vite, Naive UI, Pinia, Vue I18n, Dexie, three.js, ProseMirror, Tabler Icons',
   server: 'Rust, Tokio, axum',
 };
 

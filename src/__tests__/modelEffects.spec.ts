@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   compose,
   effectPlaces,
-  effectsOf,
   evaluate,
   introOf,
   multiply,
   sampleCurve,
 } from '../../scripts/model-preview/effects.mjs';
+import { effectStates, liveOf } from './liveStates';
 
 const key = (time: number, value: number, interpolation = 1) => ({ time, value, interpolation });
 
@@ -52,8 +52,8 @@ describe('特效的灯', () => {
   });
   // 根节点自己的位置不算，所以外面套一层
   const lights = (source: object) =>
-    effectsOf([{ tree: { objects: [source] } }], {}, { colorSet: {} }, new Set(['primary'])).still
-      .lights;
+    effectStates([{ tree: { objects: [source] } }], {}, { colorSet: {} }, new Set(['primary']))
+      .still.lights;
 
   it('位置随容器走，亮度乘进颜色', () => {
     expect(lights(tree())).toMatchObject([{ position: [0, 3, 1], color: [2, 1, 0], radius: 10 }]);
@@ -101,17 +101,22 @@ describe('特效的灯', () => {
         },
       ],
     };
-    const clip = (duration: number) => ({ duration, tracks: [] });
-    const states = effectsOf([{ tree: hidden }], {}, { colorSet: {} }, new Set(['primary']), {
-      'normal>warp': clip(2),
-      warp: clip(1),
-      'warp>normal': clip(2),
-    });
-    expect(states.still.lights).toEqual([]);
-    expect(states.warp!.lights).toHaveLength(1);
-    const { period, values } = states.toWarp!.lights[0]!.loops!.shown!;
-    expect(period).toBe(2);
-    expect([values[0], values[values.length - 1]]).toEqual([false, true]);
+    const live = liveOf([{ tree: hidden }]);
+    const lit = () => live.read().lights[0]!.shown !== false;
+    const walk = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 10); i++) live.step(0.1);
+    };
+    live.step(0);
+    expect(lit()).toBe(false);
+    live.stage('Normal2Warp');
+    walk(1.9);
+    expect(lit()).toBe(true);
+    live.stage('WarpLoop');
+    walk(3);
+    expect(lit()).toBe(true);
+    live.stage('Warp2Normal');
+    walk(2.1);
+    expect(lit()).toBe(false);
   });
 
   it('停靠时亮停靠灯：起始状态过几秒转到停下来的那个，中途改过的显示开关一直有效', () => {
@@ -145,7 +150,7 @@ describe('特效的灯', () => {
         },
       ],
     };
-    const states = effectsOf([{ tree: source }], {}, { colorSet: {} }, new Set(['primary']));
+    const states = effectStates([{ tree: source }], {}, { colorSet: {} }, new Set(['primary']));
     expect(states.docked.lights).toHaveLength(1);
     expect(states.still.lights).toEqual([]);
   });
@@ -211,7 +216,7 @@ describe('重复的不重算，结果不变', () => {
   });
   const lamp = { _type: 'Tr2PointLight', _id: 1, color: [1, 1, 1, 1], brightness: 1, radius: 1 };
   const lightOf = (...curveSets: object[]) =>
-    effectsOf(
+    effectStates(
       [{ tree: { objects: [{ _type: 'EveChildContainer', lights: [lamp] }], curveSets } }],
       {},
       { colorSet: {} },
@@ -261,7 +266,8 @@ describe('重复的不重算，结果不变', () => {
         },
       ],
     };
-    const [light] = effectsOf([{ tree }], {}, { colorSet: {} }, new Set(['primary'])).still.lights;
+    const [light] = effectStates([{ tree }], {}, { colorSet: {} }, new Set(['primary'])).still
+      .lights;
     // 停在走完一轮的地方
     expect(light!.position).toEqual([24, 1, 0]);
     expect(light!.loops!.position!.values.slice(1, 3)).toEqual([

@@ -52,8 +52,21 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     npcCorporations: () => lines(1, () => ({ corporationID: 1000001, factionID: 500024 })),
     metaGroups: () => lines(1, () => ({ metaGroupID: 1, name: { en: 'Tech I' } })),
     npcCharacters: () =>
-      lines(1, () => ({ characterID: 3000001, corporationID: 1000001, locationID: 60000001, agent: { agentTypeID: 2, level: 1 } })),
-    agentsInSpace: () => lines(1, () => ({ agentID: 3000002, solarSystemID: 30000001 })),
+      lines(10050, (i) => ({
+        characterID: 3000001 + i,
+        corporationID: 1000001,
+        locationID: 60000001,
+        name: { en: 'Agent' },
+        agent: { agentTypeID: 2, divisionID: 18, level: 1 },
+      })),
+    agentsInSpace: () => lines(110, (i) => ({ agentID: 3000001 + i, dungeonID: 1 + i, solarSystemID: 30000001 })),
+    npcCorporationDivisions: () => lines(1, () => ({ divisionID: 18, name: { en: 'R&D' } })),
+    epicArcs: () =>
+      lines(16, (i) => ({ epicArcID: 1 + i, name: { en: 'Arc' }, missions: [{ missionID: 1, agentID: 3000001 }] })),
+    // 真实数据里有 U+2028（JSON 里合法），不能当换行
+    missions: () => lines(1, () => ({ missionID: 1, name: { en: 'Mission' }, messages: { en: 'a\u2028b' } })),
+    dungeons: () => lines(1, () => ({ dungeonID: 1, archetypeID: 24, name: { en: 'Site' } })),
+    archetypes: () => lines(1, () => ({ archetypeID: 24, title: { en: 'Combat Sites' } })),
     contrabandTypes: () => lines(1, () => ({ typeID: 1, factions: [] })),
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
     mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),

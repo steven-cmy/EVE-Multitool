@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** 生成脚本和它引用的本地模块（顺着 import 找，新增模块不用在这里登记） */
+/** 生成脚本、它引用的本地模块和读的 JSON（顺着 import 和 new URL 找，新增的不用在这里登记） */
 export function generatorFiles(entry = path.join(here, 'build-sde-index.mjs')) {
   const files = new Set();
   const visit = (file) => {
@@ -20,6 +20,10 @@ export function generatorFiles(entry = path.join(here, 'build-sde-index.mjs')) {
     }
     files.add(file);
     const source = fs.readFileSync(file, 'utf8');
+    if (file.endsWith('.json')) return;
+    for (const [, target] of source.matchAll(/new URL\('(\.[^']+\.json)', import\.meta\.url\)/g)) {
+      visit(path.resolve(path.dirname(file), target));
+    }
     for (const [, target] of source.matchAll(/^(?:import|export)\b[^;]*?from\s+'(\.[^']+)'/gm)) {
       visit(path.resolve(path.dirname(file), target));
     }
@@ -32,7 +36,9 @@ export function generatorHash(files = generatorFiles()) {
   const hash = createHash('sha256');
   for (const file of files) {
     // 换行符随系统不同，统一后再算
-    hash.update(`${path.basename(file)}\n${fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')}\n`);
+    hash.update(
+      `${path.basename(file)}\n${fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')}\n`,
+    );
   }
   return hash.digest('hex');
 }

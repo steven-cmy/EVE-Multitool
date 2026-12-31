@@ -1,0 +1,102 @@
+{
+  "agents": {
+    "title": "Agents",
+    "tab": {
+      "search": "Recherche",
+      "epic": "Arcs épiques"
+    },
+    "failed": "Impossible de charger les données des agents",
+    "retry": "Réessayer",
+    "level": "Niveau {level}",
+    "locator": "Agent de localisation",
+    "kind": {
+      "basic": "Ordinaire",
+      "research": "Recherche",
+      "career": "Carrière",
+      "warfare": "Guerre des factions",
+      "epic": "Arc épique",
+      "storyline": "Scénario",
+      "concord": "CONCORD",
+      "event": "Événement",
+      "tutorial": "Tutoriel"
+    },
+    "hint": {
+      "locator": "Peut trouver où se trouve un autre joueur",
+      "research": "Avec la compétence du domaine, menez des recherches communes contre des banques de données",
+      "career": "Missions d’apprentissage pour les nouveaux pilotes",
+      "warfare": "Ne donne des missions qu’aux pilotes engagés de ce côté dans la guerre des factions",
+      "epic": "Une étape d’un arc épique",
+      "paragon": "Les missions rapportent des EverMarks, pour les emblèmes de vaisseaux et d’autres personnalisations",
+      "storyline": "Ne donne des missions que si un autre agent vous recommande",
+      "old": "Contenu ancien pour la plupart ; ne propose peut-être plus de missions"
+    },
+    "filter": {
+      "search": "Agent, corporation, station, balise, système ou domaine de recherche",
+      "locator": "Agents de localisation uniquement",
+      "open": "Disponibles maintenant uniquement",
+      "space": "Dans l’espace uniquement",
+      "kind": "Type",
+      "level": "Niveau",
+      "division": "Division",
+      "security": "Sécurité",
+      "high": "Haute sécurité",
+      "low": "Basse sécurité",
+      "null": "Sécurité nulle",
+      "faction": "Faction",
+      "corporation": "Corporation",
+      "from": "Sauts depuis",
+      "reset": "Effacer les filtres"
+    },
+    "total": "{count} agents",
+    "hidden": "{count} agents d’événement et de tutoriel non affichés",
+    "showHidden": "Les afficher",
+    "hideHidden": "Masquer les agents d’événement et de tutoriel",
+    "view": {
+      "label": "Regrouper",
+      "agents": "Agent",
+      "stations": "Station",
+      "systems": "Système"
+    },
+    "column": {
+      "place": "Emplacement",
+      "jumps": "Sauts",
+      "access": "Accès",
+      "count": "Agents"
+    },
+    "access": {
+      "open": "Disponible",
+      "gap": "Il manque {value} de réputation",
+      "hostile": "Réputation inférieure à -2, pas de missions",
+      "reason": "Lit votre réputation et vos compétences pour indiquer les agents disponibles. La recherche fonctionne sans."
+    },
+    "station": {
+      "more": "{count} autres agents d’événement et de tutoriel"
+    },
+    "space": {
+      "title": "Agents dans l’espace",
+      "group": "{name} : {count}",
+      "overview": "Trouvez la balise dans l’écran radar et warpez-y. Les données ne donnent pas sa position : elle n’est pas sur la carte.",
+      "scan": "Scannez d’abord cette signature avec des sondes. Les données ne donnent pas sa position : elle n’est pas sur la carte.",
+      "unknown": "Balise inconnue"
+    },
+    "map": {
+      "note": "Agents {count}, jusqu’au niveau {level}",
+      "toggle": "Agents dans les stations"
+    },
+    "epic": {
+      "restart": "Rejouable tous les {days} jours",
+      "steps": "{count} étapes",
+      "courses": "Cours pour nouveaux pilotes",
+      "part": "Partie {number}",
+      "next": "Ensuite",
+      "choose": "Choisissez une voie",
+      "end": "L’arc se termine ici",
+      "kind": {
+        "site": "Site de mission",
+        "courier": "Courrier",
+        "talk": "Discussion"
+      }
+    },
+    "source": "Les agents et arcs épiques viennent du SDE, les noms de balises du client du jeu. On retient la meilleure réputation entre agent, corporation et faction, compétences sociales comprises."
+  }
+}

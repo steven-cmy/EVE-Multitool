@@ -1,9 +1,8 @@
 /** 镜头惯性和转船计数的算法 */
+export { Glide } from '@/shared/orbit/zoom';
 
 /** 松手后速度每过这么多秒降到三分之一左右；对照游戏录屏，大约半秒停住 */
 const SPIN_FADE = 0.2;
-/** 滚轮缩放收得更快一点 */
-const ZOOM_FADE = 0.09;
 /** 按最近这么久（毫秒）的拖动算松手时的速度；松手前停住了就不再转 */
 const RECENT_MS = 90;
 const PAUSE_MS = 50;
@@ -72,36 +71,6 @@ export class Spin {
     const [theta, phi] = this.speed;
     this.speed = Math.hypot(theta, phi) * left < SLOWEST ? undefined : [theta * left, phi * left];
     return [theta * SPIN_FADE * (1 - left), phi * SPIN_FADE * (1 - left)];
-  }
-}
-
-/** 滚轮的一格分几帧走完 */
-export class Glide {
-  private left = 0;
-  private time = 0;
-
-  get moving(): boolean {
-    return this.left !== 0;
-  }
-
-  push(delta: number, now: number): void {
-    // 往回滚时马上掉头
-    if (this.left * delta < 0) this.left = 0;
-    if (this.left === 0) this.time = now;
-    this.left += delta;
-  }
-
-  stop(): void {
-    this.left = 0;
-  }
-
-  step(now: number): number {
-    const part = this.left * (1 - Math.exp(-since(this.time, now) / ZOOM_FADE));
-    this.time = now;
-    const all = Math.abs(this.left - part) < 0.5;
-    const moved = all ? this.left : part;
-    this.left -= moved;
-    return moved;
   }
 }
 

@@ -547,17 +547,41 @@ describe('角色的游戏内装配', () => {
     expect(dialog.props('show')).toBe(true);
     expect(api.replaceFitting).not.toHaveBeenCalled();
 
-    dialog.vm.$emit('save', 7, 'Copy');
+    dialog.vm.$emit('save', { target: 7, name: 'Copy', description: '', overwrite: false });
     await flushPromises();
     expect(dialog.props('show')).toBe(false);
     expect(ids(wrapper)).toEqual([1, 2, 11]);
     expect(list(wrapper).props('link')).toMatchObject({ fittingId: 11 });
     expect(tabNames()).toEqual(['Copy']);
 
-    dialog.vm.$emit('save', 'local', 'Mine');
+    dialog.vm.$emit('save', { target: 'local', name: 'Mine', description: '', overwrite: false });
     await flushPromises();
     expect(useFittingStore().saved.map((entry) => entry.name)).toEqual(['Mine']);
     expect(list(wrapper).props('link')).toBeUndefined();
+  });
+
+  it('覆盖原来那份时带上新的描述；描述太长时保存不发请求，也不截断', async () => {
+    const { wrapper } = await open();
+    const dialog = wrapper.getComponent(FitSaveAs);
+    await openRow(wrapper, alpha);
+    const form = { target: 7, name: 'Alpha', overwrite: true };
+    dialog.vm.$emit('save', { ...form, description: 'x'.repeat(501) });
+    await flushPromises();
+    expect(api.replaceFitting).not.toHaveBeenCalled();
+    expect(wrapper.get('.fw-esi-notice').text()).toContain('501');
+
+    dialog.vm.$emit('save', { ...form, description: '<b>新的</b>' });
+    await flushPromises();
+    expect(api.createFitting).not.toHaveBeenCalled();
+    expect(api.replaceFitting).toHaveBeenCalledWith(
+      7,
+      1,
+      expect.objectContaining({ description: '<b>新的</b>' }),
+    );
+    expect(list(wrapper).props('link')).toMatchObject({
+      fittingId: 10,
+      description: '<b>新的</b>',
+    });
   });
 
   it('删除和关闭有改动的标签页都要确认', async () => {

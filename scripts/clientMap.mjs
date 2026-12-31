@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { checkLayout, dictRows, TOP } from './fsdBinary.mjs';
 import { parseResourceIndex } from './model-preview/resources.mjs';
 
 const base = (value, fallback) => (value || fallback).replace(/\/+$/, '');
@@ -125,25 +126,125 @@ export function parseBelts(data, layout = BELTS.layout) {
 
 /** 物品 typeID → 残骸 typeID */
 export function parseWrecks(data, layout = TYPES.layout) {
-  if (data.subarray(0, 16).toString('hex') !== layout) {
-    throw new Error('types.fsdbinary has a new layout');
-  }
-  // 指针从 0x18 算起，0 是没有
-  const at = (o) => {
-    const to = Number(data.readBigUInt64LE(o));
-    return to ? to + 0x18 : 0;
-  };
-  const count = (o) => Number(data.readBigUInt64LE(o));
+  checkLayout(data, { path: TYPES.path, layout });
   const out = new Map();
-  const table = at(0x20);
-  for (let k = 0; k < count(table); k++) {
-    const bucket = at(table + 8 + 8 * k);
-    if (!bucket) continue;
-    for (let j = 0; j < count(bucket); j++) {
-      const row = bucket + 8 + j * TYPES.size;
-      const wreck = data.readUInt32LE(row + TYPES.wreck);
-      if (wreck) out.set(data.readUInt32LE(row), wreck);
+  for (const row of dictRows(data, TOP, TYPES.size)) {
+    const wreck = data.readUInt32LE(row + TYPES.wreck);
+    if (wreck) out.set(data.readUInt32LE(row), wreck);
+  }
+  return out;
+}
+
+export const STATIONS = {
+  path: 'res:/staticdata/solarsystemcontent.static',
+  layout: 'f139dfbb6c56435ac58bf74b6cdca2cdca13b8efbcdd8d59f57f059ab99349a2',
+};
+/** 对象的固定部分多长；后面依次是哪些长度不定的字段，数字是标志位，没有数字的总是有 */
+const SYSTEM = [
+  98,
+  {
+    descriptionID: 1,
+    planets: 0,
+    wormholeClassID: 2,
+    secondarySun: 4,
+    securityClass: 8,
+    factionID: 16,
+    sunTypeID: 32,
+    sunFlareGraphicID: 64,
+    star: 128,
+    stargates: 0,
+    disruptedStargates: 256,
+    warpTunnelOverwrite: 512,
+    systemWideCloud: 1024,
+    visualEffect: 2048,
+    disallowedAnchorGroups: 4096,
+    disallowedAnchorCategories: 8192,
+    dscanRange: 16384,
+    disallowScanning: 32768,
+    disallowCyno: 65536,
+  },
+];
+const STAR = [12, { statistics: 1, npcStations: 2 }];
+const PLANET = [
+  40,
+  {
+    planetAttributes: 0,
+    planetNameID: 1,
+    statistics: 0,
+    moons: 2,
+    npcStations: 4,
+    asteroidBelts: 8,
+  },
+];
+const MOON = [
+  36,
+  {
+    moonNameID: 1,
+    npcStations: 2,
+    planetAttributes: 0,
+    statistics: 4,
+    asteroidBelts: 8,
+    miningBeacon: 16,
+    environmentTemplateID: 32,
+  },
+];
+const STATION = [
+  58,
+  { rotation: 1, graphicID: 0, stationName: 0, ignoredByCorporationDefenseDjinn: 2 },
+];
+const GATE = [32, { rotation: 1, ignoredByCorporationDefenseDjinn: 2, allowedShipsTypeListID: 4 }];
+
+/** 一个字段从哪里开始；这一条没有写就是 undefined */
+function fieldAt(data, at, [fixed, fields], name) {
+  const flags = data.readUInt32LE(at + fixed);
+  const present = Object.keys(fields).filter((key) => !fields[key] || flags & fields[key]);
+  const index = present.indexOf(name);
+  if (index < 0) return undefined;
+  const table = at + fixed + 8;
+  return table + present.length * 4 + data.readUInt32LE(table + index * 4);
+}
+
+/** 恒星、行星、卫星旁边的空间站：[ID, 从哪里开始] */
+function* stationsOf(data, system) {
+  function* around(at, kind) {
+    const list = at !== undefined && fieldAt(data, at, kind, 'npcStations');
+    if (list) yield* dictEntries(data, list, 12);
+  }
+  yield* around(fieldAt(data, system, SYSTEM, 'star'), STAR);
+  for (const [, planet] of dictEntries(data, fieldAt(data, system, SYSTEM, 'planets'), 12)) {
+    yield* around(planet, PLANET);
+    const moons = fieldAt(data, planet, PLANET, 'moons');
+    if (!moons) continue;
+    for (const [, moon] of dictEntries(data, moons, 12)) yield* around(moon, MOON);
+  }
+}
+
+/** 空间站 ID → graphicID：同一种空间站，各家公司的配色不同 */
+export function parseStationLooks(data, layout = STATIONS.layout) {
+  const out = new Map();
+  for (const [, system] of dictEntries(data, dataStart(data, layout), 12)) {
+    for (const [id, spot] of stationsOf(data, system)) {
+      out.set(id, data.readUInt32LE(fieldAt(data, spot, STATION, 'graphicID')));
     }
+  }
+  return out;
+}
+
+/** 单独写了朝向的空间站和星门：ID → [偏航, 俯仰, 滚转]，单位度。多数没有写 */
+export function parseFacings(data, layout = STATIONS.layout) {
+  const out = new Map();
+  const add = (kind, [id, spot]) => {
+    const at = fieldAt(data, spot, kind, 'rotation');
+    if (at !== undefined)
+      out.set(
+        id,
+        [0, 8, 16].map((k) => data.readDoubleLE(at + k)),
+      );
+  };
+  for (const [, system] of dictEntries(data, dataStart(data, layout), 12)) {
+    for (const station of stationsOf(data, system)) add(STATION, station);
+    const gates = dictEntries(data, fieldAt(data, system, SYSTEM, 'stargates'), 12);
+    for (const gate of gates) add(GATE, gate);
   }
   return out;
 }

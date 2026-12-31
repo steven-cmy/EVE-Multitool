@@ -17,6 +17,8 @@ const EVENTS = [
     ending: '_propaganda_01a',
     variables: { enablePropaganda: 1, firstShipBoarding: 0 },
   },
+  { id: 'winterFireworks', ending: '_winterfirework_loader_01a', variables: {} },
+  { id: 'valentineFireworks', ending: '/valentines_structure_fireworks_01', variables: {} },
 ];
 
 const eventsOf = (path) => {
@@ -52,22 +54,55 @@ export function chooseEvents(places, on = []) {
 const isObject = (value) => value !== null && typeof value === 'object';
 const toBlack = (path) => path.toLowerCase().replace(/\.red$/, '.black');
 
-/** 控制器停下来的那几个状态里要加载的特效文件 */
-function childEffects(controller, variables) {
+const loads = ({ _type, path }) => _type === 'Tr2ActionChildEffect' && path;
+
+/** 每台状态机最后停在哪个状态，或者一直在哪几个状态里转圈 */
+function settledStates(controller, variables) {
   const names = new Set((controller.variables ?? []).map(({ name }) => name));
   const known = variablesOf(controller, variables);
-  const enter = (state) => {
-    for (const action of state.actions ?? []) {
-      const name = action.path ?? action.destination?.name;
-      if (action._type === 'Tr2ActionSetValue' && names.has(name)) {
-        known[name] = evaluate(action.value ?? '0', known);
+  return (controller.stateMachines ?? []).map((machine) => {
+    const entered = [];
+    const enter = (state) => {
+      entered.push(state);
+      for (const action of state.actions ?? []) {
+        const name = action.path ?? action.destination?.name;
+        if (action._type === 'Tr2ActionSetValue' && names.has(name)) {
+          known[name] = evaluate(action.value ?? '0', known);
+        }
       }
+    };
+    const rest = restingState(machine, known, enter);
+    const loop = entered.slice(entered.indexOf(rest), -1);
+    return { rest: rest && loop.length === 0 ? [rest] : [], loop };
+  });
+}
+
+/**
+ * 状态机转一圈就重放一次的特效文件，例如隔一会儿放一轮的烟花。每个文件做成一个一次放一份的触发部件，
+ * 进到那个状态时触发一下。
+ */
+async function replayed(states, load) {
+  const nodes = [];
+  for (const { actions = [] } of states) {
+    for (const [n, action] of actions.entries()) {
+      const source = loads(action) && (await load(action.path));
+      if (!source) continue;
+      const node = {
+        _type: 'EveChildEffectPropagator',
+        triggerMethood: 2,
+        localLocators: { locators: [{ position: [0, 0, 0] }] },
+        effect: { source },
+      };
+      nodes.push(node);
+      actions[n] = {
+        _type: 'Tr2ActionSetValue',
+        destination: node,
+        attribute: 'trigger',
+        value: '1',
+      };
     }
-  };
-  return (controller.stateMachines ?? [])
-    .flatMap((machine) => restingState(machine, known, enter)?.actions ?? [])
-    .filter(({ _type, path }) => _type === 'Tr2ActionChildEffect' && path)
-    .map(({ path }) => path);
+  }
+  return nodes;
 }
 
 /**
@@ -123,8 +158,12 @@ export async function assembleEvent(tree, variables, read) {
         }),
       )
     ).filter(Boolean);
-    const paths = node.controllers.flatMap((controller) => childEffects(controller, variables));
+    const machines = node.controllers.flatMap((controller) => settledStates(controller, variables));
+    const paths = machines
+      .flatMap(({ rest }) => rest)
+      .flatMap(({ actions = [] }) => actions.filter(loads).map(({ path }) => path));
     const children = (await Promise.all(paths.map(load))).filter(Boolean);
+    children.push(...(await replayed([...new Set(machines.flatMap(({ loop }) => loop))], load)));
     if (children.length > 0) node.objects = [...(node.objects ?? []), ...children];
   }
   return root;

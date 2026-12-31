@@ -27,6 +27,7 @@ import type {
   Hologram,
   HullArea,
   HullDecal,
+  HullOverlay,
   PatternLayer,
   Placement,
   TextureName,
@@ -107,6 +108,11 @@ vec3 bumped(vec2 rg, vec3 n) {
 /** 油膜的反光颜色占多少，对照四张游戏截图量的 */
 const FILM_AMOUNT = 0.03;
 const FILM_SHINE = 2.5;
+/**
+ * 油膜在船体下方反出的深蓝色细环。贴图和配方里都没有这个图案，形状和看的角度的等高线一致，
+ * 所以按角度画：颜色和粗细对着 Sleepless Preserver 的截图量的，只在朝下的面上有
+ */
+const FILM_RING = { color: [0.0065, 0.047, 0.29], at: 0.86, wide: 0.014 };
 /** 反光色由配方直接给出，不用标准材质的金属度算法 */
 const SPECULAR = /* glsl */ `
 #include <lights_physical_fragment>
@@ -116,6 +122,9 @@ material.specularColor = surfaceFresnel;
 // 油膜：看的角度不同，反光的颜色不同
 float facing = abs(dot(normal, normalize(vViewPosition)));
 vec3 film = pow(texture2D(tFilm, vec2(facing, 0.5)).rgb, vec3(2.2));
+float down = dot(inverseTransformDirection(normal, viewMatrix), vec3(0.0, -1.0, 0.0));
+float ring = 1.0 - smoothstep(0.0, ${FILM_RING.wide.toFixed(3)}, abs(facing - ${FILM_RING.at.toFixed(2)}));
+totalEmissiveRadiance += vec3(${FILM_RING.color.join(', ')}) * ring * smoothstep(0.1, 0.4, down) * (1.0 - smoothstep(0.15, 0.4, surfaceRoughness));
 material.specularColor *= mix(vec3(1.0), film * ${FILM_SHINE.toFixed(1)}, ${FILM_AMOUNT.toFixed(2)});
 #endif
 // 太阳和灯照出的高光读的是这个
@@ -738,6 +747,70 @@ void main() {
 }`,
   });
 };
+
+/**
+ * 盖在整艘船上的一层冰霜：两次取样的立体贴图相乘，再乘边缘明暗和按远近的遮罩。
+ * 着色器没有公开；位置按贴着船体的椭球换算、遮罩按离中心的距离取，是从 8 艘船的参数推的。
+ */
+export const overlayMaterial = (
+  { center, reach, color, fresnel, scales, mask, textures }: HullOverlay,
+  texture: TextureLookup,
+): ShaderMaterial =>
+  new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    uniforms: {
+      tVolume: { value: texture(textures.volume) },
+      tMask: { value: texture(textures.mask) ?? blank('transparency') },
+      uCenter: { value: vec(center) },
+      uReach: { value: vec(reach) },
+      uColor: { value: vec(color) },
+      uFresnel: { value: vec(fresnel) },
+      uScales: { value: new Vector2(...scales) },
+      uFrom: { value: vec(mask.center) },
+      uMask: { value: new Vector4(...mask.scale, ...mask.offset) },
+    },
+    vertexShader: /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+uniform vec3 uCenter, uReach;
+varying vec3 vAt, vNormalDir, vToEye;
+void main() {
+  // 冰贴着船壳，跟着骨骼动，所以用没变形时的位置
+  vAt = (position - uCenter) / uReach;
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 view = modelViewMatrix * vec4(transformed, 1.0);
+  vNormalDir = normalMatrix * objectNormal;
+  vToEye = -view.xyz;
+  gl_Position = projectionMatrix * view;
+}`,
+    fragmentShader: /* glsl */ `
+uniform highp sampler3D tVolume;
+uniform sampler2D tMask;
+uniform vec3 uColor, uFresnel, uFrom;
+uniform vec2 uScales;
+uniform vec4 uMask;
+varying vec3 vAt, vNormalDir, vToEye;
+void main() {
+  float cover = texture2D(tMask, length(vAt - uFrom) * uMask.xy + uMask.zw).r;
+  if (cover < 0.004) discard;
+  float facing = abs(dot(normalize(vNormalDir), normalize(vToEye)));
+  float edge = uFresnel.z
+    + abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x);
+  float ice = texture(tVolume, vAt * uScales.x).r * texture(tVolume, vAt * uScales.y).a;
+  gl_FragColor = vec4(uColor * pow(ice, 2.2) * max(0.0, edge) * cover, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
 
 /** 航行灯最多往镜头方向挪船体半径的多少 */
 export const LIGHT_REACH = 0.01;

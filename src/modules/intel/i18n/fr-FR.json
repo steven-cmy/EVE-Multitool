@@ -152,6 +152,7 @@
       "failed": "Le presse-papiers ne correspond à aucun personnage, corporation ou alliance, vérifiez-le et cherchez manuellement",
       "empty": "Le presse-papiers est vide"
     },
-    "authReason": "Ouvrir dans le client du jeu la fenêtre d'information de ce personnage, de cette corporation ou de cette alliance."
+    "authReason": "Ouvrir dans le client du jeu la fenêtre d'information de ce personnage, de cette corporation ou de cette alliance.",
+    "editBio": "Ouvrir dans l’éditeur de texte"
   }
 }

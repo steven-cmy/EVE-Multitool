@@ -96,7 +96,7 @@
       "process": "Prozess",
       "pi": "Planetar",
       "mine": "Bergbau",
-      "lpOffers": "LP-Laden",
+      "sources": "Bezugsquellen",
       "preview": "Vorschau"
     },
     "preview": {
@@ -130,7 +130,7 @@
       "flights": {
         "docked": "Angedockt",
         "still": "Stillstand",
-        "moving": "In Fahrt",
+        "speed": "Geschwindigkeit {percent} %",
         "warp": "Warp"
       },
       "currentFile": "Aktuelle Datei",
@@ -156,13 +156,23 @@
       "doors": "Hangartore öffnen",
       "gate": "Sprungtor aktiv",
       "wreck": "Wrack",
+      "show": {
+        "cloud": "Kinder des Lichts",
+        "hide": "Kinder des Lichts ausblenden",
+        "fireworks": "Festfeuerwerk zünden",
+        "playing": "Feuerwerk läuft …",
+        "loading": "Effekt wird geladen …",
+        "failed": "Der Effekt konnte nicht geladen werden. Zum Wiederholen erneut drücken."
+      },
       "events": {
         "title": "Event-Effekte",
         "corruption": "Korruption",
         "suppression": "Bekämpfung",
         "disconnectedTriglavian": "Getrenntes Sprungtor (Triglavia)",
         "disconnectedEmpire": "Getrenntes Sprungtor (Imperien)",
-        "propaganda": "Propaganda"
+        "propaganda": "Propaganda",
+        "winterFireworks": "Winterfeuerwerk",
+        "valentineFireworks": "Valentinstagsfeuerwerk"
       }
     },
     "usage": {
@@ -223,6 +233,24 @@
       }
     },
     "retry": "Erneut versuchen",
+    "sources": {
+      "direct": "Direktkauf",
+      "directHow": "Kann im Spiel direkt im Skillfenster gekauft werden und wird automatisch injiziert. Teurer als der NPC-Preis; es gilt der im Spiel angezeigte Preis.",
+      "directPrice": "Niedrigster NPC-Verkaufspreis",
+      "directNote": "Welche Skills direkt gekauft werden können, steht nicht in den Spieldaten. Die Angabe ist aus aktuellen NPC-Verkaufsaufträgen abgeleitet.",
+      "npc": "Von NPCs verkauft",
+      "lp": "LP-Laden",
+      "mission": "Missionsbelohnungen",
+      "empty": "Keine Quellen bekannt.",
+      "stations": "Stationen: {count}",
+      "level": "Stufe {level}",
+      "site": "Ort: {faction}",
+      "arc": "Epische Mission: {name}",
+      "bonus": "Bonusbelohnung",
+      "bonusWithin": "Bonusbelohnung bei Abschluss innerhalb von: {time}",
+      "missionNote": "Aufgeführt sind nur Missionen, deren Belohnung in den Spieldaten angegeben ist.",
+      "missionBlueprint": "Ob Missionen ein Original oder eine Kopie geben, steht nicht in den Spieldaten."
+    },
     "lp": {
       "empty": "Keine Angebote im LP-Laden.",
       "updated": "Stand: {date}",

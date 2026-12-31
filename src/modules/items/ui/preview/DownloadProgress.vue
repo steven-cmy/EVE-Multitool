@@ -32,8 +32,6 @@ import type { Batch, Progress } from './downloads';
 /** 上面是当前文件的进度，下面是全部文件的 */
 const props = defineProps<{
   batch: Batch;
-  /** 一直开着，有文件在下载时才显示 */
-  auto?: boolean;
 }>();
 
 const TICK_MS = 100;
@@ -56,14 +54,6 @@ let idle = 0;
 const tick = () => {
   const next = props.batch.progress;
   idle = next.file ? 0 : idle + 1;
-  if (props.auto && idle >= IDLE_AFTER) {
-    // 这一批下载完了，下一批重新算
-    if (ticks) props.batch.begin();
-    ticks = 0;
-    now.value = undefined;
-    return;
-  }
-  if (props.auto && !ticks && !next.file) return;
   if (++ticks <= SHOW_AFTER) return;
   // 空当里留着上一个文件名
   now.value =

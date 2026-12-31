@@ -19,7 +19,7 @@ const HULL = {
 };
 const FACTION = { areaTypes: { Primary: { material1: 'paint', material2: 'gone' } } };
 
-const build = (files: string[], size = 100) => {
+const build = (files: string[], size = 100, roomy = false) => {
   const read: string[] = [];
   const known = [
     ...files,
@@ -42,6 +42,7 @@ const build = (files: string[], size = 100) => {
       },
       decodeGeometry: (body) => ({ data: body, info: {} }),
     },
+    roomy,
   );
   return result.then((found) => ({ ...found, read }));
 };
@@ -74,8 +75,13 @@ describe('低精度模型', () => {
     await expect(build([])).rejects.toThrow('csg.gr2');
   });
 
-  it('太大的不用，也不下载', async () => {
-    expect(await build(['res:/gate/csg.gr2'], 40_000_000)).not.toHaveProperty('json');
+  it('太大的不用，也不下载；内存够的电脑放宽到 40 MB', async () => {
+    const file = ['res:/gate/csg.gr2'];
+    const big = await build(file, 36_400_000);
+    expect(big).not.toHaveProperty('json');
+    expect(big.read).not.toContain(file[0]);
+    expect(await build(file, 36_400_000, true)).toHaveProperty('json');
+    expect(await build(file, 41_000_000, true)).not.toHaveProperty('json');
   });
 
   it('按分区切三角形，跳过骨骼编号', () => {
@@ -177,5 +183,52 @@ describe('行星和恒星的贴图', () => {
     expect([12, 16, 28].map((at) => next.getUint32(at, true))).toEqual([4, 4, 3]);
     expect([...small.subarray(128)]).toEqual(Array(21).fill(7));
     expect(shrinkDds(body, 8)).toBe(body);
+  });
+
+  describe('DX10 头的贴图', () => {
+    /** 16×16，三级：16、4、1 块 */
+    const dx10 = (format: number, block: number, more: [number, number][] = []) => {
+      const body = new Uint8Array(148 + 21 * block).map((_, i) => i % 251);
+      const head = new DataView(body.buffer);
+      for (const [at, value] of [
+        [0, 0x20534444],
+        [12, 16],
+        [16, 16],
+        [28, 3],
+        [84, 0x30315844],
+        [112, 0],
+        [128, format],
+        [132, 3],
+        [136, 0],
+        [140, 1],
+        ...more,
+      ] as [number, number][]) {
+        head.setUint32(at, value, true);
+      }
+      return body;
+    };
+
+    it.each([
+      [98, 16],
+      [83, 16],
+      [80, 8],
+    ])('格式 %i 留下整个 148 字节的头', (format, block) => {
+      const body = dx10(format, block);
+      const small = shrinkDds(body, 8);
+      const next = new DataView(small.buffer);
+      expect([12, 16, 28].map((at) => next.getUint32(at, true))).toEqual([8, 8, 2]);
+      expect(small.subarray(128, 148)).toEqual(body.subarray(128, 148));
+      expect(small.subarray(148)).toEqual(body.subarray(148 + 16 * block));
+    });
+
+    it.each([
+      ['不认识的格式', [[128, 28]]],
+      ['立体的', [[132, 4]]],
+      ['立方体的', [[136, 4]]],
+      ['几张叠在一起的', [[140, 2]]],
+    ] as [string, [number, number][]][])('%s 原样返回', (_, more) => {
+      const body = dx10(98, 16, more);
+      expect(shrinkDds(body, 8)).toBe(body);
+    });
   });
 });

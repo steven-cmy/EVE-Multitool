@@ -26,10 +26,9 @@ const FUNCTIONS = {
   clamp: (value, low, high) => Math.min(high, Math.max(low, value)),
   lerp: (from, to, part) => from + (to - from) * part,
   radians: (degrees) => (degrees * Math.PI) / 180,
-  // 一直抖动的，先取平均值
-  noise: () => 0.5,
-  fractal: () => 0.5,
 };
+/** 一直抖动的：实时运行时由 live.mjs 给，没有给的取平均值 */
+const AVERAGES = { noise: () => 0.5, fractal: () => 0.5 };
 
 /** 两个数的运算，从最先算的排起；真是 1，假是 0 */
 const BINARY = [
@@ -94,7 +93,7 @@ function parse(expression) {
       need(')');
     }
     return (terms) => {
-      const run = FUNCTIONS[token] ?? terms[token];
+      const run = FUNCTIONS[token] ?? terms[token] ?? AVERAGES[token];
       return typeof run === 'function' ? run(...args.map((arg) => arg(terms))) : 0;
     };
   };
@@ -162,7 +161,7 @@ export function evaluate(expression, terms) {
 }
 
 /** 0 到 1 之间的数，看着随机，同一个编号每次一样 */
-const hashed = (seed) => {
+export const hashed = (seed) => {
   const wave = Math.sin((seed + 1) * 12.9898) * 43758.5453;
   return wave - Math.floor(wave);
 };

@@ -2,9 +2,11 @@ import type { ModuleManifest } from '@/core/modules/manifest';
 import type { Router } from 'vue-router';
 import { registerTypeTabs } from '@/core/modules/typeTabs';
 // 只引各模块的清单（体积很小，页面都是懒加载）；模块里的其余代码不会进入首包
+import agents from '@/modules/agents/manifest';
 import appraisal from '@/modules/appraisal/manifest';
 import battleReport from '@/modules/battle-report/manifest';
 import character from '@/modules/character/manifest';
+import dungeon from '@/modules/dungeon/manifest';
 import epoch from '@/modules/epoch/manifest';
 import fitting from '@/modules/fitting/manifest';
 import industry from '@/modules/industry/manifest';
@@ -19,6 +21,7 @@ import rdf from '@/modules/rdf/manifest';
 import map from '@/modules/map/manifest';
 import reprocess from '@/modules/reprocess/manifest';
 import starbase from '@/modules/starbase/manifest';
+import textEditor from '@/modules/text-editor/manifest';
 import wormhole from '@/modules/wormhole/manifest';
 import icons from '@/modules/icons/manifest';
 
@@ -35,12 +38,15 @@ export const allManifests: ModuleManifest[] = [
   starbase,
   rdf,
   map,
+  agents,
+  dungeon,
   wormhole,
   icons,
   battleReport,
   intel,
   logAnalysis,
   overview,
+  textEditor,
   epoch,
   character,
 ];

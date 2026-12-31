@@ -12,20 +12,28 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 import { filterByName } from '@/shared/names/filterByName';
+import { preloadAllowed } from '@/shared/preload/preloadAllowed';
+import QualityOptions from '@/shared/quality/QualityOptions.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { MarkKind } from '../preview/materials';
 import type { DdsImage } from '../preview/dds';
 import { Batch } from '../preview/downloads';
 import DownloadProgress from '../preview/DownloadProgress.vue';
 import { useFillBelow } from '../preview/fillBelow';
+import type { FlightEnds } from '../preview/flight';
+import FlightSlider from '../preview/FlightSlider.vue';
+import { fireworksShow, JITA } from '../../../../../scripts/model-preview/shows.mjs';
 import {
   loadModel,
+  loadShow,
+  loadShowTextures,
   loadParts,
   loadSkies,
   loadSkins,
   loadTexture,
   loadWreck,
   modelSize,
+  modelUrls,
   EVENTS,
   type EventId,
   type ModelParts,
@@ -36,7 +44,11 @@ import {
   type Pose,
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
-import { FLIGHTS, PARTS, switchEvent, usePreviewOptions } from '../preview/options';
+import { PARTS, switchEvent, usePreviewOptions } from '../preview/options';
+import { NAMES, previewQuality, qualityOf, wantsCloud, WITHOUT } from '../preview/previewQuality';
+import ShowButton from '../preview/ShowButton.vue';
+import { preloadFiles } from '../preview/simple/preloadFiles';
+import type { ShowState } from '../preview/simple/MapShows';
 import { TurnCounter } from '../preview/spin';
 
 /** 物品的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
@@ -117,15 +129,20 @@ useEscapeFull(full, () => {
 watch(full, (on) => document.documentElement.classList.toggle('preview-full', on));
 onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'));
 
-/** 飞行状态；船体自带进出跃迁动画的才有跃迁，跃迁不记 */
-const warps = ref(false);
+/** 飞行状态，不记：每次打开都停着。船体自带进出跃迁动画的才有跃迁 */
 const flies = ref(false);
-const flight = ref<Flight>(options.flight);
-const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
+const ends = shallowRef<FlightEnds>({ docks: false, warps: false });
+const flight = ref<Flight>(0);
 const fly = (to: Flight) => {
   flight.value = to;
-  if (to !== 'warp') options.flight = to;
   scene.value?.fly(to);
+};
+/** 特效看击杀数，或者有击杀标记的才能改击杀数 */
+const countsKills = ref(false);
+const hasKills = computed(() => countsKills.value || Boolean(counts.value.killmark));
+/** 清空了不算，留着原来的数 */
+const setKills = (count: number | null) => {
+  if (count !== null) options.kills = count;
 };
 
 /** 船体和装备自带的动画：几种姿势、机库门、装填。都不记，每次打开是平时的样子 */
@@ -146,8 +163,16 @@ const openEvent = (id: EventId, on: boolean) => {
   void load(Boolean(scene.value));
 };
 const reloads = ref(false);
+/** 能放烟花 */
+const fireworks = ref(false);
 const animated = computed(
-  () => flies.value || poses.value.length > 1 || hasDoors.value || reloads.value,
+  () =>
+    flies.value ||
+    hasKills.value ||
+    poses.value.length > 1 ||
+    hasDoors.value ||
+    reloads.value ||
+    fireworks.value,
 );
 /** 采矿器、打捞器这类：开火的动画就是在工作 */
 const TOOL_GROUPS = new Set([54, 464, 483, 650, 737, 1122, 1887, 2004, 2018, 4138]);
@@ -164,6 +189,26 @@ const take = (to: Pose) => {
 const openDoors = (on: boolean) => {
   doorsOpen.value = on;
   scene.value?.open(on);
+};
+/** Jita 4-4 的节日烟花：按一下放一轮 */
+const firing = ref<ShowState>();
+const launch = async () => {
+  const current = scene.value;
+  if (!current) return;
+  firing.value = 'loading';
+  /** 等的时候可能换了物品，或者重新打开了预览 */
+  const same = () => scene.value === current;
+  try {
+    const data = await loadShow(fireworksShow());
+    const textures = await loadShowTextures(data);
+    if (!same()) return;
+    firing.value = 'on';
+    await current.launch(data, textures);
+    if (same()) firing.value = undefined;
+  } catch (reason) {
+    console.error('[model preview] cannot play the fireworks:', reason);
+    if (same()) firing.value = 'failed';
+  }
 };
 const reload = () => {
   scene.value?.reload();
@@ -243,25 +288,42 @@ const turns = ref(0);
 
 const clear = () => {
   request?.abort();
+  stopWreck();
   scene.value?.dispose();
   scene.value = undefined;
+};
+
+const openEvents = () => EVENTS.filter((id) => options.events[id]);
+
+let stopWreck = () => {};
+/**
+ * 船画出来以后，在后台把它的残骸下载进浏览器缓存，点开时不用等。残骸是哪个另外读，可能比船先到也可能后到，
+ * 两边都来叫一次。换船、换涂装、点开残骸和离开时停下，下载好的留着
+ */
+const preloadWreck = () => {
+  if (state.value !== 'ready' || wrecked.value || !wreck.value || !preloadAllowed()) return;
+  const target = { ship: wreck.value.id, events: openEvents() };
+  const { textures } = previewQuality.value.items;
+  stopWreck();
+  stopWreck = preloadFiles([{ key: 'wreck', files: () => modelUrls(target, textures) }]);
 };
 
 /** `keep`：换涂装、换子系统时旧的先留着，新的接着用同一个视角 */
 const load = async (keep = false) => {
   if (!keep) clear();
   request?.abort();
+  stopWreck();
   const current = new AbortController();
   request = current;
   batch.end();
   state.value = 'loading';
   if (!keep) {
     counts.value = {};
-    warps.value = false;
-    flies.value = false;
-    flight.value = options.flight;
+    flies.value = countsKills.value = false;
+    ends.value = { docks: false, warps: false };
+    flight.value = 0;
     poses.value = [];
-    hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = false;
+    hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = fireworks.value = false;
     events.value = [];
     for (const kind of KINDS) looking[kind] = -1;
   }
@@ -289,11 +351,11 @@ const load = async (keep = false) => {
             skin: skin.value || undefined,
             parts: chosen.value.join('') || undefined,
           }),
-      events: EVENTS.filter((id) => options.events[id]),
+      events: openEvents(),
     };
     batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
-      loadModel(target, current.signal),
+      loadModel(target, current.signal, previewQuality.value.items.textures, wantsCloud()),
       import('../preview/ModelScene'),
       chosenSky(),
     ]);
@@ -306,7 +368,7 @@ const load = async (keep = false) => {
         data,
         () => failed('failed', 'WebGL context lost'),
         view,
-        { sky },
+        { sky, ...qualityOf() },
       );
       scene.value.onSpin = (radians) => (turns.value = counter.add(radians));
       old?.dispose();
@@ -315,23 +377,29 @@ const load = async (keep = false) => {
       return;
     }
     counts.value = scene.value.counts();
-    warps.value = scene.value.warps;
+    ends.value = { docks: scene.value.docks, warps: scene.value.warps };
+    countsKills.value = scene.value.countsKills;
     flies.value = scene.value.flies;
     poses.value = scene.value.poses;
     pose.value = scene.value.posture;
     hasDoors.value = scene.value.hasDoors;
     reloads.value = scene.value.reloads;
+    fireworks.value = props.type.typeID === JITA && scene.value.plays;
+    firing.value = undefined;
     hasGate.value = scene.value.hasGate;
     scene.value.openGate(options.gate);
     events.value = data.recipe.events;
     defaultSky.value = data.recipe.sky;
     defaultImage = data.textures.get(data.recipe.sky);
-    // 换涂装的途中可能又换了状态
-    scene.value.fly(flies.value ? flight.value : 'still');
+    // 换涂装的途中可能又换了状态；换上的没有停靠或跃迁时改成停着
+    const { docks, warps } = ends.value;
+    const gone = (flight.value === 'docked' && !docks) || (flight.value === 'warp' && !warps);
+    fly(flies.value && !gone ? flight.value : 0);
     for (const part of PARTS) scene.value.show(part, shown[part]);
-    scene.value.setKills(options.kills ?? 0);
+    scene.value.setKills(options.kills);
     showLogos();
     state.value = 'ready';
+    preloadWreck();
   } catch (reason) {
     failed('failed', reason);
   }
@@ -351,7 +419,10 @@ const board = (id: number) => {
       if (ship.value === id) use(found);
     };
   loadWreck(id).then(
-    own((found) => (wreck.value = found)),
+    own((found) => {
+      wreck.value = found;
+      preloadWreck();
+    }),
     (reason) => console.error('[model preview] cannot read the wreck:', reason),
   );
   loadSkins(id).then(
@@ -384,9 +455,15 @@ const wear = (id: number) => {
   skin.value = id;
   void load(Boolean(scene.value));
 };
+watch(previewQuality, ({ items, chosen }, { items: old }) => {
+  // 自动降档时不重新下载贴图，那时已经画得慢了；下次打开才用小的
+  const more = items.textures !== old.textures || (wantsCloud() && scene.value?.lacksCloud);
+  if (chosen && more) void load(Boolean(scene.value));
+  else scene.value?.setQuality(items);
+});
 watch(
   () => options.kills,
-  (count) => scene.value?.setKills(count ?? 0),
+  (count) => scene.value?.setKills(count),
 );
 
 /** 登录了用当前角色的军团和联盟；没登录、没有联盟、读不到时用默认徽标 */
@@ -527,19 +604,6 @@ onBeforeUnmount(clear);
             <n-checkbox :checked="shown[kind]" @update:checked="toggle(kind, $event)">
               {{ $t(`types.preview.${kind}`) }}
             </n-checkbox>
-            <n-input-number
-              v-if="kind === 'killmark'"
-              v-model:value="options.kills"
-              class="preview-kills"
-              size="tiny"
-              :min="0"
-              :max="999"
-              :precision="0"
-              :show-button="false"
-              :disabled="!shown.killmark"
-              :input-props="{ 'aria-label': $t('types.preview.kills') }"
-              :title="$t('types.preview.kills')"
-            />
             <n-button class="preview-find" size="tiny" @click="next(kind)">
               {{
                 looking[kind] < 0
@@ -587,23 +651,28 @@ onBeforeUnmount(clear);
               </n-checkbox>
             </div>
           </fieldset>
+          <QualityOptions v-model="previewQuality" :without="WITHOUT" :names="NAMES" />
         </HudPanel>
         <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
           <fieldset v-if="flies">
             <legend>{{ $t('types.preview.motion') }}</legend>
-            <button
-              v-for="item in flights"
-              :key="item"
-              type="button"
-              class="preview-skin"
-              :class="{ on: item === flight }"
-              :aria-pressed="item === flight"
-              :data-test="`preview-fly-${item}`"
-              @click="fly(item)"
-            >
-              {{ $t(`types.preview.flights.${item}`) }}
-            </button>
+            <FlightSlider :value="flight" :ends="ends" @update="fly" />
           </fieldset>
+          <div v-if="hasKills" class="preview-row">
+            {{ $t('types.preview.kills') }}
+            <n-input-number
+              :value="options.kills"
+              class="preview-kills"
+              size="tiny"
+              :min="0"
+              :max="999"
+              :precision="0"
+              :update-value-on-input="false"
+              :input-props="{ 'aria-label': $t('types.preview.kills') }"
+              data-test="preview-kills"
+              @update:value="setKills"
+            />
+          </div>
           <fieldset v-if="poses.length > 1 || reloads">
             <legend>{{ $t('types.preview.pose') }}</legend>
             <template v-if="poses.length > 1">
@@ -639,6 +708,7 @@ onBeforeUnmount(clear);
           >
             {{ $t('types.preview.doors') }}
           </n-checkbox>
+          <ShowButton v-if="fireworks" kind="fireworks" :state="firing" @press="launch" />
         </HudPanel>
         <TypeLabel
           v-if="wrecked && wreck"
@@ -893,7 +963,8 @@ onBeforeUnmount(clear);
 }
 
 .preview-kills {
-  width: 52px;
+  width: 96px;
+  margin-left: auto;
 }
 
 .preview-skin {

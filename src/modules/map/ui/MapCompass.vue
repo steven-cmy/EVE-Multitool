@@ -5,7 +5,8 @@
     :title="$t('map.where.north')"
     :aria-label="$t('map.where.north')"
     data-test="map-compass"
-    @click="emit('north')"
+    @click="press"
+    @keydown.shift.enter.prevent="emit('top')"
   >
     <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
       <circle cx="22" cy="22" r="16" />
@@ -25,12 +26,24 @@
 <script setup lang="ts">
 import { gameIconUrl } from './gameIcons';
 
-/** 罗盘：箭头指北，点一下转回北朝上。星图和星系内地图共用 */
+/** 罗盘：箭头指北，单击转回北朝上，双击转到正上方俯视。星图和星系内地图共用 */
 defineProps<{
   /** 视角转了多少度；北朝上时为 0 */
   turn: number;
 }>();
-const emit = defineEmits<{ north: [] }>();
+const emit = defineEmits<{ north: []; top: [] }>();
+
+/** 两下隔这么久以内算双击，和地图上一样 */
+const DOUBLE_MS = 350;
+let last = -Infinity;
+/** 第一下马上转正，不等有没有第二下；第二下从转到一半的角度接着走 */
+const press = () => {
+  const now = performance.now();
+  const twice = now - last < DOUBLE_MS;
+  last = twice ? -Infinity : now;
+  if (twice) emit('top');
+  else emit('north');
+};
 </script>
 
 <style scoped>

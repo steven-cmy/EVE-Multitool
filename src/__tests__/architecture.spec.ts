@@ -41,11 +41,14 @@ const MODULE_RANK = [
   'epoch',
   'battle-report',
   'intel',
+  'agents',
+  'dungeon',
   'map',
   'wormhole',
   'icons',
   'log-analysis',
   'overview',
+  'text-editor',
 ];
 
 const LEGACY_DIRS = ['api', 'tools', 'views', 'components', 'stores', 'composables', 'router', 'i18n', 'settings'];

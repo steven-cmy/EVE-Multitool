@@ -34,7 +34,12 @@ vi.mock('@/core/capabilities/prices', async (original) => ({
   ...(await original<typeof import('@/core/capabilities/prices')>()),
   getMarketOrders: () => getMarketOrders(),
   getHubOrders: async () => [],
-  getUniverseOrders: async () => ({ orders: [], mirroredRegions: [], loadedRegions: [], oldestFetchedAt: 0 }),
+  getUniverseOrders: async () => ({
+    orders: [],
+    mirroredRegions: [],
+    loadedRegions: [],
+    oldestFetchedAt: 0,
+  }),
 }));
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
@@ -85,7 +90,7 @@ const router = createRouter({
   history: createMemoryHistory(),
   routes: [
     { path: '/', component: { template: '<div />' } },
-    { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
+    { path: '/map/:inside(\\d+)?', name: 'map', component: { template: '<div />' } },
   ],
 });
 
@@ -191,13 +196,20 @@ describe('订单列表：公开合同', () => {
     // 90（普通）→ 110（合同）→ 120（副本合同）→ 150（普通）
     const rows = sell.findAll('tbody tr');
     expect(rows).toHaveLength(4);
-    expect(rows.map((row) => row.find('.order-contract-tag').exists())).toEqual([false, true, true, false]);
+    expect(rows.map((row) => row.find('.order-contract-tag').exists())).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
     expect(sell.text()).toContain('Contract');
     expect(sell.text()).toContain('Copy · 10 runs · ME 8 / TE 16');
     expect(rows[1]!.find('.order-contract-tag').attributes('title')).toContain('buy it whole');
     // 合同信息和地点在同一行里；截断的文字悬停可看全文
     expect(rows[1]!.find('.order-loc .order-contract-open').attributes('title')).toBeTruthy();
-    const copy = rows.map((row) => row.find('.order-loc .order-contract-copy')).find((el) => el.exists())!;
+    const copy = rows
+      .map((row) => row.find('.order-loc .order-contract-copy'))
+      .find((el) => el.exists())!;
     expect(copy.attributes('title')).toBe(copy.text());
     expect(contractOrders).toHaveBeenCalledWith(34, 10000002);
     const buySide = wrapper.findAll('.order-side')[1]!;
@@ -235,7 +247,9 @@ describe('订单列表：公开合同', () => {
     await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(openContract).toHaveBeenCalledWith('token', 238379923);
-    expect(wrapper.text()).toContain('Asked the game client of Test Pilot to open contract 238379923');
+    expect(wrapper.text()).toContain(
+      'Asked the game client of Test Pilot to open contract 238379923',
+    );
     expect(authPrompt.value).toBeUndefined();
   });
 

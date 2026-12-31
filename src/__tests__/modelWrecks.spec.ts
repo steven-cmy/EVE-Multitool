@@ -4,7 +4,6 @@ import { MeshStandardMaterial, Texture } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createAssembler, filesIn } from '../../scripts/model-preview/assemble.mjs';
 import { burntOf, decodeBlack } from '../../scripts/model-preview/decode.mjs';
-import { effectsOf } from '../../scripts/model-preview/effects.mjs';
 import { buildModels } from '../../scripts/model-preview/models.mjs';
 import { packIDs, positionsOf } from '../../scripts/model-preview/packed.mjs';
 import { areaMaterials, buildRecipe, materialNames } from '../../scripts/model-preview/recipe.mjs';
@@ -13,6 +12,7 @@ import { readShape } from '@/modules/items/ui/preview/geometry';
 import { holeMaterial, hullMaterial } from '@/modules/items/ui/preview/materials';
 import type { HullArea, HullDecal, ModelRig } from '@/modules/items/ui/preview/modelApi';
 import { readRoutes, spotsKey } from '@/modules/items/ui/preview/traffic';
+import { effectStates } from './liveStates';
 
 // 配方文件换成 JSON，`{ "$big": "5" }` 是 BigInt
 vi.mock('@carbonenginejs/runtime/blue/formats/black', () => ({
@@ -320,6 +320,12 @@ describe('NPC 的配方', () => {
     expect(await assembler.files(model as never, {})).toContain('res:/kill.dds');
   });
 
+  it('后台下载用的清单和打开时的一样，带着决定贴图多大的几部分', async () => {
+    const { files: names, recipe } = await assembler.needs(model as never, {});
+    expect(names).toEqual(await assembler.files(model as never, {}));
+    expect(Object.keys(recipe)).toEqual(['areas', 'decals', 'pattern']);
+  });
+
   it('配方里的 BigInt 换成普通的数', () => {
     expect(decodeBlack(black({ a: [{ $big: '5' }] }))).toEqual({ a: [5] });
   });
@@ -355,7 +361,7 @@ describe('沿路线走的光点', () => {
     },
   });
   const states = (size: number) =>
-    effectsOf([{ tree: { objects: [lane(size)] } }], {}, { colorSet: {} }, new Set(['primary']));
+    effectStates([{ tree: { objects: [lane(size)] } }], {}, { colorSet: {} }, new Set(['primary']));
 
   it('三种样子都有，不进面片的清单', () => {
     const { docked, still, moving } = states(12);

@@ -39,6 +39,8 @@ describe('type-flags 加载', () => {
       usedWith: false,
       refinedFrom: false,
       refinesInto: false,
+      npcTraded: false,
+      missionReward: false,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

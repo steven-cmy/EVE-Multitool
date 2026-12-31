@@ -18,8 +18,8 @@ const FILES: &[&str] = &[
     "res:/ui/texture/defaultalliance.dds",
     "res:/ui/texture/defaultcorporation.dds",
 ];
-/// 配方、模型、贴图。声音、视频和别的界面图片都不转发。
-const EXTENSIONS: &[&str] = &[".black", ".gr2", ".dds"];
+/// 配方、模型、贴图、体积云。声音、视频和别的界面图片都不转发。
+const EXTENSIONS: &[&str] = &[".black", ".gr2", ".dds", ".vta"];
 
 /// 目录里的文件：文件名 → (下载路径, 压缩后多少字节)。
 pub type Folder = BTreeMap<String, (String, u64)>;
@@ -123,6 +123,7 @@ mod tests {
                  res:/audio/a.dds,{A},x,1,1\n\
                  res:/ui/texture/icons/a.dds,{A},x,1,1\n\
                  res:/ui/texture/DefaultAlliance.dds,{B},x,10,9\n\
+                 res:/fisfx/vdb/unique/damagedgate/a_lowdetail.vta,{A},x,1,1\n\
                  res:/dx9/model/ship/c.dds,../../etc/passwd,x,1,1\n\
                  broken\n"
             ),
@@ -139,6 +140,13 @@ mod tests {
         assert!(index.folder("res:/dx9/texture/other").is_none());
         assert!(index.folder("res:/audio").is_none());
         assert!(index.folder("res:/ui/texture/icons").is_none());
+        assert_eq!(
+            index
+                .folder("res:/fisfx/vdb/unique/damagedgate")
+                .unwrap()
+                .len(),
+            1
+        );
         assert_eq!(index.folder("res:/ui/texture").unwrap().len(), 1);
         assert!(index.has(A) && index.has(B));
         assert_eq!(index.len(), 2);

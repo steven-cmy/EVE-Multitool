@@ -96,7 +96,7 @@
       "process": "プロセス",
       "pi": "惑星開発",
       "mine": "採掘",
-      "lpOffers": "LP交換",
+      "sources": "入手先",
       "preview": "プレビュー"
     },
     "preview": {
@@ -130,7 +130,7 @@
       "flights": {
         "docked": "ドッキング中",
         "still": "静止",
-        "moving": "航行中",
+        "speed": "速度 {percent}%",
         "warp": "ワープ"
       },
       "currentFile": "現在のファイル",
@@ -156,13 +156,23 @@
       "doors": "ハンガーの扉を開く",
       "gate": "ゲート起動",
       "wreck": "残骸",
+      "show": {
+        "cloud": "光の子",
+        "hide": "光の子を隠す",
+        "fireworks": "祝祭の花火を打ち上げる",
+        "playing": "花火を打ち上げ中…",
+        "loading": "エフェクトをダウンロード中…",
+        "failed": "エフェクトをダウンロードできませんでした。もう一度押してください。"
+      },
       "events": {
         "title": "イベントエフェクト",
         "corruption": "腐敗",
         "suppression": "鎮圧",
         "disconnectedTriglavian": "切断されたゲート（トリグラビアン）",
         "disconnectedEmpire": "切断されたゲート（帝国）",
-        "propaganda": "プロパガンダ"
+        "propaganda": "プロパガンダ",
+        "winterFireworks": "冬の花火",
+        "valentineFireworks": "バレンタインの花火"
       }
     },
     "usage": {
@@ -223,6 +233,24 @@
       }
     },
     "retry": "再試行",
+    "sources": {
+      "direct": "直接購入",
+      "directHow": "ゲーム内のスキルウィンドウで直接購入でき、自動的に注入されます。NPCの販売価格より高く、実際の価格はゲーム内の表示に従います。",
+      "directPrice": "NPCの最安販売価格",
+      "directNote": "直接購入できるスキルはゲームデータに記載されていないため、現在のNPCの売り注文から推定しています。",
+      "npc": "NPCの販売",
+      "lp": "LP交換",
+      "mission": "ミッション報酬",
+      "empty": "入手先は見つかりませんでした。",
+      "stations": "ステーション {count}",
+      "level": "レベル {level}",
+      "site": "サイト：{faction}",
+      "arc": "エピックアーク：{name}",
+      "bonus": "ボーナス報酬",
+      "bonusWithin": "ボーナス報酬：{time}以内に完了",
+      "missionNote": "報酬のアイテムがゲームデータに記載されているミッションのみ表示しています。",
+      "missionBlueprint": "ミッションで得られるのがオリジナルかコピーかは、ゲームデータに記載されていません。"
+    },
     "lp": {
       "empty": "交換できるオファーはありません。",
       "updated": "データ日付：{date}",

@@ -2,14 +2,17 @@
  * 舰船附带的特效（探照灯、补光灯、光斑、涂装的动态部件）→ 预览要用的平铺清单。纯函数。
  *
  * 客户端里一个特效是一棵树：容器套容器，曲线按绑定去改灯的亮度、贴图的位移，控制器再按航速等条件选曲线。
- * 这里算出停靠、停着、全速三种稳定状态，有跃迁动画的再加上展开、跃迁中和收回三段；会变化的量按时间采样。
+ * 预览里由 live.mjs 让它一直运行，每一刻读一次清单；`effectsOf` 只算停着的样子，会变化的量按时间采样，给系内地图打包用。
  * 粒子只收在显卡上算的那种（多数舰船的烟）和星门的光束，较早的那种其余的不做；沿路线走的光点另外一份清单。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
+import { cloudOf } from './cloud.mjs';
 import { ownBone } from './bones.mjs';
 import { evaluate, randomFor } from './expression.mjs';
 import { colorOf, colorNamed } from './recipe.mjs';
+import { dustOf } from './dust.mjs';
 import { glowsOf } from './glows.mjs';
+import { sheetReader } from './sheets.mjs';
 import { compose, direction, four, IDENTITY, mix, multiply, point, saturate } from './math.mjs';
 
 export { compose, evaluate, multiply };
@@ -90,18 +93,22 @@ function termsOf(curve, time, faction) {
   if (!terms) {
     // 每一刻都要用，只搭一次。曲线自己的字段从原型上读，绑定改过以后读到的是新的
     const inputAt = (n, at) => curveValue(curve.inputs?.[Math.round(n)] ?? {}, at, faction) ?? 0;
-    terms = Object.assign(Object.create(curve), randomFor(curve._id ?? curve._order ?? 0), {
-      time: 0,
-      input: (n) => inputAt(n, terms.time),
-      inputAt,
-    });
+    terms = Object.assign(
+      Object.create(curve),
+      randomFor(curve._seed ?? curve._id ?? curve._order ?? 0),
+      {
+        time: 0,
+        input: (n) => inputAt(n, terms.time),
+        inputAt,
+      },
+    );
     termsKept.set(curve, terms);
   }
   terms.time = time / (curve.timeScale ?? 1);
   return terms;
 }
 
-function curveValue(curve, time, faction) {
+export function curveValue(curve, time, faction) {
   switch (curve._type) {
     case 'Tr2CurveScalar':
       return sampleCurve(curve, time);
@@ -128,8 +135,13 @@ function curveValue(curve, time, faction) {
         angle(curve.expressionRoll),
       );
     }
-    case 'Tr2CurveColor':
-      return ['r', 'g', 'b', 'a'].map((part) => (curve[part] ? sampleCurve(curve[part], time) : 0));
+    case 'Tr2CurveColor': {
+      const [r, g, b] = ['r', 'g', 'b']
+        .map((part) => (curve[part] ? sampleCurve(curve[part], time) : 0))
+        // 有的曲线记的是线性值，写给参数之前要换算
+        .map((v) => (curve.srgbOutput ? Math.max(0, v) ** (1 / 2.2) : v));
+      return [r, g, b, curve.a?.keys?.length ? sampleCurve(curve.a, time) : 1];
+    }
     case 'Tr2CurveColorMixer': {
       const color = mix(
         curve.color1 ?? [0, 0, 0, 1],
@@ -137,6 +149,10 @@ function curveValue(curve, time, faction) {
         curve.lerpValue ?? 0,
       );
       return saturate(color, curve.saturation ?? 1).map((v) => v * (curve.brightness ?? 1));
+    }
+    case 'TriPerlinCurve': {
+      const { alpha = 1.1, beta = 2, N = 3, speed = 1, scale = 1, offset = 0 } = curve;
+      return curve.fractal && scale * curve.fractal(time * speed, alpha, beta, N) + offset;
     }
     case 'EveChildInheritProperties':
       return faction;
@@ -194,7 +210,7 @@ export function link(source) {
 }
 
 /** 控制器动作里的路径，例如 `Owner.objects["Docked"].lights[0]`；中途找不到的是 undefined */
-function targetOf(owner, path) {
+export function targetOf(owner, path) {
   if (!/^Owner(?:\.\w+|\["[^"]*"\]|\[\d+\])*$/.test(path)) return undefined;
   let target = owner;
   for (const [, property, name, index] of path.matchAll(/\.(\w+)|\["([^"]*)"\]|\[(\d+)\]/g)) {
@@ -240,7 +256,7 @@ function watch(targets, result) {
 }
 
 /** 特效树里的值只从这里改 */
-function assign(target, attribute, value) {
+export function assign(target, attribute, value) {
   if (!target || !attribute) return;
   const [name, part] = partsOf(attribute);
   const old = target[name];
@@ -258,11 +274,41 @@ function assign(target, attribute, value) {
   }
   if (unchanged(old, next)) return;
   target[name] = next;
+  touched(target);
+}
+
+/** 告诉用到它的结果：它变了 */
+function touched(target) {
   for (const result of readers.get(target) ?? []) {
     result.stale = true;
     // 上级也要知道下面有变化
     for (let part = result; part && !part.changed; part = part.above) part.changed = true;
   }
+}
+
+/** 树里每个对象现在的数值；调用返回的函数就全部改回来 */
+export function remember(tree) {
+  const kept = [];
+  const seen = new Set();
+  const visit = (node) => {
+    if (!isObject(node) || seen.has(node)) return;
+    seen.add(node);
+    if (!Array.isArray(node)) kept.push([node, { ...node }]);
+    for (const child of Object.values(node)) visit(child);
+  };
+  visit(tree);
+  return () => {
+    for (const [node, values] of kept) {
+      let moved = false;
+      for (const name of Object.keys(node)) {
+        if (unchanged(node[name], values[name])) continue;
+        if (name in values) node[name] = values[name];
+        else delete node[name];
+        moved = true;
+      }
+      if (moved) touched(node);
+    }
+  };
 }
 
 function applyBindings(set, faction) {
@@ -287,7 +333,7 @@ function applyBindings(set, faction) {
 
 /** 一组里的曲线；每一刻都要用，只找一遍 */
 const curvesOf = new WeakMap();
-function curvesIn(set) {
+export function curvesIn(set) {
   const known = curvesOf.get(set);
   if (known) return known;
   const curves = new Set(set.curves ?? []);
@@ -332,7 +378,7 @@ function runOf(set) {
   return run;
 }
 
-function runSet(set, time, faction) {
+export function runSet(set, time, faction) {
   const run = runOf(set);
   // 绑定改了混色、算式的输入，再算一遍才是对的
   for (let pass = 0; pass < 2; pass++) {
@@ -346,12 +392,12 @@ function runSet(set, time, faction) {
   }
 }
 
-const keyed = (curve) => {
+export const keyed = (curve) => {
   if (curve._type === 'Tr2CurveScalar') return [curve];
   if (curve._type === 'Tr2CurveColor') return [curve.r, curve.g, curve.b, curve.a].filter(Boolean);
   return (curve.inputs ?? []).filter((input) => input?.keys);
 };
-const curveEnd = (curve) => curve.keys?.[curve.keys.length - 1]?.time ?? 0;
+export const curveEnd = (curve) => curve.keys?.[curve.keys.length - 1]?.time ?? 0;
 
 /** 曲线组怎么播：循环多久一轮（没有循环的是 0），从哪一刻开始算 */
 function playback(set, range) {
@@ -430,7 +476,7 @@ const inputsOf = ({ speed, warping, docked, size }) => ({
 });
 
 /** 根节点自己的位置不算，换成船体配方里摆的；标了不用的除外 */
-function settle(tree, { translation, rotation, scaling }) {
+export function settle(tree, { translation, rotation, scaling }) {
   if (tree.useSRT === false) return;
   tree.translation = translation ?? [0, 0, 0];
   tree.rotation = rotation ?? [0, 0, 0, 1];
@@ -446,7 +492,7 @@ const STAGE_CURVES = ['NormalLoop', 'Normal2Warp', 'WarpLoop', 'Warp2Normal'];
  * 有的曲线组由船体自己的控制器按名字播放，和船体动画放同一段。
  * @returns 在播的那一段，`range` 是空的播整组；不由船体播的是 undefined
  */
-function hullRange(set, { range: stage, gateOff }, active) {
+export function hullRange(set, { range: stage, gateOff }, active) {
   const named = (name) => ({ range: set.ranges?.find((range) => range.name === name) });
   if (set.name === 'ShipStandard') return named(stage).range && named(stage);
   // 默认是启动而且连着目的地的样子
@@ -457,50 +503,26 @@ function hullRange(set, { range: stage, gateOff }, active) {
   return STAGE_CURVES.includes(set.name) && set.name === stage ? {} : undefined;
 }
 
-/** 一直循环的那种段；其余的播一遍就停在末尾 */
-const looping = (set, range) =>
-  Boolean(range?.looped) || /Loop$/.test(range?.name ?? set.name ?? '');
-
 /**
- * 一棵特效树在某种样子下怎么动。
+ * 一棵特效树停下来以后的样子：控制器直接走到停下来的那个状态。
  * `seek` 把曲线推到某一刻：`period` 是正在推进的那一组的周期，其余的停在各自的起点。
- * 传了 `change` 的是进出跃迁的那一段：控制器先停在旧的样子里，从 0 秒起换成新的，`replay` 走到第几秒，
- * 只能从头往后走。
  * @param placed 解码后的特效（`tree`），和它摆在船体的哪里
  * @param stage 航速、跃迁、停靠，和船体动画放哪一段；`variables` 是打开的活动给控制器的值
  */
-function player({ tree: source, event, ...place }, faction, stage, change) {
+function player({ tree: source, event, ...place }, faction, stage) {
   const { tree, curveSets, controllers } = link(source);
   settle(tree, place);
-  let clock = 0;
-  let ticks = 0;
-  /** 正在播的段。`since` 是从第几秒开始的，早就在播的没有 */
+  /** 正在播的段；`range` 是空的播整组 */
   const ranges = new Map();
   const active = [...curveSets].some(({ name }) => name === 'ActiveLoop');
   for (const set of curveSets) {
     const played = hullRange(set, stage, active);
-    if (played) ranges.set(set, { ...played, since: change && 0 });
+    if (played) ranges.set(set, played);
   }
   /** 由控制器给出位置的 */
-  const steered = new Set();
-  /** 控制器停掉的 */
-  const stopped = new Set();
-
-  const curveSetTime = (name) => {
-    const sets = [...curveSets];
-    const whole = sets.find((set) => set.name === name);
-    if (whole) return Math.max(0, ...[...curvesIn(whole)].flatMap(keyed).map(curveEnd));
-    const cut = String(name).lastIndexOf('/');
-    const range = sets
-      .find((set) => set.name === String(name).slice(0, cut))
-      ?.ranges?.find((entry) => entry.name === name.slice(cut + 1));
-    return range ? Math.max(0, (range.endTime ?? 0) - (range.startTime ?? 0)) : 0;
-  };
-
-  const machines = [];
+  const driven = new Map();
   for (const { controller, owner } of controllers) {
     const variables = variablesOf(controller, { ...inputsOf(stage), ...stage.variables });
-    if (change) variables.CurveSetTime = curveSetTime;
     const names = new Set((controller.variables ?? []).map(({ name }) => name));
     // 改属性的动作（例如显示停靠灯）离开那个状态以后还有效
     const enter = (state) => {
@@ -516,150 +538,49 @@ function player({ tree: source, event, ...place }, faction, stage, change) {
         assign(target, action.attribute, value);
       }
     };
-    /** 播放的动作只在这个状态里有效 */
-    const start = (entry, state, since) => {
-      Object.assign(entry, { state, since: since ?? -SETTLED, driven: [] });
-      for (const action of state?.actions ?? []) {
+    for (const machine of controller.stateMachines ?? []) {
+      // 播放的动作只在停下来的那个状态里有效
+      for (const action of restingState(machine, variables, enter)?.actions ?? []) {
         if (action._type === 'Tr2ActionAnimateCurveSet' && action.curveSet) {
-          steered.add(action.curveSet);
-          const value = evaluate(action.value ?? '0', variables);
-          entry.driven.push({ set: action.curveSet, expression: action.value ?? '0', value });
+          driven.set(action.curveSet, evaluate(action.value ?? '0', variables));
         } else if (action._type === 'Tr2ActionPlayCurveSet') {
           for (const set of curveSets) {
             if (set.name !== action.curveSetName) continue;
-            stopped.delete(set);
-            const range = (set.ranges ?? []).find(({ name }) => name === action.rangeName);
-            ranges.set(set, { range, since });
+            ranges.set(set, {
+              range: (set.ranges ?? []).find(({ name }) => name === action.rangeName),
+            });
           }
         }
       }
-    };
-    for (const machine of controller.stateMachines ?? []) {
-      const entry = { machine, variables, enter, start };
-      start(entry, restingState(machine, variables, enter));
-      machines.push(entry);
     }
   }
 
-  const playing = () =>
-    [...curveSets].filter(
-      (set) =>
-        !steered.has(set) && (ranges.has(set) || (set.playOnLoad !== false && !stopped.has(set))),
-    );
-  /** 只播一遍的 */
-  const once = (set) => {
-    const { range, since } = ranges.get(set) ?? {};
-    return since !== undefined && !looping(set, range);
-  };
+  const playing = [...curveSets].filter(
+    (set) => !driven.has(set) && (ranges.has(set) || set.playOnLoad !== false),
+  );
   const length = (set) => {
-    if (once(set)) return 0;
     const { period } = playback(set, ranges.get(set)?.range);
     const rate = Math.abs(set.scale ?? 1);
     return rate > 1e-3 && period > 0 ? Number((period / rate).toFixed(4)) : 0;
   };
-  /** 只播一遍的这一组播了多久，和一共多长；整组播的一直往后走 */
-  const passed = (set) => {
-    const { range, since } = ranges.get(set);
-    const all = range
-      ? playback(set, range).period
-      : Math.max(0, ...[...curvesIn(set)].flatMap(keyed).map(curveEnd));
-    return { at: Math.max(0, (clock - since) * (set.scale ?? 1)), all };
-  };
-  const playOnce = (set) => {
-    const { range } = ranges.get(set);
-    const { at, all } = passed(set);
-    runSet(set, range ? (range.startTime ?? 0) + Math.min(at, all) : at, faction);
-  };
-  /** @param moved 一直循环的这一组走了多少秒 */
-  const run = (moved) => {
-    const sets = playing();
+  const seek = (time = 0, period = 0) => {
     // 前面的绑定会改后面的倍率，推两遍才稳定
     for (let pass = 0; pass < 2; pass++) {
-      for (const { driven } of machines) {
-        for (const { set, value } of driven) runSet(set, value, faction);
-      }
-      for (const set of sets) {
-        if (once(set)) playOnce(set);
-        else {
-          const { start } = playback(set, ranges.get(set)?.range);
-          runSet(set, start + moved(set) * (set.scale ?? 1), faction);
-        }
+      for (const [set, value] of driven) runSet(set, value, faction);
+      for (const set of playing) {
+        const { start } = playback(set, ranges.get(set)?.range);
+        const moved = period > 0 && length(set) === period ? time : 0;
+        runSet(set, start + moved * (set.scale ?? 1), faction);
       }
     }
-  };
-  const seek = (time = 0, period = 0) =>
-    run((set) => (period > 0 && length(set) === period ? time : 0));
-
-  const ready = (entry) => {
-    const { state, machine, variables } = entry;
-    variables.StateTime = () => clock - entry.since;
-    const next = (state?.transitions ?? []).find(
-      ({ condition = '' }) => condition.trim() === '' || evaluate(condition, variables) !== 0,
-    );
-    return next && (machine.states ?? []).find(({ name }) => name === next.name);
-  };
-  const follow = () => {
-    for (const entry of machines) {
-      const visited = new Set();
-      for (let next = ready(entry); next && !visited.has(next); next = ready(entry)) {
-        for (const action of entry.state.actions ?? []) {
-          if (action._type !== 'Tr2ActionPlayCurveSet') continue;
-          for (const set of curveSets) {
-            if (set.name !== action.curveSetName || !ranges.has(set)) continue;
-            // 停在这一刻的样子
-            if (once(set)) playOnce(set);
-            ranges.delete(set);
-            stopped.add(set);
-          }
-        }
-        visited.add(next);
-        entry.since = clock;
-        entry.enter(next);
-        entry.start(entry, next, clock);
-      }
-      for (const drive of entry.driven) {
-        drive.value = evaluate(drive.expression, entry.variables);
-      }
-    }
-  };
-  /** @param live 一直循环的那些组也往前走 */
-  const replay = (time, live = false) => {
-    if (ticks === 0) {
-      for (const { variables } of machines) Object.assign(variables, inputsOf(change));
-    }
-    // 每 1/24 秒看一次条件
-    for (; ticks / SAMPLE_RATE <= time + 1e-6; ticks++) {
-      clock = ticks / SAMPLE_RATE;
-      follow();
-    }
-    clock = time;
-    run((set) => {
-      const period = live ? length(set) : 0;
-      return period > 0 ? (clock - (ranges.get(set)?.since ?? 0)) % period : 0;
-    });
-  };
-  /** 走到这里还没播完：有的段没到头，或者还等着换状态 */
-  const unfinished = () => {
-    if (playing().some((set) => once(set) && passed(set).at < passed(set).all - 1e-3)) return true;
-    return machines.some((entry) => {
-      const { since } = entry;
-      entry.since = -SETTLED;
-      const waiting = ready(entry) !== undefined;
-      entry.since = since;
-      return waiting;
-    });
   };
 
-  if (!change) seek();
+  seek();
   return {
     tree,
     event,
     seek,
-    replay,
-    unfinished,
-    get periods() {
-      return [...new Set(playing().map(length))].filter((p) => p > 0);
-    },
+    periods: [...new Set(playing.map(length))].filter((p) => p > 0),
   };
 }
 
@@ -716,6 +637,18 @@ function layered(effect) {
       four(values.MaskScroll, [0, 0, 0, 0]),
       triple ? four(values.TextureScroll3, [0, 0, 0, 0]) : [0, 0, 0, 0],
     ],
+  };
+}
+
+/** 光雾：四个数和船体配方里的光雾一样，依次是往中间收多少、亮度、中间光源的大小和亮度 */
+function hazeOf(effect) {
+  const values = parametersOf(effect);
+  const [falloff, level, size, bright] = four(values.HazeData, [6, 1, 0.2, 2]);
+  return {
+    color: three(values.HazeColor, [1, 1, 1]).map((v) => v * level),
+    falloff,
+    source: [size, bright],
+    onHull: true,
   };
 }
 
@@ -804,13 +737,22 @@ function emitterOf(source, matrix) {
     turbulence: (source.turbulenceAmplitude ?? 0) * scale,
     frequency: source.turbulenceFrequency ?? 1,
     spin: source.velocityStretchRotation ?? 0,
+    // 跟着会动的部件走时，按走了多远冒
+    ...(source.emissionDensity > 0 && {
+      trail: {
+        density: source.emissionDensity,
+        densest: source.maxEmissionDensity ?? 10000,
+        farthest: source.maxDisplacement ?? 1000,
+        carry: source.inheritVelocity ?? 1,
+      },
+    }),
     ...(strength !== 0 && {
       attractor: { position: point(matrix, source.attractorPosition ?? [0, 0, 0]), strength },
     }),
   };
 }
 
-const hiddenNode = (node) => node.display === false || node.display === 0;
+export const hiddenNode = (node) => node.display === false || node.display === 0;
 
 /** 星门核心射出的光束：一组很小的粒子，写法都一样，运动可以直接写成公式。别的写法不认 */
 function beamOf(node, matrix) {
@@ -895,7 +837,9 @@ const emptyLists = () => ({
   meshes: [],
   emitters: [],
   beams: [],
+  dust: [],
   traffic: [],
+  clouds: [],
 });
 const LISTS = Object.keys(emptyLists());
 
@@ -926,9 +870,10 @@ const keepFields = (old, next) => {
 /**
  * 走一遍树，收集这一刻的灯、光斑和面片。返回的函数每一刻调一次；没有改过的节点直接用上次的结果，
  * 所以收到的清单只能看，不能改。
+ * @param state 航速、跃迁、停靠；中途要改的用 `assign` 改
  * @param event 是活动特效
  */
-function collector(tree, faction, locators, state, event) {
+export function collector(tree, faction, locators, state, event) {
   const place = (node, parent) => {
     let moved = IDENTITY;
     let halo;
@@ -982,6 +927,11 @@ function collector(tree, faction, locators, state, event) {
           meshes.push({ ...at, kind: 'surface', opaque: true, ...glass(area.effect) });
         } else if (name === 'motionvectorramp') {
           meshes.push({ ...at, kind: 'flipbook', ...flipbook(area.effect) });
+        } else if (name === 'childhazespherical') {
+          meshes.push({ ...at, geometry: null, kind: 'haze', ...hazeOf(area.effect) });
+        } else {
+          const sheet = sheetReader(parametersOf(area.effect), texturesIn(area.effect))[name];
+          if (sheet) meshes.push({ ...at, ...sheet() });
         }
       }
     }
@@ -1021,11 +971,22 @@ function collector(tree, faction, locators, state, event) {
     else if (node._type === 'EveChildParticleSystem') {
       const beam = beamOf(node, at.matrix);
       if (beam) out.beams.push({ ...own, ...beam });
+      else {
+        // 连续触发的部件里，每放一次换一个 `_round`
+        const dust = dustOf(node, at.matrix, (emitter) => emitterOf(emitter, at.matrix));
+        if (dust) out.dust.push({ ...own, ...dust });
+      }
       for (const source of node.particleEmitters ?? []) {
-        if (/^Tr2Gpu(Unique|Shared)Emitter$/.test(source._type) && source.enabled !== false) {
+        // continuousEmitter 是 false 的不自己发，由别的粒子带着发：星门上有人跳跃时才有
+        const steady = source.enabled !== false && source.continuousEmitter !== false;
+        if (/^Tr2Gpu(Unique|Shared)Emitter$/.test(source._type) && steady) {
           out.emitters.push({ ...own, ...emitterOf(source, at.matrix) });
         }
       }
+    }
+    if (node._type === 'EveChildCloud2') {
+      const cloud = cloudOf(node, at.matrix);
+      if (cloud) out.clouds.push({ ...own, ...cloud });
     }
     for (const light of node.lights ?? []) {
       out.lights.push({ ...own, ...lightOf(light, at.matrix, faction) });
@@ -1035,8 +996,11 @@ function collector(tree, faction, locators, state, event) {
     part.own = keepFields(part.own, own);
   };
 
+  /** 灯组的颜色还要看航速、停靠和跃迁 */
+  const needs = (node) =>
+    node._type === 'EveChildSmartLightSet' ? [...partsIn(node), state] : partsIn(node);
   const partOf = (node, above) =>
-    watch(partsIn(node), { node, above, below: [], stale: true, changed: true });
+    watch(needs(node), { node, above, below: [], stale: true, changed: true });
   /** 这个节点和它下面的全部清单 */
   const walk = (part, parent, halo, from) => {
     const { node } = part;
@@ -1064,7 +1028,7 @@ function collector(tree, faction, locators, state, event) {
 
 // ---- 探照灯组：灯的位置在船体配方里，样式在共用的特效里 ----
 
-/** 随航速和跃迁变色；航速的算式给出混多少 */
+/** 随航速、停靠和跃迁变色；航速的算式给出混多少，停靠和跃迁可以在半路（0 到 1） */
 function speedColor(color, modifiers, faction, { speed, warping, docked }) {
   let out = color;
   const run = (list, strength, called = false) => {
@@ -1074,10 +1038,9 @@ function speedColor(color, modifiers, faction, { speed, warping, docked }) {
         const amount = evaluate(modifier.expression ?? '0', { shipSpeed: speed, shipMaxSpeed: 1 });
         run(modifier.attributeModifiers, strength * amount);
       } else if (modifier._type === 'EveSmartLightAttributeModifierControllerVariableListener') {
-        const on = Boolean({ IsWarping: warping, isDocked: docked }[modifier.variableName]);
-        if (on !== Boolean(modifier.invertReceivedValue)) {
-          run(modifier.attributeModifiers, strength, on);
-        }
+        const on = Number({ IsWarping: warping, isDocked: docked }[modifier.variableName] ?? 0);
+        const share = modifier.invertReceivedValue ? 1 - on : on;
+        if (share > 0) run(modifier.attributeModifiers, strength * share, on > 0);
       } else if (modifier._type === 'EveSmartLightAttributeModifierColor' && strength > 0) {
         const target = modifier.useFactionColor
           ? colorOf(faction, modifier.factionColor)
@@ -1176,7 +1139,7 @@ function smartLights(set, parent, visible, faction, locators, state, out) {
 
 // ---- 汇总 ----
 
-const round = (value) =>
+export const round = (value) =>
   typeof value === 'number'
     ? Number(value.toPrecision(5))
     : Array.isArray(value)
@@ -1235,62 +1198,37 @@ function withLoops(play, read) {
   return items;
 }
 
-/**
- * 进出跃迁的那一段，从头到尾按时间取样。这一段带来的变化存成周期等于片段时长的一份，
- * 本来就在循环的量照旧。
- * @returns `cut` 是片段放完了曲线还没播完
- */
-function withReplay(make, read, duration) {
-  const count = samplesIn(duration);
-  const frames = (play, live) =>
-    Array.from({ length: count }, (_, i) => {
-      play.replay((duration * i) / count, live);
-      return read(play);
-    });
-  // 先让自己循环的组都停住，看得出变化的才算这一段的
-  const play = make();
-  const held = frames(play, false);
-  // 停在最后一次取样的时刻：到了末尾，有的已经换成下一个状态的样子
-  const items = withLoops(play, () => read(play));
-  play.replay(duration);
-  const cut = play.unfinished();
-  let moving;
-  for (const list of Object.keys(items)) {
-    items[list].forEach((item, n) => {
-      if (held.every((frame) => frame[list][n] === held[0][list][n])) return;
-      for (const field of Object.keys(item)) {
-        if (field === 'loops') continue;
-        const at = (all) => all.map((frame) => frame[list][n]?.[field]);
-        const still = at(held);
-        if (still.every((value) => close(value, still[0]))) continue;
-        moving ??= frames(make(), true);
-        const values = at(moving).map(round);
-        item[field] = values[0];
-        item.loops = { ...item.loops, [field]: { period: duration, values } };
-      }
-    });
-  }
-  return { items, cut };
+/** 颜色乘上引擎出力的几次方；和上次一样的接着用上次那份 */
+export function colorScaled(item, power, old) {
+  const color = item.color.map((v) => v * power ** item.thrust);
+  return old && unchanged(old.color, color) ? old : { ...item, color };
 }
 
-/** 只遮光的黑烟。游戏里有多浓没法核对，照配方画会把半条船盖黑，先不画 */
+/** 只遮光的黑烟。地图上太小看不出，不画；预览里照画 */
 const sooty = (colors) => colors.every((v, i) => i % 4 === 3 || v < 0.02);
 const dark = (color) => color.every((v) => Math.abs(v) < 1e-4);
-const unseen = (item) =>
+/** 黑的也看得见：挡住后面的，或者只有外圈亮 */
+const blocks = (item) =>
+  item.kind === 'flat' &&
+  ((item.blend !== 'add' && item.cover > 0) || Boolean(item.outer && !dark(item.outer)));
+export const unseen = (item) =>
   (item.shown === false && !item.loops?.shown?.values.some(Boolean)) ||
   (!item.loops &&
-    ((item.color && dark(item.color)) ||
+    ((item.color && dark(item.color) && !blocks(item)) ||
       // 发射器的半径是 0 表示从一个点冒出来，不是看不见
       (item.radius === 0 && item.rate === undefined) ||
-      item.fresnel?.[1] === 0)) ||
+      (item.fresnel?.[1] === 0 && !item.floor && !item.fresnel[2]))) ||
   (item.rate === 0 && !item.loops?.rate) ||
   (item.size === 0 && !item.loops?.size) ||
   (item.colors && !item.loops?.colors && sooty(item.colors));
 
+/** 建筑的节日烟花，见 events.mjs */
+export const FESTIVE = /(_winterfirework_loader_01a|\/valentines_structure_fireworks_01)\.red$/i;
+
 /**
  * 船体带的特效：文件和摆在哪里。同一个文件可以摆几份。配方写的是 .red，客户端里是 .black。
  * 早期的船体（没标 `sof6`）列在 `children` 里，按分组编号由势力配方决定显示不显示：势力写了这一组的，
- * 只有明写显示的才显示，写了几条的看最后一条；没写的照常显示。
+ * 只有明写显示的才显示，写了几条的看最后一条；没写的照常显示。节日烟花平时全是藏着的，由活动开关决定。
  */
 export function effectPlaces(hull, faction, groups) {
   const visible = new Map(
@@ -1302,7 +1240,10 @@ export function effectPlaces(hull, faction, groups) {
     ? (hull.childSets ?? [])
         .filter((set) => groups.has(set.visibilityGroup ?? 'primary'))
         .flatMap((set) => set.items ?? [])
-    : (hull.children ?? []).filter(({ groupIndex = -1 }) => visible.get(groupIndex) ?? true);
+    : (hull.children ?? []).filter(
+        ({ groupIndex = -1, redFilePath }) =>
+          FESTIVE.test(redFilePath ?? '') || (visible.get(groupIndex) ?? true),
+      );
   return items
     .filter(({ redFilePath }) => redFilePath)
     .map(({ redFilePath, translation, rotation, scaling }) => ({
@@ -1314,94 +1255,18 @@ export function effectPlaces(hull, faction, groups) {
 }
 
 /** 船体配方里的灯位：组名和具体名称都不分大小写 */
-const locatorsOf = (hull) =>
+export const locatorsOf = (hull) =>
   new Map(
     (hull.locatorSets ?? [])
       .flatMap((set) => [set, ...(set.locatorSets ?? [])])
       .map((set) => [set.name?.toLowerCase(), set.locators ?? []]),
   );
 
-/** 灯的颜色从上一个状态过渡过来用多少秒，和客户端灯组的 crossFadeDuration 一样 */
-const CROSS_FADE = 2.5;
-const FADING = ['color', 'size', 'radius', 'fresnel'];
-
-/** 只播一遍的那一段：开头是 `from` 的样子，慢慢变成 `to` 的。两份清单逐项对应 */
-function crossFade(from, to, duration) {
-  const count = samplesIn(duration);
-  const at = (item, field, i) => {
-    const loop = item[field] === undefined ? undefined : item.loops?.[field];
-    return loop ? loop.values[Math.floor((i * loop.values.length) / count)] : item[field];
-  };
-  // 按别的周期变的量对不上这一段的时刻，直接用新的
-  const fits = (item, field) =>
-    !item.loops?.[field] || Math.abs(item.loops[field].period - duration) < 1e-3;
-  return to.map((item, n) => {
-    const old = from[n];
-    const loops = { ...item.loops };
-    for (const field of FADING) {
-      if (item[field] === undefined || !fits(item, field) || !fits(old, field)) continue;
-      const pairs = Array.from({ length: count }, (_, i) =>
-        [old, item].map((v) => at(v, field, i)),
-      );
-      // 开头接得上的照曲线自己走，只处理会跳的
-      if (close(...pairs[0])) continue;
-      const values = pairs.map(([a, b], i) => {
-        const t = Math.min(1, (i * duration) / count / CROSS_FADE);
-        const eased = t * t * (3 - 2 * t);
-        return round(Array.isArray(b) ? mix(a, b, eased) : a + (b - a) * eased);
-      });
-      loops[field] = { period: duration, values };
-    }
-    return Object.keys(loops).length > 0 ? { ...item, loops } : item;
-  });
-}
-
-/** 曲线比船体动画长时，最后留多少秒接到下一个状态，不超过片段的一半 */
-const LANDING = 1;
-
-/** 两个数、两组数之间；不是数的是 undefined */
-function blend(a, b, part) {
-  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * part;
-  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return undefined;
-  const all = a.map((value, i) => blend(value, b[i], part));
-  return all.includes(undefined) ? undefined : all;
-}
-
-/** 停在半路的量，最后一小段慢慢变到下一个状态第一格的样子。两份清单逐项对应 */
-function landing(items, next, duration) {
-  const count = samplesIn(duration);
-  const from = count * (1 - Math.min(LANDING, duration / 2) / duration);
-  return items.map((item, n) => {
-    const goal = next[n];
-    const loops = { ...item.loops };
-    for (const field of Object.keys(item)) {
-      if (field === 'loops' || field === 'shown' || !goal) continue;
-      const loop = item.loops?.[field];
-      if (loop && Math.abs(loop.period - duration) >= 1e-3) continue;
-      const values = loop?.values ?? Array.from({ length: count }, () => item[field]);
-      const target = goal.loops?.[field]?.values[0] ?? goal[field];
-      const last = values[values.length - 1];
-      if (close(last, target) || blend(last, target, 0) === undefined) continue;
-      loops[field] = {
-        period: duration,
-        values: values.map((value, i) => {
-          const t = Math.max(0, (i - from) / (values.length - 1 - from));
-          return t > 0 ? round(blend(value, target, t * t * (3 - 2 * t))) : value;
-        }),
-      };
-    }
-    return Object.keys(loops).length > 0 ? { ...item, loops } : item;
-  });
-}
-
 /** 光斑的边长超过船体半径的这么多倍时，画在船体后面，不然整艘船像蒙了一层雾 */
-const WIDE = 4;
-
-/** 活动特效算好的清单：特效树 → 清单。算一次要好几秒，不看航速、停靠和星门启动没有，各种样子共用 */
-const eventLists = new WeakMap();
+export const WIDE = 4;
 
 /** 有没有能启动、关闭的星门曲线 */
-function hasGate(node, seen = new Set()) {
+export function hasGate(node, seen = new Set()) {
   if (!isObject(node) || seen.has(node)) return false;
   seen.add(node);
   if (node._type === 'TriCurveSet' && node.name === GATE_CURVES) return true;
@@ -1409,118 +1274,53 @@ function hasGate(node, seen = new Set()) {
 }
 
 /**
- * 停靠、停着、全速三种样子；有跃迁动画的再加上跃迁的三段，星门再加上没启动的样子。
- * 停着时给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
+ * 停着时的样子，系内地图打包模型时用；预览里实时运行，见 live.mjs。
+ * 给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
  * @param placed 解码后的特效（`tree`），和各自摆在船体的哪里
- * @param clips 骨骼动画的片段（见 rig.mjs），没有动画的不传
  * @param variables 打开的活动给控制器的值（见 events.mjs）
  */
-export function effectsOf(placed, hull, faction, groups, clips = {}, variables = {}) {
+export function effectsOf(placed, hull, faction, groups, variables = {}) {
   /** 断开的星门一直是熄灭的 */
   const disconnected = variables.InvasionState > 0;
   const locators = locatorsOf(hull);
   const size = hull.boundingSphere?.[3] ?? 0;
-  /** 控制器那边停着也有一点点航速 */
-  const stageOf = (stage) => ({
+  const stage = {
     docked: false,
+    warping: false,
     size,
     variables,
-    ...stage,
-    ...(disconnected && { gateOff: true }),
-    speed: Math.max(stage.speed, 0.01),
-  });
-  const collectors = new WeakMap();
-  const reader = (stage) => (play) => {
-    if (!collectors.has(play)) {
-      collectors.set(play, collector(play.tree, faction, locators, stage, play.event));
-    }
-    return collectors.get(play)();
+    range: 'NormalLoop',
+    gateOff: disconnected,
+    speed: 0.01,
   };
-
-  /** 每个特效文件各一份清单 */
-  const steady = (stage) =>
-    placed.map((source) => {
-      const known = source.event && eventLists.get(source.tree);
-      if (known) return known;
-      const play = player(source, faction, stageOf(stage));
-      const lists = withLoops(play, () => reader(stage)(play));
-      if (source.event) eventLists.set(source.tree, lists);
-      return lists;
-    });
-  const gather = ({ speed, docked }, parts) => {
-    const all = {
-      ...glowsOf(hull, faction, groups, docked ? 0 : 0.3 + 0.7 * speed),
-      emitters: [],
-      beams: [],
-      traffic: [],
-    };
-    for (const items of parts) {
-      for (const list of Object.keys(items)) all[list].push(...items[list]);
-    }
-    return all;
+  // 那一点点航速只给控制器，灯组按停着的算
+  const resting = { ...stage, speed: 0 };
+  const all = {
+    ...glowsOf(hull, faction, groups, 0.3),
+    emitters: [],
+    beams: [],
+    traffic: [],
   };
-  const tidy = (all) =>
-    Object.fromEntries(
-      Object.entries(all).map(([list, items]) => [
-        list,
-        items
-          .filter((item) => !unseen(item))
-          .map((item) =>
-            list === 'flares' && size > 0 && Math.min(...item.size) > WIDE * size
-              ? { ...item, behind: true }
-              : item,
-          )
-          .map(({ shown, ...item }) => round(item.loops?.shown ? { ...item, shown } : item)),
-      ]),
-    );
-  const at = (stage) => tidy(gather(stage, steady(stage)));
-
-  /** 进出跃迁的一段：`after` 是下一个状态的清单 */
-  const change = (from, to, range, { duration }, after) => {
-    const lists = (items, run) =>
-      Object.fromEntries(Object.entries(items).map(([list, all]) => [list, run(list, all)]));
-    const parts = placed.map((source, n) => {
-      const play = (stage) =>
-        withReplay(
-          () => player(source, faction, { ...stageOf(from), range }, stageOf(stage)),
-          reader(stage),
-          duration,
-        );
-      const [old, fresh] = [play(from), play(to)];
-      const joined = lists(fresh.items, (list, items) =>
-        crossFade(old.items[list], items, duration),
-      );
-      return fresh.cut
-        ? lists(joined, (list, items) => landing(items, after[n][list], duration))
-        : joined;
-    });
-    const glows = lists(gather(to, []), (list, items) =>
-      crossFade(gather(from, [])[list], items, duration),
-    );
-    return tidy(lists(glows, (list, items) => [...items, ...parts.flatMap((part) => part[list])]));
-  };
-
-  const still = { speed: 0, warping: false, range: 'NormalLoop' };
-  const warp = { speed: 1, warping: true, range: 'WarpLoop' };
-  const [enter, stay, leave] = [clips['normal>warp'], clips.warp, clips['warp>normal']];
-  const resting = steady(still);
-  const states = {
-    docked: at({ ...still, docked: true }),
-    still: tidy(gather(still, resting)),
-    moving: at({ ...still, speed: 1 }),
-  };
-  if (enter && stay && leave) {
-    const flying = steady(warp);
-    states.toWarp = change(still, warp, 'Normal2Warp', enter, flying);
-    states.warp = tidy(gather(warp, flying));
-    states.toNormal = change(warp, still, 'Warp2Normal', leave, resting);
+  for (const source of placed) {
+    const play = player(source, faction, stage);
+    const lists = withLoops(play, collector(play.tree, faction, locators, resting, play.event));
+    // 地图上不做老式粒子
+    for (const list of Object.keys(all)) all[list].push(...lists[list]);
   }
-  if (disconnected) {
-    for (const state of Object.values(states)) state.beams = [];
-  } else if (placed.some(({ tree }) => hasGate(tree))) {
-    states.gateOff = { ...at({ ...still, gateOff: true }), beams: [] };
-  }
-  return states;
+  if (disconnected) all.beams = [];
+  return Object.fromEntries(
+    Object.entries(all).map(([list, items]) => [
+      list,
+      items
+        .filter((item) => !unseen(item))
+        .map((item) =>
+          list === 'flares' && size > 0 && Math.min(...item.size) > WIDE * size
+            ? { ...item, behind: true }
+            : item,
+        )
+        .map(({ shown, ...item }) => round(item.loops?.shown ? { ...item, shown } : item)),
+    ]),
+  );
 }
 
 /** 信息窗口刚打开时的灯光：一圈灯边转边亮起来 */
