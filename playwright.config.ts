@@ -1,5 +1,15 @@
+import fs from 'node:fs'
 import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
+
+// Alpine 容器里 Playwright 自带的 glibc 浏览器无法运行，本地可用系统 Chromium；
+// CI 仍使用 npx playwright install chromium 安装的浏览器。
+const systemChromium =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (!process.env.CI && fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
+
+// 容器里没有 XServer，不能打开有头浏览器
+const headless = !!process.env.CI || !process.env.DISPLAY || !!process.env.E2E_HEADLESS
 
 /**
  * Read environment variables from file.
@@ -42,7 +52,7 @@ export default defineConfig({
     trace: 'on-first-retry',
 
     /* Only on CI systems run the tests headless */
-    headless: !!process.env.CI,
+    headless,
   },
 
   /* Configure projects for major browsers */
@@ -51,6 +61,7 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        ...(systemChromium ? { launchOptions: { executablePath: systemChromium } } : {}),
       },
     },
     // CI 只跑 chromium（稳定、快）；本地可以同时跑另外两个
