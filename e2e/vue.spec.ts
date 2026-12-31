@@ -52,6 +52,7 @@ for (const path of [
   '/log-live',
   '/log-room',
   '/overview',
+  '/text-editor',
   '/time',
   '/icons',
 ]) {

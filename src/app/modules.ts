@@ -6,6 +6,7 @@ import agents from '@/modules/agents/manifest';
 import appraisal from '@/modules/appraisal/manifest';
 import battleReport from '@/modules/battle-report/manifest';
 import character from '@/modules/character/manifest';
+import dungeon from '@/modules/dungeon/manifest';
 import epoch from '@/modules/epoch/manifest';
 import fitting from '@/modules/fitting/manifest';
 import industry from '@/modules/industry/manifest';
@@ -20,6 +21,7 @@ import rdf from '@/modules/rdf/manifest';
 import map from '@/modules/map/manifest';
 import reprocess from '@/modules/reprocess/manifest';
 import starbase from '@/modules/starbase/manifest';
+import textEditor from '@/modules/text-editor/manifest';
 import wormhole from '@/modules/wormhole/manifest';
 import icons from '@/modules/icons/manifest';
 
@@ -37,12 +39,14 @@ export const allManifests: ModuleManifest[] = [
   rdf,
   map,
   agents,
+  dungeon,
   wormhole,
   icons,
   battleReport,
   intel,
   logAnalysis,
   overview,
+  textEditor,
   epoch,
   character,
 ];

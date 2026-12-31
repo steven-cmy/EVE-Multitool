@@ -189,7 +189,12 @@ const section = computed(() => {
             </template>
           </div>
         </div>
-        <IntelBio v-if="info.data?.kind === 'corporation'" :text="info.data.description" />
+        <IntelBio
+          v-if="info.data?.kind === 'corporation'"
+          :text="info.data.description"
+          :name="info.data.name"
+          use="corporation"
+        />
       </IntelSection>
 
       <IntelSection :title="$t('intel.memberSection')" v-bind="section">

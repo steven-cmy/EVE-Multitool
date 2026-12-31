@@ -152,6 +152,7 @@
       "failed": "Die Zwischenablage enthält keinen erkannten Charakter, keine Korporation oder Allianz, bitte prüfen und manuell suchen",
       "empty": "Zwischenablage ist leer"
     },
-    "authReason": "Das Infofenster dieses Charakters, dieser Corporation oder Allianz im Spielclient öffnen."
+    "authReason": "Das Infofenster dieses Charakters, dieser Corporation oder Allianz im Spielclient öffnen.",
+    "editBio": "Im Texteditor öffnen"
   }
 }

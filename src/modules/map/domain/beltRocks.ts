@@ -1,6 +1,6 @@
 /** 小行星带拉近后的岩石：模型是客户端里的凡晶石小行星，SDE 没有每块石头的位置，这里沿一段弧摆开 */
 import type { SimplePart } from '@/modules/items';
-import type { Vec3 } from './orbit';
+import type { Vec3 } from '@/shared/orbit/camera';
 
 /** SDE graphics：凡晶石小行星（小）的四种外形 */
 const ROCKS = [32509, 32510, 32511, 32512];

@@ -50,6 +50,8 @@ export function createVariationsCollector() {
     addCorporation(record) {
       for (const trade of record.corporationTrades ?? []) traded.add(trade.typeID);
     },
+    /** NPC 军团买卖清单里的物品；只说明 NPC 做这样东西的买卖，现在有没有卖要看市场 */
+    traded: () => [...traded],
     addBlueprint(record) {
       const activities = record.activities ?? {};
       for (const product of activities.invention?.products ?? []) invented.add(product.typeID);

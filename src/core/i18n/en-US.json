@@ -96,6 +96,10 @@
         "title": "Overview editor",
         "desc": "Edit an overview exported from the game, with a live preview."
       },
+      "textEditor": {
+        "title": "Text editor",
+        "desc": "Write bios, MOTDs, structure and fitting descriptions and see them as the game draws them."
+      },
       "map": {
         "title": "Star map",
         "desc": "2D and 3D map: plan routes and jumps, zoom into a system to see its planets, stargates and stations."
@@ -103,6 +107,10 @@
       "agents": {
         "title": "Agents",
         "desc": "Find agents by level, corporation, location and jumps, and follow epic arcs step by step."
+      },
+      "dungeon": {
+        "title": "Site maps",
+        "desc": "Look up combat sites and missions by name, faction and difficulty, and see their rooms in 3D: gates, sentries, containers and spawn points."
       },
       "wormhole": {
         "title": "Wormholes",
@@ -139,14 +147,14 @@
       "website": "Insurgency corruption and suppression and faction warfare advantage, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
       "client": "Models, textures and effects for the 3D preview, passed on by the backend from CCP’s resource server; landmark positions and asteroid belt ore on the star map",
-      "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
+      "zkill": "Killmails and ISK values for battle reports, pilot intel, maps and the text editor",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
       "evewho": "Corporation member lists and records of members joining and leaving",
       "tripwire": "Wormhole statics and origins",
-      "uniwiki": "Reference for checking some formulas and figures (CC BY-SA)"
+      "uniwiki": "NPCs, waves and drops in sites and missions; reference for checking some formulas and figures (CC BY-SA)"
     },
     "privacyTitle": "Privacy and login",
-    "privacyLocal": "Settings, local fits and caches stay in your browser. Combat logs and overview files are also read only there.",
+    "privacyLocal": "Settings, local fits, text drafts and caches stay in your browser. Combat logs and overview files are also read only there.",
     "privacyScopes": "Login asks only to read your skills. Other permissions are requested when you use them. Corporation permissions are requested only when you pick corporation data or standings on the star map, and what is read stays in your browser. Your login tokens are not sent to this site’s backend.",
     "privacyShared": "An appraisal or battle report is stored on this site’s backend only when you share it, and anyone with the link can open it. Team rooms in log analysis relay per-second summaries and do not save them to disk.",
     "versionTitle": "Versions and backend",
@@ -177,6 +185,106 @@
     "title": "Page not found",
     "description": "The page you are looking for does not exist.",
     "backHome": "Back to home"
+  },
+  "eveText": {
+    "tools": "Formatting tools",
+    "content": "Text",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "colorTool": "Text color",
+    "size": "Font size",
+    "mixed": "Mixed",
+    "alpha": "Opacity",
+    "alphaValue": "Opacity {percent}%",
+    "eyedropper": "Eyedropper",
+    "colorCode": "Color code, opacity first",
+    "apply": "Apply",
+    "clearColor": "Clear color",
+    "link": "Web link",
+    "linkShort": "Link",
+    "linkUrl": "URL",
+    "linkText": "Text to show",
+    "gameLink": "In-game link. The address is kept as it is.",
+    "removeLink": "Remove link",
+    "clearFormat": "Clear format",
+    "clearFormatHint": "Clears font size, color, bold, italic and underline; links stay",
+    "selectFirst": "Select the text to color first.",
+    "gradient": "Gradient",
+    "gradientCost": "Each character gets its own color. This adds {count} characters to the source.",
+    "gradientApply": "Apply gradient",
+    "align": "Align columns",
+    "alignHint": "Splits lines into columns at two or more spaces and adjusts the spaces so the columns line up. Only whole spaces can be added, so a column can be off by up to half a space.",
+    "alignRight": "Align the first column to the right",
+    "selectLines": "Select some lines first",
+    "find": "Find",
+    "findText": "Find",
+    "replaceText": "Replace with",
+    "matchCase": "Match case",
+    "previous": "Previous",
+    "next": "Next",
+    "replace": "Replace",
+    "replaceAll": "Replace all",
+    "undo": "Undo",
+    "redo": "Redo",
+    "source": "Source",
+    "sourceDiffers": "Copying uses the form the game saves, which differs slightly from what is written here.",
+    "sourceTidy": "Convert to the game’s form",
+    "use": {
+      "bio": "Character bio",
+      "corporation": "Corporation description",
+      "bulletin": "Corporation bulletin",
+      "channelMotd": "Channel MOTD",
+      "fleetMotd": "Fleet MOTD",
+      "mail": "Mail",
+      "fitting": "Fitting description",
+      "structure": "Structure bio",
+      "notepad": "Notepad",
+      "calendar": "Calendar event",
+      "recruitment": "Recruitment ad"
+    },
+    "palette": {
+      "game": "In-game palette",
+      "link": "Text and links",
+      "traits": "Ship traits page",
+      "system": "Channel system messages",
+      "recent": "Recently used",
+      "custom": "Custom color"
+    },
+    "color": {
+      "white": "White",
+      "lightGray": "Light gray",
+      "darkGray": "Dark gray",
+      "black": "Black",
+      "yellow": "Yellow",
+      "green": "Green",
+      "red": "Red",
+      "blue": "Blue",
+      "darkYellow": "Dark yellow",
+      "darkGreen": "Dark green",
+      "darkRed": "Dark red",
+      "darkBlue": "Dark blue",
+      "purple": "Purple",
+      "cyan": "Cyan",
+      "magenta": "Magenta",
+      "skyBlue": "Sky blue",
+      "body": "Text",
+      "item": "Links to items, characters, systems, fittings and more",
+      "url": "Web links",
+      "channel": "Channels",
+      "shared": "Overviews, bookmarks, shared settings",
+      "help": "Help pointers",
+      "ad": "Corporation ads",
+      "value": "Values",
+      "heading": "Headings",
+      "note": "Notes",
+      "description": "Description text",
+      "system": "System message"
+    },
+    "gradientEnd": {
+      "from": "Start",
+      "to": "End"
+    }
   },
   "errors": {
     "esiRateLimited": "ESI rate limited. Retry in {seconds} seconds.",
@@ -218,7 +326,9 @@
       "allianceContacts": "Read alliance contacts",
       "fleet": "Read your current fleet",
       "corporationMembers": "Read corporation member locations",
-      "corporationAssets": "Read corporation assets"
+      "corporationAssets": "Read corporation assets",
+      "mailSend": "Send in-game mail",
+      "fleetWrite": "Change the settings of your current fleet"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",
@@ -332,7 +442,12 @@
     "hedbergite": "Hedbergite",
     "bistot": "Bistot",
     "arkonor": "Arkonor",
-    "mercoxit": "Mercoxit"
+    "mercoxit": "Mercoxit",
+    "dreadGuristas": "Dread Guristas",
+    "domination": "Domination",
+    "trueSansha": "True Sansha",
+    "darkBlood": "Dark Blood",
+    "shadowSerpentis": "Shadow Serpentis"
   },
   "waypoint": {
     "send": "Send waypoints to game",
@@ -359,6 +474,10 @@
   "fullView": {
     "enter": "Fullscreen",
     "exit": "Exit fullscreen"
+  },
+  "sidePanel": {
+    "hide": "Collapse panel",
+    "show": "Expand panel"
   },
   "outbound": {
     "title": "Open external website",

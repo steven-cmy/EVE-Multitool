@@ -1,9 +1,15 @@
 <script lang="ts">
 import { computed, defineComponent, h, type VNode } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import { intelRoute } from '@/shared/entity/intelRoute';
 import { outboundHref } from '@/shared/link/outbound';
 import OutboundLink from '@/shared/link/OutboundLink.vue';
-import { eveColorToCss, parseEveHtml, type EveElement, type EveNode } from '@/shared/eve-html/parse';
+import {
+  eveColorToCss,
+  parseEveHtml,
+  type EveElement,
+  type EveNode,
+} from '@/shared/eve-html/parse';
 
 const linkTarget = (element: EveElement): string | undefined => {
   const raw = element.attrs.href ?? element.attrs.url ?? element.attrs[element.tag];
@@ -13,10 +19,15 @@ const linkTarget = (element: EveElement): string | undefined => {
   return outboundHref(raw);
 };
 
-const showInfoType = (element: EveElement): number | undefined => {
+/** 这些类型写的是某一个星系、星域、势力等，不是物品；这里没有页面的只写文字 */
+const NOT_ITEMS = new Set([1, 3, 4, 5, 30]);
+const CORPORATION = 2;
+const showInfoRoute = (element: EveElement): RouteLocationRaw | undefined => {
   const raw = element.attrs.href ?? element.attrs.url ?? element.attrs[element.tag];
-  const match = /^showinfo:(\d+)/i.exec(raw ?? '');
-  return match ? Number(match[1]) : undefined;
+  const [, type = 0, id = 0] = (/^showinfo:(\d+)(?:\/\/(\d+))?/i.exec(raw ?? '') ?? []).map(Number);
+  if (!type || (id && NOT_ITEMS.has(type))) return undefined;
+  if (id && type === CORPORATION) return intelRoute('corporation', id);
+  return { name: 'types-showinfo', params: { typeid: type } };
 };
 
 const styleFor = (element: EveElement): Record<string, string> => {
@@ -66,14 +77,8 @@ const renderNode = (node: EveNode): VNode | string => {
     if (external) {
       return h(OutboundLink, { href: external, style }, () => children);
     }
-    const typeID = showInfoType(node);
-    if (typeID && typeID > 0) {
-      return h(
-        RouterLink,
-        { to: { name: 'types-showinfo', params: { typeid: typeID } }, style },
-        () => children,
-      );
-    }
+    const to = showInfoRoute(node);
+    if (to) return h(RouterLink, { to, style }, () => children);
     return h('span', { style }, children);
   }
   if (tag === 'font' || tag === 'fontsize' || tag === 'color' || tag === 'letterspace') {

@@ -18,6 +18,7 @@ import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import FinePrint from '@/shared/ui/FinePrint.vue';
 import { BLUEPRINT_KIND, useBlueprintKinds } from '../useBlueprintKinds';
+import BlueprintTag from './BlueprintTag.vue';
 import TabError from './TabError.vue';
 
 /** 衍生型：同一变种家族的物品，按元组分组；蓝图列出产物各衍生型的蓝图 */
@@ -119,8 +120,8 @@ const sections = computed(() =>
         >
           <TypeLabel :type-id="entry.typeID" :name="entry.name" :variation="entry.icon" />
           <span v-if="entry.known" class="variations-kinds">
-            <span v-if="entry.known.bp" class="kind-tag" :title="$t('types.blueprint.original')">BPO</span>
-            <span v-if="entry.known.bpc" class="kind-tag" :title="$t('types.blueprint.copy')">BPC</span>
+            <BlueprintTag v-if="entry.known.bp" />
+            <BlueprintTag v-if="entry.known.bpc" copy />
             <span v-if="!entry.known.bp && !entry.known.bpc" class="kind-none">{{
               $t('types.blueprint.unknown')
             }}</span>
@@ -180,13 +181,6 @@ const sections = computed(() =>
   display: inline-flex;
   flex: none;
   gap: var(--s2);
-}
-
-.kind-tag {
-  padding: 0 0.35em;
-  border: 1px solid var(--line);
-  color: var(--text);
-  font-size: var(--t-xs);
 }
 
 .kind-none {

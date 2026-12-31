@@ -2,6 +2,7 @@ import { createCapability } from '../registry';
 import { esiMarketSource } from './esiSource';
 import { isGlobalMarketType, marketLocationFor, marketRegionFor } from './globalMarket';
 import { TRADE_HUBS } from './hubs';
+import { isNpcOrder } from './npcOrder';
 import type {
   UniverseHistory,
   UniverseOrders,
@@ -341,6 +342,37 @@ export async function getUniverseOrders(typeId: number): Promise<UniverseOrders>
     loadedRegions: loaded,
     oldestFetchedAt: Date.now(),
   };
+}
+
+export interface NpcSells {
+  orders: MarketOrder[];
+  /** 其中最旧的数据时间（毫秒） */
+  oldestAt: number;
+}
+
+let npcSells: { typeId: number; expires: number; value: Promise<NpcSells | undefined> } | undefined;
+
+/**
+ * NPC 正在卖的单（全宇宙）。只用能一次给出全部星域的数据源：没有时返回 undefined，请求失败时抛错，
+ * 不像 `getUniverseOrders` 那样改成逐个星域直连。标签的显示条件和内容共用同一次请求。
+ */
+export function getNpcSells(typeId: number): Promise<NpcSells | undefined> {
+  if (npcSells?.typeId === typeId && npcSells.expires > Date.now()) return npcSells.value;
+  const load = async (): Promise<NpcSells | undefined> => {
+    const result = await getMarketSource().getUniverseOrders?.(typeId);
+    return (
+      result && {
+        orders: result.orders.filter((order) => !order.is_buy_order && isNpcOrder(order)),
+        oldestAt: Math.min(result.oldestFetchedAt, result.snapshotOldestAt || Infinity),
+      }
+    );
+  };
+  const value = load().catch((error: unknown) => {
+    if (npcSells?.value === value) npcSells = undefined;
+    throw error;
+  });
+  npcSells = { typeId, expires: Date.now() + MARKET_STATS_TTL_MS, value };
+  return value;
 }
 
 /** 历史走势（星域级日线，按日期升序） */

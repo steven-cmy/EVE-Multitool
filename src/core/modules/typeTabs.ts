@@ -20,6 +20,8 @@ export interface TypeTabContext {
 export interface TypeTabDef {
   /** 标签键，也用作 n-tab-pane 的 name */
   key: string;
+  /** 以前用过的键：地址里写着旧键的照样打开这个标签 */
+  aliases?: readonly string[];
   /** i18n 键 */
   labelKey: string;
   /** 排序：数字小的在前；同数字按登记顺序 */
@@ -38,6 +40,7 @@ export interface TypeTabDef {
 export const SHIP_CATEGORY = 6;
 export const MODULE_CATEGORY = 7;
 export const BLUEPRINT_CATEGORY = 9;
+export const SKILL_CATEGORY = 16;
 
 type TabFlags = Awaited<ReturnType<typeof import('@/core/sde/relations').getTypeTabFlags>>;
 
@@ -67,6 +70,10 @@ export const registerTypeTabs = (defs: readonly TypeTabDef[]): void => {
 export const unregisterTypeTabs = (keys: readonly string[]): void => {
   for (const key of keys) registered.delete(key);
 };
+
+/** 地址里写的标签键 → 现在的键；不认识的原样返回（描述、属性等不在注册表里） */
+export const currentTabKey = (key: string): string =>
+  [...registered.values()].find((def) => def.aliases?.includes(key))?.key ?? key;
 
 /** 当前登记的标签，按 order 排序 */
 export const getTypeTabs = (): TypeTabDef[] =>

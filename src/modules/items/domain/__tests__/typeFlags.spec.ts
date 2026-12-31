@@ -38,6 +38,9 @@ const flags = computeTypeFlags({
   reaction: [16670],
   refinedFrom: [35, 34, 34],
   refinesInto: [1230, 587],
+  npcTraded: [3300, 34, 34],
+  missionReward: [35],
+  dungeonDrop: [38, 37, 38],
 });
 
 describe('computeTypeFlags', () => {
@@ -46,6 +49,9 @@ describe('computeTypeFlags', () => {
     expect(flags.reaction).toEqual([16670]);
     expect(flags.refinedFrom).toEqual([34, 35]);
     expect(flags.refinesInto).toEqual([587, 1230]);
+    expect(flags.npcTraded).toEqual([34, 3300]);
+    expect(flags.missionReward).toEqual([35]);
+    expect(flags.dungeonDrop).toEqual([37, 38]);
   });
 
   it('被使用：材料、有依赖的技能、有武器的弹药、有船的限定装备', () => {

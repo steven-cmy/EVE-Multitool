@@ -152,6 +152,7 @@
       "failed": "The clipboard is not a recognized character, corporation or alliance, check it and search manually",
       "empty": "Clipboard is empty"
     },
-    "authReason": "Open the information window of this character, corporation or alliance in the game client."
+    "authReason": "Open the information window of this character, corporation or alliance in the game client.",
+    "editBio": "Open in the text editor"
   }
 }

@@ -5,6 +5,8 @@
  * 引擎的 `load_esf_link` 接受带或不带 `esf1:` 的形式，这里统一剥掉前缀再交给引擎。
  */
 
+import { FITTING_LINK } from './dna';
+
 export type ImportFormat = 'eft' | 'dna' | 'esi' | 'esf';
 
 /** 从文本或完整 URL 里取出 esf 链接（去掉 esf1: 前缀） */
@@ -79,7 +81,7 @@ export function detectImportFormat(input: string): ImportFormat {
   if (/^\s*[{[]/.test(text) && /"(ship_type_id|items)"\s*:/.test(text)) {
     return 'esi';
   }
-  if (/<url=fitting:/i.test(text) || /^fitting:/i.test(text) || /^\d+:\d+(?:[;:]|$)/.test(text)) {
+  if (FITTING_LINK.test(text) || /^fitting:/i.test(text) || /^\d+:\d+(?:[;:]|$)/.test(text)) {
     return 'dna';
   }
   return 'eft';

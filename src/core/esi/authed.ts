@@ -34,7 +34,13 @@ export class EsiRequestError extends Error {
   constructor(
     readonly kind: EsiErrorKind,
     message: string,
-    readonly details: { status?: number; scope?: string; retryAfterSeconds?: number } = {},
+    readonly details: {
+      status?: number;
+      scope?: string;
+      retryAfterSeconds?: number;
+      /** 写请求被拒绝时 ESI 给的原因（英文原文） */
+      reason?: string;
+    } = {},
   ) {
     super(message);
     this.name = 'EsiRequestError';
@@ -47,6 +53,9 @@ export class EsiRequestError extends Error {
   }
   get retryAfterSeconds() {
     return this.details.retryAfterSeconds;
+  }
+  get reason() {
+    return this.details.reason;
   }
 }
 
@@ -123,7 +132,7 @@ const parseExpires = (value: string | null) => {
 };
 
 interface WriteInit {
-  method: 'POST' | 'DELETE';
+  method: 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
 }
 
@@ -199,14 +208,16 @@ async function requestOnce(
       }
       throw new EsiRequestError('unauthorized', 'Login required', { status: 401 });
     }
+    const reason = (write && (await errorTextOf(response))) || undefined;
     if (response.status === 403) {
       throw new EsiRequestError('missingScope', `Forbidden (scope ${request.scope})`, {
         status: 403,
         scope: request.scope,
+        reason,
       });
     }
     if (response.status === 404) {
-      throw new EsiRequestError('notFound', 'Not found', { status: 404 });
+      throw new EsiRequestError('notFound', 'Not found', { status: 404, reason });
     }
     if (RETRYABLE.has(response.status)) {
       if (!write && serverFailures < MAX_SERVER_RETRIES) {
@@ -216,13 +227,13 @@ async function requestOnce(
       }
       throw new EsiRequestError('server', `ESI server error ${response.status}`, {
         status: response.status,
+        reason,
       });
     }
-    const reason = write ? await errorTextOf(response) : '';
     throw new EsiRequestError(
       'http',
       `ESI request failed: HTTP ${response.status}${reason ? ` ${reason}` : ''}`,
-      { status: response.status },
+      { status: response.status, reason },
     );
   }
 }

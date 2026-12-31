@@ -138,7 +138,7 @@
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
 import { useRepresentatives } from '@/modules/items/ui/browse/useRepresentatives';
 import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
-import { computed, provide, ref, shallowRef, toRef, watch } from 'vue';
+import { computed, onBeforeUnmount, provide, ref, shallowRef, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getGroup,
@@ -162,6 +162,7 @@ import { getSystemRow, systemRowName, type SdeSystemSearchRow } from '@/core/ind
 import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
 import MarketGroupItem, { type GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
 import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
+import { currentTabKey } from '@/core/modules/typeTabs';
 import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
 import { BLUEPRINT_KIND, useBlueprintView } from '@/modules/items/ui/useBlueprintKinds';
 import { BLUEPRINT_ICON } from '@/shared/type/blueprintIcon';
@@ -244,7 +245,8 @@ const selectedId = computed(() => {
 });
 
 /** 地址里指定的标签：对比 / 市场等；没指定时为空。nonce 让同一个物品再点按钮也能重新定位 */
-const queryTab = () => (typeof route.query.tab === 'string' ? route.query.tab : undefined);
+const queryTab = () =>
+  typeof route.query.tab === 'string' ? currentTabKey(route.query.tab) : undefined;
 const detailTab = ref(queryTab());
 /** 详情里先打开哪个标签：指定的 → 这类物品的主要标签（例如虫洞）→ 描述 */
 const initialTab = computed(
@@ -257,8 +259,15 @@ const selectType = (id: number, target = 'description') => {
   const next = target === 'description' ? undefined : target;
   detailTab.value = next;
   detailNonce.value += 1;
-  void router.push({ query: { ...route.query, type: String(id), tab: next } });
+  void router.push({ query: { ...route.query, type: String(id), tab: next, scope: undefined } });
 };
+/** 地址里带着范围的（例如「NPC 出售」的链接）：只有看这个物品的这一次用，不改用户选的 */
+watch(
+  () => (route.query.scope === 'universe' ? selectedId.value : undefined),
+  (id) => market.visit(id ? 'universe' : undefined),
+  { immediate: true },
+);
+onBeforeUnmount(() => market.visit());
 
 watch(
   selectedId,

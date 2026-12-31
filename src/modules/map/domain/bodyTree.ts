@@ -1,5 +1,5 @@
 /** 实体列表的树：卫星在行星下面，两层都按到测距起点的距离排（纯函数） */
-import { distance, type Vec3 } from './orbit';
+import { distance, type Vec3 } from '@/shared/orbit/camera';
 import type { SystemBody } from './systemBodies';
 
 export interface BodyLeaf {

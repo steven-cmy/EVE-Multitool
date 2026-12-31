@@ -12,6 +12,9 @@
  *  - materialIDs  蓝图（制造 / 反应 / 发明）里出现过的材料 typeID
  *  - manufacturing / reaction  有对应蓝图活动的产物 typeID
  *  - refinesInto  自己能精炼出东西的已发布物品 typeID
+ *  - npcTraded    在 NPC 军团买卖清单里的 typeID：NPC 卖单只会出现在这些物品上
+ *  - missionReward  有任务拿它当奖励的 typeID
+ *  - dungeonDrop  wiki 写了有副本掉它的 typeID
  *  - refinedFrom  能由别的已发布物品精炼得到的 typeID（见 createRefiningCollector）
  */
 const SHIP_CATEGORY_ID = 6;
@@ -31,6 +34,9 @@ export function computeTypeFlags({
   reaction,
   refinedFrom,
   refinesInto,
+  npcTraded,
+  missionReward,
+  dungeonDrop,
 }) {
   const usedBy = new Set(materialIDs);
   const usedWith = new Set();
@@ -81,6 +87,9 @@ export function computeTypeFlags({
     usedWith: sorted(usedWith),
     refinedFrom: sorted(new Set(refinedFrom)),
     refinesInto: sorted(new Set(refinesInto)),
+    npcTraded: sorted(new Set(npcTraded)),
+    missionReward: sorted(new Set(missionReward)),
+    dungeonDrop: sorted(new Set(dungeonDrop)),
   };
 }
 

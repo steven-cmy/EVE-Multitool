@@ -1,6 +1,6 @@
 import { PerspectiveCamera, type Texture, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cameraAxes, focalLength, toCamera, toScreen } from '@/modules/map/domain/orbit';
+import { cameraAxes, focalLength, toCamera, toScreen } from '@/shared/orbit/camera';
 import type { MapPackIndex } from '../../../../../../scripts/map-models/build.mjs';
 import { joinFile, splitFile } from '../../../../../../scripts/map-models/container.mjs';
 import { meshFile } from '../../../../../../scripts/map-models/model.mjs';

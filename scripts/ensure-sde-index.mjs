@@ -19,6 +19,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOM_FILES } from './dungeons.mjs';
 import { generatorHash, generatorOutdated, writeGeneratorStamp } from './sdeGenerator.mjs';
 
 const REQUIRED = [
@@ -55,6 +56,11 @@ const REQUIRED = [
   'agent-names-ja.json',
   'agent-names-ko.json',
   'epic-arcs.json',
+  'mission-rewards.json',
+  'dungeons.json',
+  'dungeon-npcs.json',
+  'dungeon-drops.json',
+  ...ROOM_FILES,
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';

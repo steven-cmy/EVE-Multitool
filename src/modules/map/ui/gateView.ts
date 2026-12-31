@@ -10,7 +10,7 @@ import {
   type LightPath,
   type RouteLine,
 } from '../domain/gateLines';
-import type { Vec3 } from '../domain/orbit';
+import type { Vec3 } from '@/shared/orbit/camera';
 import type { SystemBody } from '../domain/systemBodies';
 
 /** 堵门的标记 */

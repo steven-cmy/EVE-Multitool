@@ -3,7 +3,7 @@
  * 滑多远按画面算，不按星系之间的真实距离。背景里的星系按真实坐标从旁边经过。
  */
 import type { Spot } from './gateLines';
-import { add, length, scale, subtract, type Vec3 } from './orbit';
+import { add, length, scale, subtract, type Vec3 } from '@/shared/orbit/camera';
 
 /** 画面上的位置都从画面中间量，x 向右、y 向下（像素） */
 export interface Slide {

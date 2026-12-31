@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** 系内地图里按特效按钮：模型没准备好时先记着，看不见时移过去 */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { facingOf } from '../../domain/facing';
 import type { SystemBody } from '../../domain/systemBodies';
 import { SystemMap } from '../systemMap';
 
@@ -36,6 +37,10 @@ vi.mock('@/modules/items', () => ({
 const gate = {
   ...{ id: 2, kind: 'gate', name: 'g', typeID: 1, typeName: '', position: [1e12, 0, 0] },
   model: { radius: 6000, graphicID: 1 },
+} as unknown as SystemBody;
+const station = {
+  ...{ id: 60003760, kind: 'station', name: 'Jita IV - Moon 4', typeID: 1, typeName: '' },
+  ...{ position: [2e12, 0, 0], model: { radius: 7e4, graphicID: 3 } },
 } as unknown as SystemBody;
 const star = {
   ...{ id: 1, kind: 'star', name: 's', typeID: 0, typeName: '', position: [0, 0, 0], radius: 1e8 },
@@ -107,4 +112,12 @@ it('这台设备画不了模型时提示失败，再按也一样，不会一直�
   map.press(2, 'cloud', 72000, true);
   expect(onShow).toHaveBeenLastCalledWith(2, 'failed');
   setup.works = true;
+});
+
+it('游戏里单独摆过朝向的，模型跟着转；没写的星门照旧正对目的地', () => {
+  const partOf = (body: SystemBody) => map['partsOf'](body)[0]!;
+  expect(partOf(station)).toEqual({ graphicID: 3, rotation: facingOf(60003760) });
+  expect(partOf({ ...station, id: 60000001 }).rotation).toBeUndefined();
+  expect(partOf(gate).rotation).toBeUndefined();
+  expect(partOf({ ...gate, id: 50016490 }).rotation).toEqual(facingOf(50016490));
 });

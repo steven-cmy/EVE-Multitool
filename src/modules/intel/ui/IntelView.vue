@@ -88,7 +88,12 @@ const age = computed(() => {
             </p>
           </div>
         </div>
-        <IntelBio v-if="character.data" :text="character.data.description" />
+        <IntelBio
+          v-if="character.data"
+          :text="character.data.description"
+          :name="character.data.name"
+          use="bio"
+        />
       </IntelSection>
 
       <IntelSection

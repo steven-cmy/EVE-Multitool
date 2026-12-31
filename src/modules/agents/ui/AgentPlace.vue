@@ -34,7 +34,7 @@ import LocationLink from '@/shared/location/LocationLink.vue';
 import { displaySecurity, securityColor } from '@/shared/route/security';
 import type { AgentSite } from '../domain/data';
 import { useAgentText } from './useAgentText';
-import { useSystems } from './useSystems';
+import { useSystems } from '@/shared/location/useSystems';
 
 /** 代理人在哪里：空间站或太空信标，下面是星系；两样都没有时只写星系 */
 const props = defineProps<{ systemId: number; stationId?: number; site?: AgentSite }>();

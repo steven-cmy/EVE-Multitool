@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "统合部"
+      },
+      "site": {
+        "menu": "副本",
+        "remove": "删除",
+        "room": "第 {number} 间",
+        "wave": "第 {number} 波",
+        "arrival": "进场时已经在",
+        "sentries": "炮台",
+        "later": "后来的增援",
+        "unknown": "没有写第几波",
+        "all": "全部"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "缺少 EFT 首行：应为 [舰船, 装配名]",
       "xmlInvalid": "装配 XML 无效",
       "xmlEmpty": "XML 里没有装配",
-      "unknownShip": "无法识别的舰船：{name}"
+      "unknownShip": "无法识别的舰船：{name}",
+      "structureFit": "这是建筑的装配，这里只能用舰船。"
     },
     "historyLabels": {
       "initial": "初始",
@@ -459,14 +471,21 @@
       "problem": {
         "empty": "装配里没有可以保存的物品。",
         "tooMany": "物品有 {count} 项，超过 ESI 的上限 {max} 项。",
-        "name": "名称需要 1 到 {max} 个字。"
+        "name": "名称需要 1 到 {max} 个字。",
+        "description": "描述有 {count} 个字符，超过 {max} 的上限。请在“另存为”里缩短描述，再选择覆盖原来那份。"
       },
       "error": {
         "unauthorized": "登录已失效，请重新登录。",
         "missingScope": "没有权限，请重新授权。",
         "rateLimited": "ESI 正在限速，请 {seconds} 秒后再试。",
         "other": "请求失败：{message}"
-      }
+      },
+      "description": "描述（可选）",
+      "descriptionLong": "描述超过 {max} 个字符，请缩短后再保存。标签也占字数。",
+      "overwrite": "覆盖游戏里原来的“{name}”",
+      "overwriteNote": "ESI 不能直接修改装配：会先保存新的一份，成功后再删除原来的。",
+      "fullEditor": "在完整编辑器里打开",
+      "tabGone": "原来的装配标签页已经关闭，描述没有带回。文字还在文本编辑器的草稿里。"
     },
     "structure": {
       "title": "建筑",

@@ -768,11 +768,13 @@
       v-model:show="showSaveAs"
       :name="fitName"
       :sections="sections"
-      :character-id="activeTab?.esi?.characterId"
+      :link="activeTab?.esi"
+      :form="saveForm"
       :mutated="mutatedCount(fit)"
       :busy="busy"
       :error="esiNotice"
       @save="saveAs"
+      @open-editor="editInFull"
     />
 
     <n-modal
@@ -1486,6 +1488,9 @@ const {
   busy,
   esiNotice,
   showSaveAs,
+  saveForm,
+  editInFull,
+  resumeEditing,
   question,
   answer,
   unsavedTabs,
@@ -1512,6 +1517,7 @@ const {
   showBrowser,
   flash,
   i18n,
+  router,
   activateTab,
   closeTab,
   persistTabs,
@@ -1598,6 +1604,7 @@ onMounted(async () => {
   bindViewport();
 
   restoreTabs();
+  resumeEditing();
   window.addEventListener('pagehide', flushTabs);
   try {
     const savedView = localStorage.getItem('fitting-view-mode');

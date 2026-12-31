@@ -26,7 +26,7 @@ import {
   toScreen,
   type Camera,
   type Vec3,
-} from '../domain/orbit';
+} from '@/shared/orbit/camera';
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
 import {
@@ -47,6 +47,7 @@ import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
+import { facingOf } from '../domain/facing';
 import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
 import {
   flatOnWay,
@@ -60,8 +61,8 @@ import {
 } from '../domain/journey';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
-import { canvasFont, whenMapFontsReady } from './mapFont';
-import { MapZoom } from './mapZoom';
+import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
+import { MapZoom } from '@/shared/orbit/mapZoom';
 import { preloadAllowed } from '@/shared/preload/preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 import { SkyLayer } from './skyLayer';
@@ -2021,7 +2022,7 @@ export class SystemMap {
       if (!graphicID || !model?.radius) return [];
       const line = kind === 'gate' ? this.gateLine(id) : undefined;
       const far = line && this.farOf(line);
-      return [{ graphicID, rotation: far && gateTurn(position, far) }];
+      return [{ graphicID, rotation: facingOf(id) ?? (far && gateTurn(position, far)) }];
     }
     if (kind !== 'belt') return [];
     let rocks = this.rocks.get(id);

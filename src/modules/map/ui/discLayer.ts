@@ -1,4 +1,4 @@
-import { canvasFont } from './mapFont';
+import { canvasFont } from '@/shared/orbit/canvasFont';
 /**
  * 2D 星图放大后的显示方式，和游戏里一样：星系从小点变成同样大小的圆，圆里写数值，
  * 选中的变成菱形，跨星域的连线在星系旁边加箭头。圆由 WebGL 画，数字、菱形和箭头画在这一层。

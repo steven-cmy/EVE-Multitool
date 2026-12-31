@@ -13,16 +13,16 @@
 
 ## SDE 索引（前端数据）
 
-前端用到 33 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
+前端用到 67 个由 SDE 和游戏客户端派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单、副本地图等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
 
-- 生成：只访问 `sde.evetech.net`（每次 38 个左右的 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
-- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，33 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
-- 地标位置和小行星带矿石来自游戏客户端，生成时还要能访问 `binaries.eveonline.com` 和 `resources.eveonline.com`（最多约 25 MB）。取不到或格式变了不影响其他文件：矿石沿用上一份，没有上一份时页面提示加载失败，每次检查时再试；地标按附近的星系推算
+- 生成：只访问 `sde.evetech.net`（每次 40 个左右的 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
+- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，66 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- 地标位置、小行星带矿石和副本的房间来自游戏客户端，生成时还要能访问 `binaries.eveonline.com` 和 `resources.eveonline.com`（最多约 35 MB）。取不到或格式变了不影响其他文件：矿石和副本沿用上一份，没有上一份时页面提示加载失败，每次检查时再试；地标按附近的星系推算
 - `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
 - 系内地图的模型：每次检查完 SDE，`sde-index` 接着看游戏客户端有没有更新，更新过才把星门、空间站和小行星重新打包到 `<SDE_DATA_PATH>/models/`，`web` 从 `/map-models/` 提供。
   - 第一次要从 `resources.eveonline.com` 下载约 350 MB（放在容器的临时目录，用完就删），本机实测处理约 1 分钟，另加下载的时间；以后只下载改过的。成品约 70 MB。
-  - 解码最大的模型时最多用到 2.5 GB 内存，所以 `mem_limit` 是 3g；这是上限，不是一直占着。日志最后一行写着有几种外观因为太大没打包（`looks too big`），应该是 0。
+  - 解码最大的模型时最多用到 2.6 GB 内存，所以 `mem_limit` 是 3g；这是上限，不是一直占着。日志最后一行写着有几种外观因为太大没打包（`looks too big`），应该是 0。
   - 失败只写日志（`docker logs eve-multitool-sde-index-1`，看 `[map-models]` 和 `map models failed`），原来的那份照用，不影响索引和健康检查，第二天再试。还没有成品时地图用原来的做法，功能不受影响。
   - 要重来：删掉 `<SDE_DATA_PATH>/models/`，重启 `sde-index` 容器。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。

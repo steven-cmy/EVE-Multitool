@@ -4,7 +4,7 @@ import type { Localized, SdeLang } from '@/core/sde/types';
 import type { Agent, AgentData } from '../domain/data';
 import { plain } from '../domain/filter';
 import { loadEnglishNames } from '../domain/load';
-import { useSystems } from './useSystems';
+import { useSystems } from '@/shared/location/useSystems';
 
 /**
  * 每个代理人可以搜到的文字：名字、军团、空间站或信标、星系、科研领域，当前语言和英文都有。

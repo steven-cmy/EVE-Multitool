@@ -8,6 +8,9 @@ export interface TypeFlagsInput {
   reaction: Iterable<number>;
   refinedFrom: Iterable<number>;
   refinesInto: Iterable<number>;
+  npcTraded: Iterable<number>;
+  missionReward: Iterable<number>;
+  dungeonDrop: Iterable<number>;
 }
 
 export interface TypeFlagsResult {
@@ -17,6 +20,9 @@ export interface TypeFlagsResult {
   usedWith: number[];
   refinedFrom: number[];
   refinesInto: number[];
+  npcTraded: number[];
+  missionReward: number[];
+  dungeonDrop: number[];
 }
 
 export function computeTypeFlags(input: TypeFlagsInput): TypeFlagsResult;

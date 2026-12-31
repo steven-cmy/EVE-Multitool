@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { formatDistance } from '../domain/orbit';
+import { formatDistance } from '@/shared/orbit/camera';
 import type { SystemBody } from '../domain/systemBodies';
 
 /** 实体列表里的一行 */

@@ -481,10 +481,6 @@
       "reset": "시점 초기화",
       "copyName": "성계 이름 복사"
     },
-    "panels": {
-      "hide": "패널 접기",
-      "show": "패널 펼치기"
-    },
     "place": {
       "filter": "중간 도킹",
       "filters": {

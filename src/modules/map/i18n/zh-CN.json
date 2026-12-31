@@ -481,10 +481,6 @@
       "reset": "重置视角",
       "copyName": "复制星系名"
     },
-    "panels": {
-      "hide": "收起面板",
-      "show": "展开面板"
-    },
     "place": {
       "filter": "中途停靠",
       "filters": {
