@@ -235,9 +235,9 @@
     "retry": "重试",
     "sources": {
       "direct": "远程购买",
-      "directHow": "可以在游戏的技能窗口直接购买，买后自动吸收。比 NPC 卖价贵，以游戏内显示为准。",
-      "directPrice": "NPC 最低卖价",
-      "directNote": "游戏数据没有写哪些技能能直接购买，这里按现在有 NPC 卖单推断。",
+      "directHow": "可以在游戏的技能窗口直接购买，买后自动吸收。",
+      "directPrice": "远程价格",
+      "directNote": "规则来自 {wiki}：只有 NPC 在市场上卖的技能书能远程购买，价格总是比 NPC 市场价高 {percent}。",
       "npc": "NPC 出售",
       "lp": "LP 兑换",
       "mission": "任务奖励",
@@ -259,7 +259,9 @@
       "less": "收起",
       "dungeonNote": "wiki 没写到的副本不在这里。来源：",
       "room": "第 {number} 间",
-      "roomUnknown": "对不上是哪一间"
+      "roomUnknown": "对不上是哪一间",
+      "directNpc": "NPC 最低卖价",
+      "directMarkup": "贵 {percent}"
     },
     "lp": {
       "empty": "没有兑换方式。",

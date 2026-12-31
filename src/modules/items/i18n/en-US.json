@@ -235,9 +235,9 @@
     "retry": "Retry",
     "sources": {
       "direct": "Direct purchase",
-      "directHow": "Can be bought directly in the in-game Skills window and is injected automatically. It costs more than the NPC price; the price shown in game applies.",
-      "directPrice": "Lowest NPC sell price",
-      "directNote": "The game data does not say which skills can be bought directly. This is inferred from current NPC sell orders.",
+      "directHow": "Can be bought directly in the in-game Skills window and is injected automatically.",
+      "directPrice": "Direct purchase price",
+      "directNote": "Rule from {wiki}: only skillbooks that NPCs sell on the market can be bought directly, always at {percent} above the NPC market price.",
       "npc": "Sold by NPCs",
       "lp": "LP store",
       "mission": "Mission rewards",
@@ -259,7 +259,9 @@
       "less": "Show less",
       "dungeonNote": "Sites the wiki does not describe are not listed. Source:",
       "room": "Room {number}",
-      "roomUnknown": "Room not matched"
+      "roomUnknown": "Room not matched",
+      "directNpc": "Lowest NPC sell price",
+      "directMarkup": "{percent} more"
     },
     "lp": {
       "empty": "No LP store offers.",

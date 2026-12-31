@@ -235,9 +235,9 @@
     "retry": "再試行",
     "sources": {
       "direct": "直接購入",
-      "directHow": "ゲーム内のスキルウィンドウで直接購入でき、自動的に注入されます。NPCの販売価格より高く、実際の価格はゲーム内の表示に従います。",
-      "directPrice": "NPCの最安販売価格",
-      "directNote": "直接購入できるスキルはゲームデータに記載されていないため、現在のNPCの売り注文から推定しています。",
+      "directHow": "ゲーム内のスキルウィンドウで直接購入でき、自動的に注入されます。",
+      "directPrice": "直接購入価格",
+      "directNote": "{wiki}による規則：直接購入できるのはNPCがマーケットで販売しているスキルブックだけで、価格は常にNPCの市場価格より{percent}高くなります。",
       "npc": "NPCの販売",
       "lp": "LP交換",
       "mission": "ミッション報酬",
@@ -259,7 +259,9 @@
       "less": "折りたたむ",
       "dungeonNote": "wikiに記載のないサイトは表示されません。出典：",
       "room": "第{number}室",
-      "roomUnknown": "部屋を特定できません"
+      "roomUnknown": "部屋を特定できません",
+      "directNpc": "NPCの最安販売価格",
+      "directMarkup": "{percent}割高"
     },
     "lp": {
       "empty": "交換できるオファーはありません。",

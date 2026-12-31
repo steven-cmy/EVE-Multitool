@@ -233,7 +233,7 @@ describe('SourcesTab', () => {
     expect(many.text()).toContain('Station 11');
   });
 
-  it('技能：NPC 在卖的最前面多一块远程购买，写出 NPC 最低卖价', async () => {
+  it('技能：NPC 在卖的最前面多一块远程购买，价格是 NPC 最低卖价加三成', async () => {
     lpStore([]);
     await (
       await goOnline()
@@ -243,7 +243,12 @@ describe('SourcesTab', () => {
     const wrapper = await render({ type: skill });
     expect(blocks(wrapper)).toEqual(['source-direct', 'source-npc']);
     expect(wrapper.find('[data-test=source-direct]').text()).toContain(en.types.sources.directHow);
-    expect(wrapper.find('[data-test=direct-price]').text()).toContain('20000.00');
+    expect(wrapper.find('[data-test=direct-price]').text()).toMatch(
+      /26000\.00.*20000\.00.*30% more/s,
+    );
+    expect(wrapper.find('[data-test=source-direct] a').attributes('href')).toContain(
+      'Skillbook_Program_Seeded_Price',
+    );
     sells();
     expect(blocks(await render({ type: skill }))).toEqual([]);
   });

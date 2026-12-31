@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isBackendOnline } from '@/core/backend';
 import { pricesCapability, setMarketSource } from '@/core/capabilities/prices';
 import type { SdeType } from '@/core/sde';
-import { isDirectSkill } from '../directSkills';
+import { directPrice, isDirectSkill } from '../directSkills';
 import { hasSource } from '../sources';
 
 vi.mock('@/core/backend', async (original) => ({
@@ -75,4 +75,8 @@ describe('和 NPC 出售共用卖单', () => {
     expect(await both(type(16))).toEqual([false, false]);
     expect(universe).toHaveBeenCalledTimes(1);
   });
+});
+
+it('直接购买比 NPC 卖价贵三成', () => {
+  expect([35_000, 550_000_000].map(directPrice)).toEqual([45_500, 715_000_000]);
 });

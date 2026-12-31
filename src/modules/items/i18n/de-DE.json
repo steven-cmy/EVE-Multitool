@@ -235,9 +235,9 @@
     "retry": "Erneut versuchen",
     "sources": {
       "direct": "Direktkauf",
-      "directHow": "Kann im Spiel direkt im Skillfenster gekauft werden und wird automatisch injiziert. Teurer als der NPC-Preis; es gilt der im Spiel angezeigte Preis.",
-      "directPrice": "Niedrigster NPC-Verkaufspreis",
-      "directNote": "Welche Skills direkt gekauft werden können, steht nicht in den Spieldaten. Die Angabe ist aus aktuellen NPC-Verkaufsaufträgen abgeleitet.",
+      "directHow": "Kann im Spiel direkt im Skillfenster gekauft werden und wird automatisch injiziert.",
+      "directPrice": "Preis im Direktkauf",
+      "directNote": "Regel laut {wiki}: Nur Skillbücher, die NPCs am Markt verkaufen, sind direkt kaufbar, immer {percent} über dem NPC-Marktpreis.",
       "npc": "Von NPCs verkauft",
       "lp": "LP-Laden",
       "mission": "Missionsbelohnungen",
@@ -259,7 +259,9 @@
       "less": "Weniger anzeigen",
       "dungeonNote": "Einsatzorte, die das Wiki nicht beschreibt, fehlen hier. Quelle:",
       "room": "Raum {number}",
-      "roomUnknown": "Raum nicht zugeordnet"
+      "roomUnknown": "Raum nicht zugeordnet",
+      "directNpc": "Niedrigster NPC-Verkaufspreis",
+      "directMarkup": "{percent} teurer"
     },
     "lp": {
       "empty": "Keine Angebote im LP-Laden.",

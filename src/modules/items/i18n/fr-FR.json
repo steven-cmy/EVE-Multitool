@@ -235,9 +235,9 @@
     "retry": "Réessayer",
     "sources": {
       "direct": "Achat direct",
-      "directHow": "Peut être achetée directement dans la fenêtre des compétences du jeu et est injectée automatiquement. Elle coûte plus cher que le prix des PNJ ; le prix affiché en jeu fait foi.",
-      "directPrice": "Prix de vente PNJ le plus bas",
-      "directNote": "Les données du jeu n'indiquent pas quelles compétences peuvent être achetées directement. Cette information est déduite des ordres de vente actuels des PNJ.",
+      "directHow": "Peut être achetée directement dans la fenêtre des compétences du jeu et est injectée automatiquement.",
+      "directPrice": "Prix d’achat direct",
+      "directNote": "Règle selon {wiki} : seuls les livres de compétences vendus par les PNJ sur le marché peuvent être achetés directement, toujours {percent} au-dessus du prix des PNJ.",
       "npc": "Vendu par des PNJ",
       "lp": "Boutique LP",
       "mission": "Récompenses de mission",
@@ -259,7 +259,9 @@
       "less": "Réduire",
       "dungeonNote": "Les sites que le wiki ne décrit pas ne figurent pas ici. Source :",
       "room": "Salle {number}",
-      "roomUnknown": "Salle non identifiée"
+      "roomUnknown": "Salle non identifiée",
+      "directNpc": "Prix de vente PNJ le plus bas",
+      "directMarkup": "{percent} plus cher"
     },
     "lp": {
       "empty": "Aucune offre en LP.",
