@@ -12,7 +12,7 @@
     "noKind": "Non précisé",
     "unknown": "Inconnue",
     "source": "Les sites, missions et récompenses viennent du SDE, les salles et objets du client du jeu. Les PNJ, vagues et butins viennent d’EVE University Wiki, qui ne couvre pas tous les sites.",
-    "fine": "Données des salles du client {client}.",
+    "fine": "Données des salles du client {client}. Les cercles rouges sont des points d’apparition possibles ; leur taille est indicative.",
     "filter": {
       "search": "Nom, aussi en anglais",
       "kind": "Type",
@@ -47,10 +47,12 @@
       "sentry": "Tourelle",
       "box": "Conteneur",
       "boss": "Structure de commandant",
+      "spawn": "Point d’apparition",
       "ore": "Minerai et glace",
       "structure": "Autres structures",
       "cloud": "Nuage"
     },
+    "spawnNote": "Des PNJ peuvent apparaître aux points d’apparition ; le groupe et la vague sont inconnus. La position est déduite des déclencheurs du client et la taille du cercle est indicative.",
     "room": {
       "name": "Salle {number}",
       "all": "Vue d’ensemble",
@@ -100,7 +102,7 @@
     "sources": {
       "title": "Sources",
       "client": "Salles, objets, restrictions de vaisseaux et messages à l’entrée : client {client}. Noms et récompenses : SDE. © CCP hf.",
-      "guess": "Déduits, absents du client : l’arrivée derrière un portail, les destinations marquées comme déduites et l’affichage du message à l’entrée de la salle.",
+      "guess": "Déduits, absents du client : les points d’apparition, l’arrivée derrière un portail, les destinations marquées comme déduites et l’affichage du message à l’entrée de la salle.",
       "wiki": "PNJ, vagues et butin :"
     },
     "rats": {

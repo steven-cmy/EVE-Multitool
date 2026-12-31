@@ -111,7 +111,7 @@ it('进了一间直接按波次列出这一间的怪；点一行画出距离', a
   expect(waves[0]!.text()).toContain('On arrival');
   expect(waves[0]!.text()).toContain('30 km from the landing point');
   expect(waves[0]!.text()).toContain('7 × Frigate (1 of 2 types)');
-  expect(wrapper.text()).not.toMatch(/spawn point|direction|o'clock/i);
+  expect(rats.text()).not.toMatch(/spawn point|direction|o'clock/i);
   expect(scene.rats!.bands).toEqual([]);
   const [frigate, boss] = waves[0]!.findAll('[data-test="rat"]');
   await frigate!.get('button').trigger('click');
@@ -173,6 +173,25 @@ it('点列表里的一样东西，图移过去；炮台写数值', async () => {
   expect(wrapper.get('[data-test="thing"]').findAll('[data-test="rat"]')).toHaveLength(1);
 });
 
+it('刷怪点：图例写明只是可能的位置，可以关掉；选中只写距离，不写是哪群怪', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
+  await wrapper.get('[data-test="options"]').trigger('click');
+  expect(wrapper.get('[data-test="kind-spawn"]').text()).toBe('Spawn point 2');
+  expect(wrapper.get('[data-test="spawn-note"]').text()).toContain(
+    'which group or wave is unknown',
+  );
+  const row = wrapper.findAll('.things button').find((one) => one.text().includes('Spawn point'))!;
+  await row.trigger('click');
+  const card = wrapper.get('[data-test="thing"]');
+  expect(card.text()).toContain('10 km from the landing point');
+  expect(card.text()).toContain('which group or wave is unknown');
+  expect(card.findAll('[data-test="rat"]')).toHaveLength(0);
+  expect(scene.rats!.bands).toEqual([]);
+  expect(wrapper.findAll('.rat.on')).toHaveLength(0);
+  await wrapper.get('[data-test="kind-spawn"]').trigger('click');
+  expect([...scene.options!.hidden]).toEqual(['spawn']);
+});
+
 it('这一间没有写怪的说清楚；数据读不到可以重试', async () => {
   const several = await mountAt(DungeonView, '/dungeons/102');
   expect(several.wrapper.get('[data-test="room-rats"]').text()).toContain('Several versions');
@@ -224,9 +243,7 @@ it('任务：写出奖励和物品可能在哪，一点就去那一间把箱子�
 it('同名的其他版本写副本名和特征，自己的标题下面也写；难度带刻度', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101');
   await wrapper.get('[data-test="panel-info"]').trigger('click');
-  expect(wrapper.get('[data-test="feature"]').text()).toBe(
-    '3 rooms · Sentry 1 · Container 1',
-  );
+  expect(wrapper.get('[data-test="feature"]').text()).toBe('3 rooms · Sentry 1 · Container 1');
   const text = wrapper.get('[role="tabpanel"]').text();
   expect(text).toContain('3 / 5');
   expect(wrapper.get('[data-test="anomaly"]').text()).toBe('5 / 10');

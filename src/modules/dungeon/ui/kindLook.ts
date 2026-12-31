@@ -13,6 +13,7 @@ export const KIND_LOOK: Record<Kind, Look> = {
   sentry: { icon: 'destructiblesentry', color: '#ff9f43' },
   box: { icon: 'containercargo', color: '#7dff9a' },
   boss: { icon: 'spawncontainer', color: '#ffe066' },
+  spawn: RAT_LOOK,
   ore: { icon: 'asteroidmedium', color: '#c8a26a' },
   structure: { icon: 'largecollidablestructure', color: '#9aa7ba' },
   cloud: { icon: 'harvestablecloud', color: '#6f86a8' },

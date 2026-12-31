@@ -12,7 +12,7 @@
     "noKind": "Sin especificar",
     "unknown": "Desconocida",
     "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Los PNJ, las oleadas y el botín proceden de EVE University Wiki, que no cubre todos los emplazamientos.",
-    "fine": "Datos de las salas del cliente {client}.",
+    "fine": "Datos de las salas del cliente {client}. Los círculos rojos son posibles puntos de aparición; su tamaño es solo orientativo.",
     "filter": {
       "search": "Nombre, también en inglés",
       "kind": "Tipo",
@@ -47,10 +47,12 @@
       "sentry": "Torreta",
       "box": "Contenedor",
       "boss": "Estructura de supervisor",
+      "spawn": "Punto de aparición",
       "ore": "Mineral y hielo",
       "structure": "Otras estructuras",
       "cloud": "Nube"
     },
+    "spawnNote": "En los puntos de aparición pueden aparecer PNJ; no se sabe qué grupo ni qué oleada. La posición se deduce de los activadores del cliente y el tamaño del círculo es solo orientativo.",
     "room": {
       "name": "Sala {number}",
       "all": "Vista general",
@@ -100,7 +102,7 @@
     "sources": {
       "title": "Fuentes",
       "client": "Salas, objetos, restricciones de naves y mensajes al entrar: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
-      "guess": "Deducido, no figura en el cliente: la llegada tras un portal, los destinos marcados como deducidos y que el mensaje aparece al entrar en la sala.",
+      "guess": "Deducido, no figura en el cliente: los puntos de aparición, la llegada tras un portal, los destinos marcados como deducidos y que el mensaje aparece al entrar en la sala.",
       "wiki": "PNJ, oleadas y botín:"
     },
     "rats": {
