@@ -164,20 +164,14 @@
                 <div class="fw-ship-info">
                   <b>{{ typeName(fit.ship.type_id) }}</b>
                   <p v-if="shipInfo.loading">{{ i18n.t('fitting.loading') }}</p>
-                  <EveHtml v-else-if="shipInfo.description" :text="shipInfo.description" />
+                  <EveHtml
+                    v-else-if="shipInfo.description"
+                    :text="shipInfo.description"
+                    :style="{ color: descriptionColor }"
+                  />
                   <template v-if="shipInfo.bonuses.length > 0">
                     <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
-                    <div
-                      v-for="(bonus, index) in shipInfo.bonuses"
-                      :key="index"
-                      class="fw-ship-bonus"
-                    >
-                      <span v-if="bonus.title" class="fw-ship-bonus-title">{{ bonus.title }}</span>
-                      <span v-if="bonus.value" class="fw-ship-bonus-value num">{{
-                        bonus.value
-                      }}</span>
-                      <EveHtml v-if="bonus.text" :text="bonus.text" class="fw-ship-bonus-text" />
-                    </div>
+                    <TraitList :groups="shipInfo.bonuses" />
                   </template>
                 </div>
               </n-popover>
@@ -868,6 +862,8 @@ import type { FitHistoryEntry } from '@/modules/fitting/ui/useFitHistory';
 import HistoryStrip from '@/modules/fitting/ui/HistoryStrip.vue';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
+import TraitList from '@/shared/type/TraitList.vue';
+import { cssColor, TRAIT_COLORS } from '@/shared/eve-text/palette';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import { useFitPreview } from '@/modules/fitting/ui/useFitPreview';
 import { blockingViolation } from '@/modules/fitting/domain/placement';
@@ -914,6 +910,7 @@ import { useFitEsi } from '@/modules/fitting/ui/useFitEsi';
 import { mutatedCount } from '@/modules/fitting/domain/esiFitting';
 import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
 
+const descriptionColor = cssColor(TRAIT_COLORS.description);
 const {
   CURRENT_KEY,
   TABS_KEY,
@@ -2026,26 +2023,6 @@ onBeforeUnmount(() => {
   font-size: var(--t-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.fw-ship-bonus {
-  display: flex;
-  gap: 6px;
-  line-height: 1.45;
-}
-
-.fw-ship-bonus-title {
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.fw-ship-bonus-value {
-  flex: 0 0 auto;
-  color: var(--text);
-}
-
-.fw-ship-bonus-text {
-  flex: 1 1 auto;
 }
 
 .fw-empty-ship {

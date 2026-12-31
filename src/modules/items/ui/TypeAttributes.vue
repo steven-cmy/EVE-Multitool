@@ -23,6 +23,7 @@ import EveHtml from '@/shared/ui/EveHtml.vue';
 import { TypeMarketPanel } from '@/modules/market';
 import { isMarketTradable } from '@/modules/market';
 import TypeBonuses from './TypeBonuses.vue';
+import { cssColor, TRAIT_COLORS } from '@/shared/eve-text/palette';
 import ResistBar from '@/shared/fit/ResistBar.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import {
@@ -185,6 +186,8 @@ watch([loading, canCompare, hasAttributes], () => {
     (activeTab.value === 'attributes' && !hasAttributes.value);
   if (missing) activeTab.value = 'description';
 });
+
+const descriptionColor = cssColor(TRAIT_COLORS.description);
 </script>
 
 <template>
@@ -194,7 +197,9 @@ watch([loading, canCompare, hasAttributes], () => {
 
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
       <div class="type-overview">
-        <div class="prose"><EveHtml :text="description" /></div>
+        <div class="prose" :style="{ color: descriptionColor }">
+          <EveHtml :text="description" />
+        </div>
         <TypeBonuses v-if="hasBonuses" class="type-overview-bonuses" :bonus="bonus" :units="units" />
       </div>
     </n-tab-pane>

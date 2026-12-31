@@ -274,7 +274,9 @@
       "fighterAdded": "{name} 已放入铁骑舰载机挂舱",
       "noCompatibleCharge": "没有能使用这种弹药的已装装备",
       "shipBonuses": "加成",
-      "roleBonus": "角色加成",
+      "roleBonus": "特有加成",
+      "miscBonus": "其它加成",
+      "perLevel": "每级 {skill} 技能等级加成：",
       "dock": {
         "implants": "植入体",
         "boosters": "增效剂",
