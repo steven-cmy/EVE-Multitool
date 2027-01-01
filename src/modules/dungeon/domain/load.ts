@@ -8,7 +8,9 @@ import {
   type RoomsFile,
   SHARDS,
 } from './data';
+import type { EscalationsFile } from './escalations';
 import type { NpcsFile, SpawnsFile } from './spawns';
+import escalationsUrl from '../data/escalations.json?url';
 import spawnsUrl from '../data/spawns.json?url';
 
 const read = async <T>(name: string): Promise<T> => {
@@ -57,3 +59,11 @@ const spawns = cached(async () => {
 });
 export const loadSpawns = () => spawns('');
 export type SpawnData = Awaited<ReturnType<typeof loadSpawns>>;
+
+/** 哪个站点可能触发哪个远征，打开“概要”才读 */
+const escalations = cached(async () => {
+  const response = await fetch(escalationsUrl);
+  if (!response.ok) throw new Error('escalations.json missing');
+  return (await response.json()) as EscalationsFile;
+});
+export const loadEscalations = () => escalations('');

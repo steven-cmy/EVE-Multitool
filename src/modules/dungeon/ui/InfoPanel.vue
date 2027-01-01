@@ -46,6 +46,7 @@
       </template>
     </template>
   </dl>
+  <EscalationList v-if="site" :list="list" :site="site" />
   <section v-if="others.length" data-test="versions">
     <h3>{{ $t('dungeon.versions') }}</h3>
     <ul>
@@ -82,6 +83,7 @@ import { computed } from 'vue';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import type { DungeonList, ItemPlace, Mission, Room, Site } from '../domain/data';
 import type { WikiPage } from '../domain/spawns';
+import EscalationList from './EscalationList.vue';
 import GoodsLabel from './GoodsLabel.vue';
 import HelpHint from '@/shared/ui/HelpHint.vue';
 import WikiCredit from './WikiCredit.vue';

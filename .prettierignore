@@ -1,2 +1,3 @@
-# 由 scripts/dungeon-wiki/build.mjs 生成
+# 由 scripts/dungeon-wiki/build.mjs 和 escalations.mjs 生成
 src/modules/dungeon/data/spawns.json
+src/modules/dungeon/data/escalations.json

@@ -42,6 +42,12 @@
     "tier": "niveau {level}",
     "rooms": "{count} salles",
     "versions": "Autres versions du même nom",
+    "escalation": {
+      "to": "Escalades possibles",
+      "from": "Sites pouvant mener ici",
+      "note": "Données du wiki ; le client du jeu ne les contient pas. Une escalade n’est jamais garantie. « Non vérifié » : une seule des deux pages la mentionne.",
+      "failed": "Échec du chargement des escalades"
+    },
     "kind": {
       "gate": "Portail d’accélération",
       "sentry": "Tourelle",

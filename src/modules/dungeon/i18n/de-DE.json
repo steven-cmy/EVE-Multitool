@@ -42,6 +42,12 @@
     "tier": "Stufe {level}",
     "rooms": "Räume: {count}",
     "versions": "Andere Versionen gleichen Namens",
+    "escalation": {
+      "to": "Mögliche Eskalationen",
+      "from": "Orte, die hierher eskalieren können",
+      "note": "Aus dem Wiki; der Spielclient enthält diese Angabe nicht. Eine Eskalation ist nie garantiert. „Ungeprüft“ heißt: Nur eine der beiden Seiten erwähnt es.",
+      "failed": "Eskalationsdaten konnten nicht geladen werden"
+    },
     "kind": {
       "gate": "Beschleunigungstor",
       "sentry": "Geschütz",

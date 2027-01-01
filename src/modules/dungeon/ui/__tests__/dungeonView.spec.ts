@@ -52,6 +52,13 @@ vi.mock('../../domain/load', async () => {
       if (scene.noRats) throw new Error('offline');
       return { file: spawnsFile(), npcs: npcsFile() };
     },
+    loadEscalations: async () => {
+      if (scene.noRats) throw new Error('offline');
+      return {
+        pages: [{ title: 'Rally Point', url: 'https://w/r', revision: 1, timestamp: '2024-05-06' }],
+        links: [{ from: 103, to: 102, checked: false, pages: [0] }],
+      };
+    },
     loadDungeons: async () => list(),
     loadRooms: async (id: number) => {
       if (scene.broken) throw new Error('offline');
@@ -432,4 +439,32 @@ it('选中箱子写里面有什么，任务物品写固定还是可能', async (
   const card = wrapper.get('[data-test="thing"]');
   expect(card.text()).toContain('Always');
   expect(card.get('a[href="/type/9"]').text()).toBe('Key');
+});
+
+it('概要里写可能触发的远征，远征反过来写由谁触发；wiki 没写的不显示，读不到可以重试', async () => {
+  const info = async (path: string) => {
+    const { wrapper } = await mountAt(DungeonView, path);
+    await wrapper.get('[data-test="panel-info"]').trigger('click');
+    await flushPromises();
+    return wrapper;
+  };
+  const to = (await info('/dungeons/103')).get('[data-test="escalation-to"]');
+  expect(to.get('a').attributes('href')).toBe('/dungeons/102');
+  expect(to.get('li').text()).toContain('Unverified');
+  const help = await helpOf(to);
+  expect(help).toContain('only one of the two');
+  expect(help).toContain('Rally Point (revised 2024-05-06)');
+  const expedition = await info('/dungeons/102');
+  expect(expedition.find('[data-test="escalation-to"]').exists()).toBe(false);
+  expect(expedition.get('[data-test="escalation-from"] a').attributes('href')).toBe(
+    '/dungeons/103',
+  );
+  expect((await info('/dungeons/101')).html()).not.toContain('escalation-');
+
+  scene.noRats = true;
+  const broken = await info('/dungeons/103');
+  scene.noRats = false;
+  await broken.get('[role="tabpanel"] [role="alert"] button').trigger('click');
+  await flushPromises();
+  expect(broken.find('[data-test="escalation-to"]').exists()).toBe(true);
 });
