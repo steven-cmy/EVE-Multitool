@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -154,7 +155,7 @@ const pick = (entry: CostComponent) => {
         <button v-if="components.length > LIMIT" type="button" class="plan-cost-link" @click="showAll = !showAll">
           {{ showAll ? i18n.t('plan.cost.less') : i18n.t('plan.cost.more', { n: components.length - LIMIT }) }}
         </button>
-        <p class="bp-note">{{ i18n.t('plan.cost.note') }}</p>
+        <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.cost.note') }}</HelpHint></p>
       </section>
     </template>
   </div>

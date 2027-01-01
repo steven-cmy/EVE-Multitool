@@ -543,5 +543,11 @@
     "sharpness": "鮮明さ",
     "allParticles": "粒子とビーム",
     "bloom": "ブルームとボリューム雲"
+  },
+  "help": {
+    "about": "説明",
+    "controls": "操作説明",
+    "sources": "データ元",
+    "calc": "計算方法"
   }
 }

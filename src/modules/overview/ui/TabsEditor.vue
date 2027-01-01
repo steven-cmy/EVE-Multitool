@@ -1,6 +1,11 @@
 <template>
   <div>
-    <p class="hint">{{ $t('overview.tabs.hint', { max: MAX_TABS }) }}</p>
+    <p class="hint">
+      {{ $t('help.about') }}
+      <HelpHint :label="$t('help.about')">{{
+        $t('overview.tabs.hint', { max: MAX_TABS })
+      }}</HelpHint>
+    </p>
     <SortableRows :items="profile.tabs.map((_, index) => index)" @move="reorder">
       <template #default="{ index }">
         <div v-if="profile.tabs[index]" class="tab">
@@ -84,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';

@@ -126,13 +126,14 @@
 
       <p class="appraisal-note">
         {{ mode === 'exact' ? i18n.t('appraisal.exactNote') : i18n.t('appraisal.quickNote') }}
-      </p>
-      <p v-if="mode === 'exact'" class="appraisal-note">
-        {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
+        <HelpHint v-if="mode === 'exact'" :label="$t('help.calc')">{{
+          pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note')
+        }}</HelpHint>
       </p>
       <p v-if="mode === 'exact'" class="appraisal-note" data-test="regional-note">
-        {{ i18n.t('appraisal.regionalNote')
+        {{ i18n.t('appraisal.regionalShort')
         }}<a href="https://everef.net" target="_blank" rel="noopener">EVE Ref</a>
+        <HelpHint :label="$t('help.about')">{{ i18n.t('appraisal.regionalNote') }}</HelpHint>
       </p>
 
       <n-alert v-if="directNotice" type="info" :title="i18n.t('appraisal.directNotice')">
@@ -204,8 +205,14 @@
           </n-radio-group>
         </div>
 
-        <p v-if="hasContractOnly" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
-        <p v-if="hasContractPrices" class="appraisal-note">{{ i18n.t('appraisal.contractNote') }}</p>
+        <p v-if="hasContractOnly" class="appraisal-note">
+          {{ i18n.t('appraisal.estimateShort') }}
+          <HelpHint :label="$t('help.calc')"><span class="appraisal-help-lines">{{ i18n.t('appraisal.estimateNote') }}</span></HelpHint>
+        </p>
+        <p v-if="hasContractPrices" class="appraisal-note">
+          {{ i18n.t('appraisal.contractShort') }}
+          <HelpHint :label="$t('help.sources')">{{ i18n.t('appraisal.contractNote') }}</HelpHint>
+        </p>
         <p v-if="hasSections && hasUnknownSection" class="appraisal-note">
           {{ i18n.t('appraisal.unknownSectionNote') }}
         </p>
@@ -235,6 +242,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
@@ -1691,6 +1699,10 @@ watch(
   white-space: pre-line;
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.appraisal-help-lines {
+  white-space: pre-line;
 }
 
 .appraisal-note.appraisal-short {

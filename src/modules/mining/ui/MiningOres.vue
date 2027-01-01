@@ -19,7 +19,8 @@
     </div>
     <p v-if="mode === 'moon'" class="mining-table-note">{{ $t('mining.table.moonNote') }}</p>
     <p class="mining-table-note">
-      {{ $t('mining.table.refineNote', { yield: yieldPercent, tax: taxPercent }) }}
+      {{ $t('mining.table.refineShort', { yield: yieldPercent, tax: taxPercent }) }}
+      <HelpHint :label="$t('help.calc')">{{ $t('mining.table.refineNote', { yield: yieldPercent, tax: taxPercent }) }}</HelpHint>
       <router-link to="/reprocess">{{ $t('mining.table.openReprocess') }}</router-link>
     </p>
     <PlanRequest v-if="request && wanted" :request="request" :name="wanted.name" :per-hour="wanted.perHour" ore />
@@ -37,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, h, nextTick, onMounted, ref, watch, type PropType } from 'vue';
 import type { DataTableColumns } from 'naive-ui';

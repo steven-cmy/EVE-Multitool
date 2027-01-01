@@ -543,5 +543,11 @@
     "sharpness": "Sharpness",
     "allParticles": "Particles and beams",
     "bloom": "Bloom and volumetric clouds"
+  },
+  "help": {
+    "about": "Explanation",
+    "controls": "How it works",
+    "sources": "Sources",
+    "calc": "How it’s calculated"
   }
 }

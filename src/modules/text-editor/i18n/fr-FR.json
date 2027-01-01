@@ -251,6 +251,7 @@
           "fleet": "Aucune confirmation reçue ; le message a peut-être été remplacé. Vérifiez d’abord en jeu. ({reason})"
         }
       }
-    }
+    },
+    "loadShort": "Les données publiques chargées peuvent dater de 24 h."
   }
 }

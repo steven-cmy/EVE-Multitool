@@ -60,15 +60,17 @@
       :scroll-x="920"
     />
     <p class="wh-note muted">
-      {{ $t('wormhole.sources', { date: data?.staticsDate }) }}
+      {{ $t('wormhole.sourcesShort', { date: data?.staticsDate }) }}
       <a href="https://bitbucket.org/daimian/tripwire" target="_blank" rel="noopener noreferrer"
         >Tripwire</a
       >
+      <HelpHint :label="$t('help.sources')">{{ $t('wormhole.sources') }}</HelpHint>
     </p>
   </WormholeShell>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, h } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { useI18n } from 'vue-i18n';

@@ -79,7 +79,9 @@
       "save": "Add to stockpile",
       "saved": "Added",
       "failed": "Could not be saved. Please try again.",
-      "note": "Add it after refining. Its cost is what the ore would sell for plus the refining tax. Production plans use it first."
-    }
+      "note": "Add it after refining. Its cost is what the ore would sell for plus the refining tax. Production plans use it first.",
+      "noteShort": "Deposit after the reprocessing is done."
+    },
+    "wholePortionShort": "Only whole portions are reprocessed; the rest is not counted."
   }
 }

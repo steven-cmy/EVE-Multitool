@@ -543,5 +543,11 @@
     "sharpness": "清晰度",
     "allParticles": "粒子和光束",
     "bloom": "泛光和体积云"
+  },
+  "help": {
+    "about": "说明",
+    "controls": "操作说明",
+    "sources": "数据来源",
+    "calc": "计算说明"
   }
 }

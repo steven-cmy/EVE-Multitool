@@ -210,7 +210,8 @@
         "propaganda": "Propaganda",
         "winterFireworks": "Winter fireworks",
         "valentineFireworks": "Valentine's Day fireworks"
-      }
+      },
+      "bodySampleShort": "An example of this kind of body."
     },
     "usage": {
       "empty": "Nothing found for this item.",
@@ -339,7 +340,8 @@
       "original": "Blueprint original",
       "copy": "Blueprint copy",
       "unknown": "Not confirmed",
-      "note": "BPO is shown when NPC corporations sell the original or public contracts offer one. BPC is shown when the original can be copied, the blueprint can be invented, an LP store offers it, or public contracts offer a copy. Public contracts count from 3 contracts up. A missing label only means no evidence was found, not that the blueprint does not exist."
+      "note": "BPO is shown when NPC corporations sell the original or public contracts offer one. BPC is shown when the original can be copied, the blueprint can be invented, an LP store offers it, or public contracts offer a copy. Public contracts count from 3 contracts up. A missing label only means no evidence was found, not that the blueprint does not exist.",
+      "noteShort": "Not marked does not mean it does not exist."
     }
   },
   "browse": {

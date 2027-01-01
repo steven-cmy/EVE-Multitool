@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -165,8 +166,10 @@ onMounted(async () => {
     <header class="panel-head">
       <div class="mining-titles">
         <span class="panel-kicker">{{ i18n.t('mining.kicker') }}</span>
-        <h1>{{ i18n.t('mining.title') }}</h1>
-        <p class="panel-sub">{{ i18n.t('mining.subtitle') }}</p>
+        <h1>
+          {{ i18n.t('mining.title') }}
+          <HelpHint :label="$t('help.about')">{{ i18n.t('mining.subtitle') }}</HelpHint>
+        </h1>
       </div>
     </header>
     <div class="panel-body mining-body">
@@ -200,8 +203,10 @@ onMounted(async () => {
           />
         </label>
       </div>
-      <p class="mining-price-note">{{ priceNote }}</p>
-      <p class="mining-price-note">{{ i18n.t('market.fivePercentNote') }}</p>
+      <p class="mining-price-note">
+        {{ priceNote
+        }}<HelpHint :label="$t('help.calc')">{{ i18n.t('market.fivePercentNote') }}</HelpHint>
+      </p>
       <div v-if="placed" class="mining-table">
         <GasHarvest
           v-if="isGas"

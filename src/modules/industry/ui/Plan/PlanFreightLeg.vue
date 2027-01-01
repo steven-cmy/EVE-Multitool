@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { estimateLeg, legLoss, type FreightLeg, type FreightMode, type LegEstimate, type LegSettings } from '@/modules/industry/domain/plan/freight';
@@ -184,7 +185,7 @@ const forget = () => {
         </tbody>
       </table>
     </div>
-    <p v-if="leg.kind === 'move' && current" class="bp-note">{{ i18n.t('plan.freight.moveNote') }}</p>
+    <p v-if="leg.kind === 'move' && current" class="bp-note">{{ $t('help.about') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.freight.moveNote') }}</HelpHint></p>
     <p v-if="current?.why" class="bp-note bp-warn">{{ current.why }}</p>
 
     <template v-if="settings.mode === 'self' || jumping">

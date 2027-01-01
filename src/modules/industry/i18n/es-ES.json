@@ -1115,7 +1115,8 @@
       "cargo": "Lista de carga",
       "moveNote": "En el diagrama de Gantt cada lote se transporta en cuanto se fabrica; el coste y los viajes suponen moverlo todo junto.",
       "planet": "Sistema de tus planetas",
-      "followMaking": "Igual que la fabricación"
+      "followMaking": "Igual que la fabricación",
+      "estimateShort": "Los tiempos son estimaciones."
     },
     "run": {
       "start": "Iniciar el plan",
@@ -1433,7 +1434,8 @@
       "timeSaved": "Tiempo ahorrado con TE20",
       "open": "Abrir en investigación",
       "none": "Este plan no usa ningún plano original que aún se pueda investigar.",
-      "assumed": "Otros {n} planos no están registrados y el plan supone ME10/TE20. Haz clic en ME/TE en el árbol e introduce los niveles reales para verlos aquí."
+      "assumed": "Otros {n} planos no están registrados y el plan supone ME10/TE20. Haz clic en ME/TE en el árbol e introduce los niveles reales para verlos aquí.",
+      "short": "Las tasas de investigación son estimadas y no se incluyen en el plan."
     },
     "bom": {
       "note": "Lo que necesita cada lugar. Las compras solo se cobran donde se compran; lo transportado no se cuenta dos veces.",
@@ -1509,7 +1511,8 @@
       "estimate": "El número de planetas es una estimación. Tus habilidades permiten {n} a la vez. La tasa de aduanas y la producción por unidad de extracción se cambian en la página de industria planetaria y se comparten.",
       "ships": "Se llevan a otro planeta para seguir",
       "shipsNote": "Los marcados pagan una vez exportación e importación. Los demás se quedan en el mismo planeta y no pagan.",
-      "lowest": "Menor coste"
+      "lowest": "Menor coste",
+      "estimateShort": "El número de planetas es una estimación."
     },
     "bp": {
       "title": "Origen del plano",
@@ -1730,7 +1733,8 @@
       "per": "Copias por contrato",
       "all": "Todas en uno",
       "estimate": "Estimación: {value}",
-      "note": "Quien acepta un contrato no paga nada; todo lo paga quien lo publica. No hay tasas oficiales, así que se estiman con registros de jugadores: la comisión se paga al publicar y sube con la duración, el impuesto se paga al completarse, y cada uno es de al menos 10.000 ISK por contrato. Si pones una tasa, se aplica directamente al precio total. El depósito se devuelve y no cuenta como coste."
+      "note": "Quien acepta un contrato no paga nada; todo lo paga quien lo publica. No hay tasas oficiales, así que se estiman con registros de jugadores: la comisión se paga al publicar y sube con la duración, el impuesto se paga al completarse, y cada uno es de al menos 10.000 ISK por contrato. Si pones una tasa, se aplica directamente al precio total. El depósito se devuelve y no cuenta como coste.",
+      "short": "Las comisiones de contrato son estimaciones."
     }
   }
 }

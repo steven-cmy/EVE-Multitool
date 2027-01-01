@@ -6,6 +6,7 @@ const showBlueprints = shared(true);
 </script>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -249,7 +250,7 @@ const toggle = (typeID: number) => {
 <template>
   <div class="plan-flow" role="group" :aria-label="i18n.t('plan.flow.label')">
     <div class="plan-flow-bar">
-      <span class="plan-flow-hint">{{ i18n.t('plan.flow.hint') }}</span>
+      <span class="plan-flow-hint">{{ $t('help.controls') }}<HelpHint :label="$t('help.controls')">{{ i18n.t('plan.flow.hint') }}</HelpHint></span>
       <span v-if="stockOn" class="plan-flow-hint"><i class="plan-flow-key" />{{ i18n.t('plan.flow.short') }}</span>
       <n-checkbox v-model:checked="showBlueprints" size="small" class="plan-flow-show">{{ i18n.t('plan.bp.show') }}</n-checkbox>
       <n-button-group size="tiny" class="plan-flow-zoom">

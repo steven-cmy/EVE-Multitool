@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/core/sde';
@@ -151,7 +152,7 @@ const rigLines = computed(() =>
         {{ line.text }}
         <n-tag v-if="!line.applied" size="tiny" :bordered="false" type="warning">{{ $t('industry.setup.rigIdle') }}</n-tag>
       </li>
-      <li class="bp-note">{{ $t('industry.setup.note') }}</li>
+      <li class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ $t('industry.setup.note') }}</HelpHint></li>
     </ul>
   </section>
 </template>

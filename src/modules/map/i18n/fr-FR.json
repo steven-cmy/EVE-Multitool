@@ -168,7 +168,11 @@
       "settings": "Vaisseau, compétences et fatigue au départ",
       "fastNote": "« La plus rapide » retient l’itinéraire dont la durée estimée est la plus courte. Sont pris en compte la distance réelle entre les portails de chaque système, l’alignement, la vitesse de warp et le temps de passage ; il peut compter plus de sauts. Calcul avec warp manuel vers chaque portail.",
       "assumed": "Aucun vaisseau choisi : {align} s d’alignement et {warp} UA/s de warp sont supposés. Choisissez un vaisseau ou modifiez les valeurs ci-dessous.",
-      "shortestRoute": "Itinéraire le plus court"
+      "shortestRoute": "Itinéraire le plus court",
+      "fastShort": "Choisie selon la durée estimée.",
+      "estimate": "Durées estimées.",
+      "noHandBack": "Cette route ne peut pas être renvoyée au plan de production.",
+      "jumpCaveat": "L’absence de hot drop ne garantit pas la sécurité, et on ne peut pas savoir si une structure est abandonnée."
     },
     "jump": {
       "ship": "Vaisseau",
@@ -220,7 +224,8 @@
       "bulwark": "Rempart",
       "order": "Du clair au foncé : front, opérations de commandement, arrière-garde, rempart",
       "none": "Hors guerre des factions",
-      "note": "Le type de front est déduit de l'occupant et des liaisons par portail stellaire ; il peut différer du jeu."
+      "note": "Le type de front est déduit de l'occupant et des liaisons par portail stellaire ; il peut différer du jeu.",
+      "short": "Le type de front est estimé."
     },
     "advantage": {
       "value": "{occupier} {own}, {attacker} {other}",
@@ -378,7 +383,8 @@
         "standings": "Pour les systèmes de joueurs, ce sont les contacts : personnels d’abord, puis ceux de la corporation et de l’alliance ; votre propre corporation ou alliance compte pour 10. Pour les factions PNJ, c’est la réputation du personnage sans bonus de compétences. Avec plusieurs personnages, la plus basse est affichée.",
         "property": "Ne compte que les objets de la corporation placés directement dans l’espace, pas leur contenu.",
         "corporation": "ESI exige le rôle {role} en jeu. Les données peuvent dater d’1 heure ; les personnages d’une même corporation comptent une fois."
-      }
+      },
+      "valueShort": "Certains objets ne sont pas comptés ; la valeur réelle est plus élevée."
     },
     "retry": "Réessayer",
     "sourceFailed": "Chargement impossible : {names}. Ces données manquent sur la carte et dans les détails ; cela ne veut pas dire qu’il n’y en a pas.",
@@ -473,7 +479,8 @@
     "ore": {
       "none": "Il n'y a pas de minerai dans les ceintures d'astéroïdes.",
       "failed": "Les données de minerai n'ont pas pu être chargées.",
-      "note": "Les quantités viennent de la configuration fixe du client du jeu, pas de ce qui reste actuellement. Les signatures, anomalies, ceintures de glace et minerais lunaires ne sont pas inclus."
+      "note": "Les quantités viennent de la configuration fixe du client du jeu, pas de ce qui reste actuellement. Les signatures, anomalies, ceintures de glace et minerais lunaires ne sont pas inclus.",
+      "short": "Quantités fixes, pas ce qui reste actuellement."
     },
     "menu": {
       "center": "Centrer",
@@ -551,7 +558,7 @@
       "blocked": "Aucune route ne reste si ces portails sont évités.",
       "detour": "Sauts ajoutés pour éviter ces portails : {count}.",
       "passed": "Portails de cette route à danger moyen ou élevé : {count}",
-      "how": "Calcul du danger"
+      "notSafeShort": "Un portail non marqué n’est pas forcément sûr."
     },
     "drops": {
       "count": "Hot drops probables en 7 jours : {count}, dernier {ago}",
@@ -573,7 +580,8 @@
       "error": {
         "version": "Ce lien vient d’une version plus récente. Actualisez la page puis rouvrez-le.",
         "broken": "Le lien est incomplet ou endommagé. Demandez une nouvelle copie."
-      }
+      },
+      "short": "Le lien ne contient ni personnage ni fatigue."
     },
     "nav": {
       "start": "Démarrer la navigation",
@@ -627,11 +635,13 @@
       "detour": "Éviter ces portails et recalculer",
       "waypoints": "Le pilote automatique du jeu choisit sa route selon les réglages du client. Envoyez au jeu chaque prochain système à portail pour qu’il suive cet itinéraire.",
       "list": "Reste : {gates} portails, {jumps} sauts",
-      "note": "L’ESI n’indique que le système actuel, ni la progression du warp ni l’état du pilote automatique. Le décompte dans un système est estimé, puis corrigé à l’entrée du suivant. L’arrivée correspond à l’entrée dans le système final. L’approche du portail en pilote automatique est comprise ; son délai de réaction ne l’est pas, faute de valeur fiable."
+      "note": "L’ESI n’indique que le système actuel, ni la progression du warp ni l’état du pilote automatique. Le décompte dans un système est estimé, puis corrigé à l’entrée du suivant. L’arrivée correspond à l’entrée dans le système final. L’approche du portail en pilote automatique est comprise ; son délai de réaction ne l’est pas, faute de valeur fiable.",
+      "estimate": "Le décompte dans le système est estimé."
     },
     "landmark": {
       "title": "Point de repère",
-      "flatNote": "La SDE ne contient que des coordonnées 3D : la position sur la carte 2D est estimée d’après les systèmes proches."
+      "flatNote": "La SDE ne contient que des coordonnées 3D : la position sur la carte 2D est estimée d’après les systèmes proches.",
+      "flatShort": "La position sur la carte 2D est estimée."
     },
     "group": {
       "system": "Système",
@@ -646,7 +656,8 @@
         "first": "Points regroupés : premier type de la légende",
         "last": "Points regroupés : niveau le plus élevé",
         "camp": "Points regroupés : gate camp le plus actif"
-      }
+      },
+      "short": "Cliquez sur un point pour le déplier."
     },
     "modes": {
       "corporation": "Corporation",
@@ -702,7 +713,8 @@
       "shared": "L’itinéraire utilise ces ponts : {bridges}. À l’importation, ils sont ajoutés à votre liste avec accès. Si vous ne pouvez pas en utiliser un, passez-le sur « Pas d’accès » dans « Ponts interstellaires ».",
       "routeNote": "Le temps d’un pont est estimé comme celui d’un portail stellaire. Son capaciteur restant et la fatigue de saut ne sont pas pris en compte.",
       "cannotHandBack": "Le plan de production ne calcule qu’avec les portails stellaires ; un itinéraire par pont ne peut pas être renvoyé.",
-      "remove": "Supprimer"
+      "remove": "Supprimer",
+      "privateShort": "La liste est enregistrée uniquement dans ce navigateur."
     },
     "claimed": {
       "day": "Moins de 1 jour",

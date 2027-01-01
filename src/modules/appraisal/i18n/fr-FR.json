@@ -82,7 +82,7 @@
     "cancelledNote": "Annulé : {done} objets sur {total} estimés ; les autres ne sont pas comptés.",
     "regionalAbove": "{percent} % au-dessus de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent} % en dessous de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ indiquent un prix unitaire au-dessus / en dessous de la moyenne régionale, qui est la moyenne du dernier jour de trading complet et peut différer légèrement du jeu. Vert : meilleur (prix d'achat plus élevé, prix de vente plus bas) ; rouge : moins bon. Source : ",
+    "regionalNote": "La moyenne régionale est celle du dernier jour de trading complet et peut différer légèrement du jeu. Vert : meilleur (prix d’achat plus élevé, prix de vente plus bas) ; rouge : moins bon.",
     "share": "Partager",
     "shareHint": "Enregistrer un instantané de ce résultat (objets, quantités et prix) et copier le lien",
     "copyLink": "Copier le lien",
@@ -109,6 +109,9 @@
       "failed": "Impossible de charger l’instantané partagé. Réessayez plus tard.",
       "failedTitle": "Instantané non chargé",
       "cut": "Le résultat est trop long : l’instantané partagé ne contient que les {shown} premières lignes sur {total}, et ses totaux n’incluent pas le reste."
-    }
+    },
+    "regionalShort": "▲ / ▼ : prix unitaire au-dessus / en dessous de la moyenne régionale. Source : ",
+    "estimateShort": "Les copies de plans n’ont pas d’ordres de marché : elles sont estimées à part, de façon approximative.",
+    "contractShort": "Les prix de contrats sont une fourchette de prix demandés, pas des prix de vente."
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ShareBox from './ShareBox.vue';
@@ -46,7 +47,10 @@ const sourceText = computed(() => (live.source.value === 'helper' ? 'live.helper
       </div>
       <div class="log-card">
         <h3>{{ $t('live.source.helper.title') }}</h3>
-        <p class="log-note">{{ live.pairing.value ? $t('live.helper.paired') : $t('live.helper.howto') }}</p>
+        <p class="log-note">
+          {{ live.pairing.value ? $t('live.helper.paired') : $t('live.helper.howtoShort') }}
+          <HelpHint v-if="!live.pairing.value" :label="$t('help.controls')">{{ $t('live.helper.howto') }}</HelpHint>
+        </p>
         <div class="log-actions">
           <template v-if="live.pairing.value">
             <n-button type="primary" @click="live.startHelper()">{{ $t('live.helper.use') }}</n-button>
@@ -132,6 +136,9 @@ const sourceText = computed(() => (live.source.value === 'helper' ? 'live.helper
         </div>
       </template>
     </template>
-    <p class="log-note">{{ $t('live.note') }}</p>
+    <p class="log-note">
+      {{ $t('live.noteShort') }}
+      <HelpHint :label="$t('help.about')">{{ $t('live.note') }}</HelpHint>
+    </p>
   </div>
 </template>

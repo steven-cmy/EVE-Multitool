@@ -8,7 +8,7 @@
     "retry": "Reintentar",
     "shattered": "Fragmentado",
     "count": "{count} de {total} sistemas",
-    "sources": "Los sistemas, efectos y atributos provienen del SDE. El SDE no incluye estáticos ni orígenes, que provienen de datos de la comunidad ({date}):",
+    "sources": "Los sistemas, efectos y atributos de agujeros de gusano proceden del SDE. El SDE no incluye statics ni orígenes, así que esos dos vienen de datos de la comunidad.",
     "nav": {
       "systems": "Sistemas",
       "types": "Tipos de agujero"
@@ -98,6 +98,7 @@
       "note": "Hora EVE, por día y hora; la celda marcada es ahora. Datos de zKillboard.",
       "corporation": "Corporaciones más activas",
       "alliance": "Alianzas más activas"
-    }
+    },
+    "sourcesShort": "Fuentes: SDE, datos de la comunidad ({date})"
   }
 }

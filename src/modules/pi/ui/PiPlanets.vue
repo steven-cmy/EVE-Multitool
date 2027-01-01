@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -201,7 +202,10 @@ const clear = () => {
         </tbody>
       </table>
     </div>
-    <p class="pi-note">{{ $t('pi.planets.note') }}</p>
+    <p class="pi-note">
+      {{ $t('pi.planets.noteShort') }}
+      <HelpHint :label="$t('help.about')">{{ $t('pi.planets.note') }}</HelpHint>
+    </p>
   </section>
 </template>
 

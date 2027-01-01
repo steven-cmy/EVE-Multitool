@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LogTimeline from './LogTimeline.vue';
@@ -60,7 +61,10 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
 
 <template>
   <div class="log-body">
-      <p class="log-note">{{ $t('log.intro') }}</p>
+      <p class="log-note">
+        {{ $t('log.introShort') }}
+        <HelpHint :label="$t('help.about')">{{ $t('log.intro') }}</HelpHint>
+      </p>
       <p class="log-note">{{ $t('log.privacy') }}</p>
 
       <GamelogsHint />
@@ -89,7 +93,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
             <span>{{ $t('log.settings.gap') }}</span>
             <n-input-number v-model:value="s.gapSec.value" :min="1" :max="600" size="small" />
           </label>
-          <span class="log-note">{{ $t('log.settings.gapHint') }}</span>
+          <HelpHint :label="$t('help.about')">{{ $t('log.settings.gapHint') }}</HelpHint>
           <n-button size="small" @click="s.clear">{{ $t('log.clear') }}</n-button>
         </div>
 
@@ -152,7 +156,10 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
             </tbody>
           </table>
         </div>
-        <p class="log-note">{{ $t('log.summary.efficiencyNote') }}</p>
+        <p class="log-note">
+          {{ $t('log.summary.efficiencyShort') }}
+          <HelpHint :label="$t('help.calc')">{{ $t('log.summary.efficiencyNote') }}</HelpHint>
+        </p>
         <div v-for="r in rows.filter((x) => fitDps.available.value(x.player))" :key="'fit-' + r.player.id" class="log-fit">
           <button type="button" :disabled="fitDps.results[r.player.id]?.status === 'loading'" @click="fitDps.calc(r.player)">
             {{ $t('log.fit.calc', { name: r.player.label }) }}
@@ -166,7 +173,10 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
             </span>
           </template>
         </div>
-        <p v-if="rows.some((x) => fitDps.available.value(x.player))" class="log-note">{{ $t('log.fit.note') }}</p>
+        <p v-if="rows.some((x) => fitDps.available.value(x.player))" class="log-note">
+          {{ $t('log.fit.short') }}
+          <HelpHint :label="$t('help.calc')">{{ $t('log.fit.note') }}</HelpHint>
+        </p>
         <p v-if="s.team.value.deflected" class="log-note">{{ $t('log.summary.deflected', { n: fmt(s.team.value.deflected) }) }}</p>
 
         <template v-if="s.timeline.value">
@@ -177,13 +187,15 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
         <h2>{{ $t('log.curves.title') }}</h2>
         <LogCurves :bins="s.bins.value" :dry="s.dry.value" :scopes="scopes" />
 
-        <h2>{{ $t('log.focus.title') }}</h2>
+        <h2>
+          {{ $t('log.focus.title') }}
+          <HelpHint :label="$t('help.calc')">{{ $t('log.focus.formula') }}</HelpHint>
+        </h2>
         <ul class="log-list">
           <li>{{ $t('log.focus.overall') }}: <strong>{{ pct(s.focus.value.rate) }}</strong> <span v-if="s.focus.value.top">({{ s.focus.value.top }})</span></li>
           <li v-if="s.focusWindowed.value !== undefined">{{ $t('log.focus.windowed', { n: s.FOCUS_WINDOW_SEC }) }}: <strong>{{ pct(s.focusWindowed.value) }}</strong></li>
           <li>{{ $t('log.focus.targets', { n: s.focus.value.targets }) }}</li>
         </ul>
-        <p class="log-note">{{ $t('log.focus.formula') }}</p>
 
         <h2>{{ $t('log.targets.title') }}</h2>
         <div class="log-scroll">
@@ -212,8 +224,10 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
         <p class="log-note">{{ $t('log.target.note') }}</p>
         <TargetDetailTable :rows="s.targetDetails.value" :label="playerLabel" show-taken />
 
-        <h2>{{ $t('log.energy.title') }}</h2>
-        <p class="log-note">{{ $t('log.energy.note') }}</p>
+        <h2>
+          {{ $t('log.energy.title') }}
+          <HelpHint :label="$t('help.about')">{{ $t('log.energy.note') }}</HelpHint>
+        </h2>
         <div class="log-scroll">
           <table class="log-table">
             <thead>
@@ -234,7 +248,10 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
 
         <template v-if="s.control.value.length">
           <h2>{{ $t('log.control.title') }}</h2>
-          <p class="log-note">{{ $t('log.control.note', { gap: s.CONTROL_GAP_SEC }) }}</p>
+          <p class="log-note">
+            {{ $t('log.control.short') }}
+            <HelpHint :label="$t('help.calc')">{{ $t('log.control.note', { gap: s.CONTROL_GAP_SEC }) }}</HelpHint>
+          </p>
           <div class="log-scroll">
             <table class="log-table">
               <thead>
@@ -279,8 +296,10 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
           </li>
         </ul>
 
-        <h2>{{ $t('log.players.title') }}</h2>
-        <p class="log-note">{{ $t('log.players.hint') }}</p>
+        <h2>
+          {{ $t('log.players.title') }}
+          <HelpHint :label="$t('help.about')">{{ $t('log.players.hint') }}</HelpHint>
+        </h2>
         <div class="log-scroll">
           <table class="log-table">
             <thead>

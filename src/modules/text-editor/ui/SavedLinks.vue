@@ -40,8 +40,10 @@
       </li>
     </ul>
 
-    <h3>{{ $t('textEditor.links.add') }}</h3>
-    <p class="fine">{{ $t('textEditor.links.howTo') }}</p>
+    <h3>
+      {{ $t('textEditor.links.add') }}
+      <HelpHint :label="$t('help.controls')">{{ $t('textEditor.links.howTo') }}</HelpHint>
+    </h3>
     <n-input
       v-model:value="pasted"
       type="textarea"
@@ -94,6 +96,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { IntelError } from '@/modules/intel';

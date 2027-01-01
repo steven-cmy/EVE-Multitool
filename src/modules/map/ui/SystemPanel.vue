@@ -122,7 +122,10 @@
           {{ $t('map.camp.updated', { minutes: insurgencyAge }) }}
         </p>
       </template>
-      <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
+      <p v-if="front" class="muted" data-test="front-note">
+        {{ $t('map.front.short')
+        }}<HelpHint :label="$t('help.about')">{{ $t('map.front.note') }}</HelpHint>
+      </p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
       <template v-if="stationInfo">
         <h3>{{ $t('map.local.services') }}</h3>
@@ -148,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EntityLink from '@/shared/entity/EntityLink.vue';

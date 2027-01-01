@@ -140,9 +140,9 @@
               </option>
             </select>
           </label>
-          <span class="br-note">{{
+          <HelpHint :label="$t('help.about')">{{
             $t(mode === 'kill' ? 'br.level.hintKill' : 'br.level.hintRange')
-          }}</span>
+          }}</HelpHint>
         </div>
         <div v-if="sharedAt" class="br-snapshot" role="status">
           <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
@@ -367,8 +367,10 @@
             >
               <header class="br-oplist-head">
                 <div>
-                  <h3>{{ $t('br.opList.title', { count: operationList.rows.length }) }}</h3>
-                  <p class="br-note">{{ $t('br.opList.hint') }}</p>
+                  <h3>
+                    {{ $t('br.opList.title', { count: operationList.rows.length }) }}
+                    <HelpHint :label="$t('help.about')">{{ $t('br.opList.hint') }}</HelpHint>
+                  </h3>
                 </div>
                 <n-button
                   v-if="operationList.rows.length"
@@ -1019,7 +1021,10 @@
                     </ul>
                   </section>
                 </div>
-                <p class="br-note">{{ $t('br.damage.note') }}</p>
+                <p class="br-note">
+                  {{ $t('br.damage.short') }}
+                  <HelpHint :label="$t('help.calc')">{{ $t('br.damage.note') }}</HelpHint>
+                </p>
               </n-tab-pane>
 
               <n-tab-pane name="timeline" :tab="$t('br.tabs.timeline')">
@@ -1058,7 +1063,10 @@
                   <table class="br-table br-kills">
                     <thead>
                       <tr>
-                        <th>{{ $t('br.kills.time') }}</th>
+                        <th>
+                          {{ $t('br.kills.time') }}
+                          <HelpHint :label="$t('help.controls')">{{ $t('br.kills.hint') }}</HelpHint>
+                        </th>
                         <th v-if="current.unit.systems.length > 1">{{ $t('br.kills.system') }}</th>
                         <th>{{ $t('br.kills.ship') }}</th>
                         <th>{{ $t('br.kills.victim') }}</th>
@@ -1157,11 +1165,13 @@
                     </tbody>
                   </table>
                 </div>
-                <p class="br-note">{{ $t('br.kills.hint') }}</p>
               </n-tab-pane>
 
               <n-tab-pane v-if="current.unit.links?.length" name="parts" :tab="$t('br.tabs.parts')">
-                <h3>{{ $t('br.composition.title') }}</h3>
+                <h3>
+                  {{ $t('br.composition.title') }}
+                  <HelpHint :label="$t('help.calc')">{{ $t('br.composition.note') }}</HelpHint>
+                </h3>
                 <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
                     v-for="row in rows"
@@ -1200,7 +1210,6 @@
                     </ul>
                   </section>
                 </div>
-                <p class="br-note">{{ $t('br.composition.note') }}</p>
                 <template v-if="current.unit.links?.length">
                   <h3>{{ $t('br.links.title') }}</h3>
                   <ul class="br-links">
@@ -1211,7 +1220,10 @@
                 </template>
               </n-tab-pane>
             </n-tabs>
-            <p class="br-note">{{ $t('br.note') }}</p>
+            <p class="br-note">
+              {{ $t('br.noteShort') }}
+              <HelpHint :label="$t('help.about')">{{ $t('br.note') }}</HelpHint>
+            </p>
           </div>
         </div>
       </template>
@@ -1220,6 +1232,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { AlertTriangle } from '@vicons/tabler';
 import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue';
 import BrProgress from '@/modules/battle-report/ui/BrProgress.vue';

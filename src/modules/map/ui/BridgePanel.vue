@@ -3,7 +3,10 @@
     <n-checkbox v-model:checked="settings.use" data-test="bridge-use">{{
       $t('map.bridge.use')
     }}</n-checkbox>
-    <p class="muted small">{{ $t('map.bridge.private') }}</p>
+    <p class="muted small">
+      {{ $t('map.bridge.privateShort')
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.bridge.private') }}</HelpHint>
+    </p>
     <p v-if="!saved" role="alert">{{ $t('map.bridge.notSaved') }}</p>
 
     <h3>{{ $t('map.bridge.add') }}</h3>
@@ -57,8 +60,10 @@
       </ul>
     </div>
 
-    <h3>{{ $t('map.bridge.search') }}</h3>
-    <p class="muted small">{{ $t('map.bridge.searchNote') }}</p>
+    <h3>
+      {{ $t('map.bridge.search')
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.bridge.searchNote') }}</HelpHint>
+    </h3>
     <AuthHint
       v-if="!authorized || refused"
       :scopes="BRIDGE_SCOPES"
@@ -78,7 +83,10 @@
       {{ $t(`map.mine.error.${searchError}`, { name: character?.name, seconds: '—' }) }}
     </p>
 
-    <h3>{{ $t('map.bridge.list', { count: settings.rows.length }) }}</h3>
+    <h3>
+      {{ $t('map.bridge.list', { count: settings.rows.length })
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.bridge.rule') }}</HelpHint>
+    </h3>
     <p v-if="!settings.rows.length" class="muted">{{ $t('map.bridge.empty') }}</p>
     <ul v-else>
       <li v-for="row in listed" :key="row.key" data-test="bridge-row">
@@ -121,11 +129,11 @@
       @click="copy"
       >{{ $t(copied ? 'map.share.copied' : 'map.bridge.export') }}</n-button
     >
-    <p class="muted small">{{ $t('map.bridge.rule') }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { isAuthError } from '@/core/esi/authed';
 import { computed, ref } from 'vue';
 import { copyText } from '@/shared/copyText';

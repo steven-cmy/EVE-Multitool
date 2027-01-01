@@ -46,7 +46,8 @@
       "minerN": "矿工 {n}",
       "hold": "舱容量",
       "total": "合计",
-      "note": "下面的价格表按全队合计计算，展开一行可看各矿工的份额。新矿工复制第一个矿工的配置；运输船整队共用。"
+      "note": "下面的价格表按全队合计计算，展开一行可看各矿工的份额。新矿工复制第一个矿工的配置；运输船整队共用。",
+      "noteShort": "价格表按全队合计。"
     },
     "character": {
       "delete": "删除此角色",
@@ -96,7 +97,8 @@
       "noModule": "没有能装到所选舰船上的这类采矿模块。",
       "needLevel": "{name} 需要 {skill} {level} 级，当前 {have} 级，暂按 0 个模块计算。",
       "noSlot": "该舰船没有可用高槽，或技能等级为 0。",
-      "upgradeSkill": "{name} 的技能需求不满足，已忽略。"
+      "upgradeSkill": "{name} 的技能需求不满足，已忽略。",
+      "noteShort": "暴击和无人机未计入。"
     },
     "refine": {
       "yield": "精炼产率（%）",
@@ -126,7 +128,8 @@
       "crystal": "晶体",
       "crystalNone": "不装晶体",
       "crystal_mismatch": "不适用于这种矿石",
-      "crystal_unskilled": "技能不足"
+      "crystal_unskilled": "技能不足",
+      "refineShort": "精炼价值按产率 {yield}%、税率 {tax}%。"
     },
     "entry": {
       "ore": "矿石",

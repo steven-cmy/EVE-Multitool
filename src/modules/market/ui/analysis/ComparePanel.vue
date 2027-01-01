@@ -65,7 +65,10 @@
           })
         }}
       </p>
-      <p class="compare-note">{{ i18n.t('market.chart.arbitrageNote') }}</p>
+      <p class="compare-note">
+      {{ i18n.t('market.chart.arbitrageShort') }}
+      <HelpHint :label="$t('help.calc')">{{ i18n.t('market.chart.arbitrageNote') }}</HelpHint>
+    </p>
       <n-empty
         v-if="opportunities.length === 0"
         :description="i18n.t('market.chart.noOpportunity')"
@@ -103,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';

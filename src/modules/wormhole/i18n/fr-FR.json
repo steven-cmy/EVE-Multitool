@@ -8,7 +8,7 @@
     "retry": "Réessayer",
     "shattered": "Fracturé",
     "count": "{count} sur {total} systèmes",
-    "sources": "Les systèmes, effets et attributs viennent du SDE. Il ne contient ni statiques ni origines, qui viennent de données communautaires ({date}) :",
+    "sources": "Les systèmes, effets et attributs des trous de ver viennent du SDE. Le SDE ne contient ni statics ni origines ; ces deux éléments viennent de données de la communauté.",
     "nav": {
       "systems": "Systèmes",
       "types": "Types de trous de ver"
@@ -98,6 +98,7 @@
       "note": "Heure EVE, par jour et heure ; la case encadrée est maintenant. Données zKillboard.",
       "corporation": "Corporations les plus actives",
       "alliance": "Alliances les plus actives"
-    }
+    },
+    "sourcesShort": "Sources : SDE, données de la communauté ({date})"
   }
 }

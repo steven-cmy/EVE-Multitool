@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
@@ -141,7 +142,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       <n-button size="small" type="primary" :disabled="!optimal || disagreements === 0" @click="emit('adopt')">{{ i18n.t('plan.opt.adopt') }}</n-button>
     </div>
 
-    <p class="bp-note">{{ i18n.t(`plan.opt.objectiveNote.${objective}`) }}</p>
+    <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t(`plan.opt.objectiveNote.${objective}`) }}</HelpHint></p>
 
     <p v-if="blocked" class="bp-note bp-warn" role="status">{{ i18n.t('plan.noSell.objective', { names: unsold.map((id) => nameOf?.(id) ?? String(id)).join(', ') }) }}</p>
     <p v-else-if="unsold.length && objective === 'minCapital'" class="bp-note">{{ i18n.t('plan.noSell.minProfit') }}</p>

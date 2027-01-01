@@ -79,7 +79,9 @@
       "save": "In den Vorrat",
       "saved": "Hinzugefügt",
       "failed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "note": "Erst nach dem Raffinieren eintragen. Kosten = Verkaufswert des Erzes plus Steuer. Produktionspläne nutzen den Vorrat zuerst."
-    }
+      "note": "Erst nach dem Raffinieren eintragen. Kosten = Verkaufswert des Erzes plus Steuer. Produktionspläne nutzen den Vorrat zuerst.",
+      "noteShort": "Erst nach der Aufbereitung einlagern."
+    },
+    "wholePortionShort": "Nur ganze Portionen werden aufbereitet; der Rest zählt nicht."
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { newSelfSource, parseSupplyOffer, supplyTotals } from '@/modules/industry/domain/plan/supply';
 import type { PricedItem } from '@/modules/industry/domain/prices';
 import type { BlueprintPrefs } from '@/modules/industry/domain/plan/types';
@@ -511,8 +512,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       <div class="bp-titles">
         <PlanChainNav />
         <span class="panel-kicker">{{ i18n.t('plan.kicker') }}</span>
-        <h1>{{ i18n.t('plan.title') }}</h1>
-        <p class="panel-sub">{{ i18n.t('plan.subtitle') }}</p>
+        <h1>{{ i18n.t('plan.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.subtitle') }}</HelpHint></h1>
       </div>
     </header>
 
@@ -606,7 +606,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </li>
       </ul>
 
-      <p v-if="Object.keys(store.state.goals).length" class="bp-note">{{ i18n.t('plan.goal.note') }}{{ run && !run.finishedAt ? i18n.t('plan.goal.running') : '' }}</p>
+      <p v-if="Object.keys(store.state.goals).length" class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.goal.note') }}{{ run && !run.finishedAt ? i18n.t('plan.goal.running') : '' }}</HelpHint></p>
       <n-alert v-if="firstConflict" type="warning" :bordered="false">
         {{ i18n.t('plan.conflict.alert', firstConflict) }}
         <n-button size="tiny" @click="openTab('crew')">{{ i18n.t('plan.conflict.view', { n: slotConflicts.length }) }}</n-button>
@@ -755,7 +755,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           />
           <PlanGantt v-else v-model:focus="focus" :dues="dues" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :planets="data.planetaryTime.value" :system-name="data.freightData.systemName" />
           </BusyArea>
-          <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
+          <p v-if="shownView === 'list'" class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.tree.compareNote') }}</HelpHint></p>
         </div>
       </template>
 

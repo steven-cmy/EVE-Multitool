@@ -46,7 +46,8 @@
       "minerN": "Miner {n}",
       "hold": "Hold",
       "total": "Total",
-      "note": "The price table below uses the whole fleet; expand a row to see each miner's share. A new miner copies the first one's setup; the hauler is shared."
+      "note": "The price table below uses the whole fleet; expand a row to see each miner's share. A new miner copies the first one's setup; the hauler is shared.",
+      "noteShort": "The price table is a fleet total."
     },
     "character": {
       "delete": "Delete character",
@@ -96,7 +97,8 @@
       "noModule": "No mining module of this kind fits the selected ship.",
       "needLevel": "{name} needs {skill} {level}; you have {have}, so 0 modules are used.",
       "noSlot": "This ship has no usable high slots, or the skill level is 0.",
-      "upgradeSkill": "The skill requirements of {name} are not met, so it is ignored."
+      "upgradeSkill": "The skill requirements of {name} are not met, so it is ignored.",
+      "noteShort": "Critical hits and drones are not included."
     },
     "refine": {
       "yield": "Refining yield (%)",
@@ -126,7 +128,8 @@
       "crystal": "Crystal",
       "crystalNone": "No crystal",
       "crystal_mismatch": "not usable on this ore",
-      "crystal_unskilled": "skill too low"
+      "crystal_unskilled": "skill too low",
+      "refineShort": "Refined value assumes {yield}% yield and {tax}% tax."
     },
     "entry": {
       "ore": "Ore",

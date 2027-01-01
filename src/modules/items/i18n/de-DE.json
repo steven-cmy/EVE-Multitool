@@ -210,7 +210,8 @@
         "propaganda": "Propaganda",
         "winterFireworks": "Winterfeuerwerk",
         "valentineFireworks": "Valentinstagsfeuerwerk"
-      }
+      },
+      "bodySampleShort": "Ein Beispiel dieser Art von Himmelskörper."
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",
@@ -339,7 +340,8 @@
       "original": "Blaupausen-Original",
       "copy": "Blaupausen-Kopie",
       "unknown": "Nicht bestätigt",
-      "note": "BPO steht dort, wo NPC-Corporations das Original verkaufen oder öffentliche Verträge eines anbieten. BPC steht dort, wo sich das Original kopieren lässt, die Blaupause erfunden werden kann, ein LP-Laden sie anbietet oder öffentliche Verträge eine Kopie anbieten. Öffentliche Verträge zählen ab 3 Stück. Fehlt eine Angabe, wurde nur kein Beleg gefunden; die Blaupause kann trotzdem existieren."
+      "note": "BPO steht dort, wo NPC-Corporations das Original verkaufen oder öffentliche Verträge eines anbieten. BPC steht dort, wo sich das Original kopieren lässt, die Blaupause erfunden werden kann, ein LP-Laden sie anbietet oder öffentliche Verträge eine Kopie anbieten. Öffentliche Verträge zählen ab 3 Stück. Fehlt eine Angabe, wurde nur kein Beleg gefunden; die Blaupause kann trotzdem existieren.",
+      "noteShort": "Ohne Markierung heißt nicht, dass es nicht existiert."
     }
   },
   "browse": {

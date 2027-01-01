@@ -210,7 +210,8 @@
         "propaganda": "Propaganda",
         "winterFireworks": "Fuegos artificiales de invierno",
         "valentineFireworks": "Fuegos artificiales de San Valentín"
-      }
+      },
+      "bodySampleShort": "Un ejemplo de este tipo de cuerpo celeste."
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",
@@ -339,7 +340,8 @@
       "original": "Plano original",
       "copy": "Copia de plano",
       "unknown": "Sin confirmar",
-      "note": "BPO aparece si las corporaciones PNJ venden el original o si hay alguno en contratos públicos. BPC aparece si el original se puede copiar, si el plano se puede inventar, si lo ofrece una tienda LP o si hay copias en contratos públicos. Los contratos públicos cuentan a partir de 3. Si falta una etiqueta, solo significa que no se encontraron pruebas, no que el plano no exista."
+      "note": "BPO aparece si las corporaciones PNJ venden el original o si hay alguno en contratos públicos. BPC aparece si el original se puede copiar, si el plano se puede inventar, si lo ofrece una tienda LP o si hay copias en contratos públicos. Los contratos públicos cuentan a partir de 3. Si falta una etiqueta, solo significa que no se encontraron pruebas, no que el plano no exista.",
+      "noteShort": "Que no esté marcado no significa que no exista."
     }
   },
   "browse": {

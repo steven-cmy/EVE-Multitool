@@ -199,7 +199,8 @@
       "basisHint": "Verkaufsorder-Basis: am Start Verkaufsorders annehmen, am Ziel eine Verkaufsorder einstellen. Kauforder-Basis: am Start eine Kauforder einstellen, am Ziel direkt an Kaufaufträge verkaufen.",
       "fromColumn": "Startpreis ({basis})",
       "toColumn": "Zielpreis ({basis})",
-      "arbitrageBasis": "Basis: Kauf am Start zu „{from}“, Verkauf am Ziel zu „{to}“; Gewinn und Marge nutzen diese beiden Basen."
+      "arbitrageBasis": "Basis: Kauf am Start zu „{from}“, Verkauf am Ziel zu „{to}“; Gewinn und Marge nutzen diese beiden Basen.",
+      "arbitrageShort": "Nur Schätzwerte; Ausführung nicht garantiert."
     },
     "tab": {
       "orders": "Aufträge",
@@ -235,7 +236,8 @@
         "contractsNote": "Standardmäßig an. Fügt öffentliche Verträge mit einem einzelnen Gegenstand in die Orderliste ein und markiert sie: Verkaufsverträge bei den Verkaufsorders, Ankaufverträge bei den Kauforders (aus einem etwa alle 30 Minuten aktualisierten Snapshot). Ob sie in der Statistik der Analyse zählen, legt der Schalter darunter fest; andere Werkzeuge verwenden Ankaufverträge nie für Preise.",
         "contractsInStats": "Verträge in Statistik einrechnen",
         "contractsInStatsNote": "Standardmäßig aus, unabhängig von „Verträge anzeigen“. Wenn aktiv, zählen öffentliche Verträge mit einem einzelnen Gegenstand (Originale und gewöhnliche Gegenstände, nie Blaupausenkopien) in der Statistik der Analyse: Verkaufsverträge als Verkaufsorders, Ankaufverträge als Kauforders. Das betrifft Bestpreis, 5%-Preis, gewichteten Durchschnitt, Menge, Orderanzahl, Tiefendiagramm und Spanne. Stückpreis = Gesamtpreis (oder Belohnung) ÷ Menge. Verträge können nur als Ganzes erfüllt werden, und die Daten können etwa 30 Minuten alt sein. Andere Werkzeuge wie Schätzung, Ausrüstung und Industrie sind nicht betroffen.",
-        "reset": "Standard wiederherstellen"
+        "reset": "Standard wiederherstellen",
+        "markShort": "Benötigt die Berechtigung, den Standort des Charakters zu lesen (nur Lesen)."
       },
       "contract": {
         "badge": "Vertrag",
@@ -332,7 +334,8 @@
         "get": "Sie erhalten diese Gegenstände",
         "give": "Sie geben diese Gegenstände ab"
       },
-      "appraise": "Bewerten"
+      "appraise": "Bewerten",
+      "noteShort": "Stand {time}; Verträge können bereits angenommen sein."
     },
     "auth": {
       "contract": "Diesen Vertrag im Spielclient öffnen.",

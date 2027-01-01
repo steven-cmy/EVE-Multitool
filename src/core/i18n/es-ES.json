@@ -543,5 +543,11 @@
     "sharpness": "Nitidez",
     "allParticles": "Partículas y haces",
     "bloom": "Resplandor y nubes volumétricas"
+  },
+  "help": {
+    "about": "Explicación",
+    "controls": "Cómo funciona",
+    "sources": "Fuentes",
+    "calc": "Cómo se calcula"
   }
 }

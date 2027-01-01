@@ -14,23 +14,30 @@
     </label>
     <p class="order-settings-note">{{ i18n.t('market.orderList.settings.rowsNote') }}</p>
 
-    <label class="order-settings-row">
-      <span>{{ i18n.t('market.orderList.settings.mark') }}</span>
+    <div class="order-settings-row">
+      <span>
+        {{ i18n.t('market.orderList.settings.mark') }}
+        <HelpHint :label="$t('help.about')">{{ i18n.t('market.orderList.settings.markNote') }}</HelpHint>
+      </span>
       <n-switch v-model:value="prefs.mark" />
-    </label>
-    <p class="order-settings-note">{{ i18n.t('market.orderList.settings.markNote') }}</p>
+    </div>
+    <p class="order-settings-note">{{ i18n.t('market.orderList.settings.markShort') }}</p>
 
-    <label class="order-settings-row">
-      <span>{{ i18n.t('market.orderList.settings.contracts') }}</span>
+    <div class="order-settings-row">
+      <span>
+        {{ i18n.t('market.orderList.settings.contracts') }}
+        <HelpHint :label="$t('help.about')">{{ i18n.t('market.orderList.settings.contractsNote') }}</HelpHint>
+      </span>
       <n-switch v-model:value="prefs.showContracts" />
-    </label>
-    <p class="order-settings-note">{{ i18n.t('market.orderList.settings.contractsNote') }}</p>
+    </div>
 
-    <label class="order-settings-row">
-      <span>{{ i18n.t('market.orderList.settings.contractsInStats') }}</span>
+    <div class="order-settings-row">
+      <span>
+        {{ i18n.t('market.orderList.settings.contractsInStats') }}
+        <HelpHint :label="$t('help.about')">{{ i18n.t('market.orderList.settings.contractsInStatsNote') }}</HelpHint>
+      </span>
       <n-switch v-model:value="prefs.contractsInStats" />
-    </label>
-    <p class="order-settings-note">{{ i18n.t('market.orderList.settings.contractsInStatsNote') }}</p>
+    </div>
 
     <div>
       <n-button size="small" tertiary type="warning" @click="store.reset()">
@@ -41,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';

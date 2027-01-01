@@ -10,8 +10,10 @@
     </n-alert>
 
     <template v-else>
-      <p class="market-scope">{{ scopeNote }}</p>
-      <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
+      <p class="market-scope">
+        {{ scopeNote }}
+        <HelpHint :label="$t('help.calc')">{{ i18n.t('market.fivePercentNote') }}</HelpHint>
+      </p>
       <p v-if="contractsIncluded !== undefined" class="market-scope market-contracts">
         <span class="market-contracts-tag">{{ i18n.t('market.contractsInStats.badge') }}</span>
         {{ i18n.t('market.contractsInStats.note', contractsIncluded) }}
@@ -50,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

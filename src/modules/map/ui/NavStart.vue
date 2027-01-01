@@ -6,13 +6,13 @@
       data-test="nav-start"
       @click="begin"
       >{{ $t('map.nav.start') }}</n-button
-    >
+    ><HelpHint :label="$t('help.about')">{{ $t('map.nav.startNote') }}</HelpHint>
     <p v-if="nav.failure.value" role="alert">{{ $t(`map.nav.failure.${nav.failure.value}`) }}</p>
-    <p class="muted">{{ $t('map.nav.startNote') }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { useI18n } from 'vue-i18n';
 import { useAuth, useAuthResume } from '@/core/sso/authPrompt';
 import type { Navigation } from './useNavigation';

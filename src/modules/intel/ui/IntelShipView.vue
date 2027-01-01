@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -122,8 +123,10 @@ const asOf = computed(() => ship.value.at);
       :failed="ship.failed"
       :insufficient="!ship.data?.fits.clusters.length && !ship.data?.fits.missing"
     >
+      <template #head>
+        <HelpHint :label="$t('help.calc')">{{ $t('intel.fitClusterNote') }}</HelpHint>
+      </template>
       <template v-if="ship.data">
-        <p class="intel-muted">{{ $t('intel.fitClusterNote') }}</p>
         <IntelFitList :key="`${kind}-${id}-${type}`" :fits="ship.data.fits" :ship-type-i-d="type" />
       </template>
     </IntelSection>

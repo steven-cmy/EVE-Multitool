@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 一次多做几份：每份成本降多少，要多压多少钱，余料能用多久 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -23,8 +24,7 @@ const lasts = (value: number) => (value > 0 ? value.toLocaleString(undefined, { 
 
 <template>
   <section class="bp-card">
-    <h3>{{ i18n.t('plan.scale.title') }}</h3>
-    <p class="bp-note">{{ i18n.t('plan.scale.note') }}</p>
+    <h3>{{ i18n.t('plan.scale.title') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.scale.note') }}</HelpHint></h3>
     <p v-if="data.run.value" class="bp-note">{{ i18n.t('plan.scale.running') }}</p>
     <n-skeleton v-else-if="!scaling || !first" text :repeat="3" />
     <template v-else>
@@ -57,7 +57,7 @@ const lasts = (value: number) => (value > 0 ? value.toLocaleString(undefined, { 
           </tbody>
         </table>
       </div>
-      <p class="bp-note">{{ i18n.t('plan.scale.foot') }}</p>
+      <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.scale.foot') }}</HelpHint></p>
     </template>
   </section>
 </template>

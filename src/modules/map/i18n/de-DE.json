@@ -168,7 +168,11 @@
       "settings": "Schiff, Skills und Ermüdung beim Start",
       "fastNote": "„Schnellste“ wählt die Route mit der kürzesten geschätzten Zeit. Berücksichtigt werden die tatsächliche Entfernung zwischen den Toren jedes Systems, Ausrichtzeit, Warpgeschwindigkeit und Durchgangszeit; es können mehr Sprünge sein. Gerechnet wird mit manuellem Warp zu jedem Tor.",
       "assumed": "Kein Schiff gewählt: Es gelten {align} s Ausrichtzeit und {warp} AE/s Warp. Wähle ein Schiff oder ändere die Werte unten.",
-      "shortestRoute": "Kürzeste Route"
+      "shortestRoute": "Kürzeste Route",
+      "fastShort": "Auswahl nach geschätzter Reisezeit.",
+      "estimate": "Zeiten sind Schätzungen.",
+      "noHandBack": "Diese Route lässt sich nicht in den Produktionsplan übernehmen.",
+      "jumpCaveat": "Ohne Hotdrop-Angabe ist es nicht unbedingt sicher, und aufgegebene Strukturen sind nicht erkennbar."
     },
     "jump": {
       "ship": "Schiff",
@@ -220,7 +224,8 @@
       "bulwark": "Bollwerk",
       "order": "Hell nach dunkel: Kriegsfront, Zweitfront, Drittfront, Bollwerk",
       "none": "Kein System des Fraktionskriegs",
-      "note": "Der Fronttyp ist aus Besatzer und Sternentor-Verbindungen abgeleitet und kann vom Spiel abweichen."
+      "note": "Der Fronttyp ist aus Besatzer und Sternentor-Verbindungen abgeleitet und kann vom Spiel abweichen.",
+      "short": "Der Fronttyp ist geschätzt."
     },
     "advantage": {
       "value": "{occupier} {own}, {attacker} {other}",
@@ -378,7 +383,8 @@
         "standings": "Bei Systemen von Spielern zählen Kontakte: erst persönliche, dann die der Corporation, dann die der Allianz; die eigene Corporation oder Allianz zählt als 10. Bei NPC-Fraktionen zählt das Ansehen des Charakters ohne Skill-Boni. Bei mehreren Charakteren wird der niedrigste Wert gezeigt.",
         "property": "Zählt nur Corporation-Gegenstände, die direkt im Weltraum sind, nicht deren Inhalt.",
         "corporation": "ESI verlangt die Rolle {role} im Spiel. Die Daten können bis zu 1 Stunde alt sein; Charaktere derselben Corporation zählen einmal."
-      }
+      },
+      "valueShort": "Einige Gegenstände fehlen; der tatsächliche Wert ist höher."
     },
     "retry": "Erneut versuchen",
     "sourceFailed": "Nicht geladen: {names}. Diese Daten fehlen auf der Karte und in den Details; das heißt nicht, dass es keine gibt.",
@@ -473,7 +479,8 @@
     "ore": {
       "none": "In den Asteroidengürteln gibt es kein Erz.",
       "failed": "Die Erzdaten konnten nicht geladen werden.",
-      "note": "Die Mengen stammen aus der festen Konfiguration des Spielclients, nicht aus dem aktuellen Bestand. Signaturen, Anomalien, Eisgürtel und Monderz sind nicht enthalten."
+      "note": "Die Mengen stammen aus der festen Konfiguration des Spielclients, nicht aus dem aktuellen Bestand. Signaturen, Anomalien, Eisgürtel und Monderz sind nicht enthalten.",
+      "short": "Feste Mengen, nicht der aktuelle Bestand."
     },
     "menu": {
       "center": "Zentrieren",
@@ -551,7 +558,7 @@
       "blocked": "Ohne diese Sternentore bleibt keine Route übrig.",
       "detour": "Zusätzliche Sprünge, um diese Tore zu meiden: {count}.",
       "passed": "Tore auf dieser Route mit mittlerer oder hoher Gefahr: {count}",
-      "how": "So wird die Gefahr berechnet"
+      "notSafeShort": "Ein nicht markiertes Sternentor ist nicht unbedingt sicher."
     },
     "drops": {
       "count": "Vermutete Hotdrops in 7 Tagen: {count}, zuletzt {ago}",
@@ -573,7 +580,8 @@
       "error": {
         "version": "Dieser Link stammt aus einer neueren Version. Lade die Seite neu und öffne ihn noch einmal.",
         "broken": "Der Link ist unvollständig oder beschädigt. Bitte um eine neue Kopie."
-      }
+      },
+      "short": "Der Link enthält weder Charakter noch Ermüdung."
     },
     "nav": {
       "start": "Navigation starten",
@@ -627,11 +635,13 @@
       "detour": "Diese Tore meiden und neu planen",
       "waypoints": "Der Autopilot im Spiel wählt die Route nach den Einstellungen des Clients. Sende jedes kommende Torsystem ans Spiel, damit er dieser Route folgt.",
       "list": "Übrig: {gates} Tore, {jumps} Sprünge",
-      "note": "Die ESI liefert nur das aktuelle System, weder Warpfortschritt noch Autopilotstatus. Der Countdown im System ist geschätzt und wird beim Eintritt ins nächste korrigiert. Ankunft heißt Eintritt ins Zielsystem. Der Anflug des Autopiloten ans Tor ist enthalten, seine Reaktionsverzögerung nicht, da verlässliche Werte fehlen."
+      "note": "Die ESI liefert nur das aktuelle System, weder Warpfortschritt noch Autopilotstatus. Der Countdown im System ist geschätzt und wird beim Eintritt ins nächste korrigiert. Ankunft heißt Eintritt ins Zielsystem. Der Anflug des Autopiloten ans Tor ist enthalten, seine Reaktionsverzögerung nicht, da verlässliche Werte fehlen.",
+      "estimate": "Der Countdown im System ist geschätzt."
     },
     "landmark": {
       "title": "Landmarke",
-      "flatNote": "Die SDE enthält nur 3D-Koordinaten, daher ist die Position auf der 2D-Karte aus nahen Systemen geschätzt."
+      "flatNote": "Die SDE enthält nur 3D-Koordinaten, daher ist die Position auf der 2D-Karte aus nahen Systemen geschätzt.",
+      "flatShort": "Die Position auf der 2D-Karte ist geschätzt."
     },
     "group": {
       "system": "System",
@@ -646,7 +656,8 @@
         "first": "Gruppierte Punkte: der in der Legende zuerst genannte Typ",
         "last": "Gruppierte Punkte: höchste Stufe",
         "camp": "Gruppierte Punkte: heißestes Gate-Camp"
-      }
+      },
+      "short": "Punkt anklicken, um ihn aufzuklappen."
     },
     "modes": {
       "corporation": "Corporation",
@@ -702,7 +713,8 @@
       "shared": "Die Route nutzt diese Sprungbrücken: {bridges}. Beim Import kommen sie mit Zugriff in deine Liste. Kannst du eine nicht nutzen, stelle sie unter „Sprungbrücken“ auf kein Zugriff.",
       "routeNote": "Eine Sprungbrücke wird zeitlich wie ein Sternentor gerechnet. Ihr restlicher Energiespeicher und Sprungermüdung sind nicht berücksichtigt.",
       "cannotHandBack": "Der Produktionsplan rechnet nur mit Sternentoren. Eine Route über Sprungbrücken kann nicht übernommen werden.",
-      "remove": "Löschen"
+      "remove": "Löschen",
+      "privateShort": "Die Liste wird nur in diesem Browser gespeichert."
     },
     "claimed": {
       "day": "Unter 1 Tag",

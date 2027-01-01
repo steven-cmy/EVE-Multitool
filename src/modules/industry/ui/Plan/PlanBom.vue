@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 按地点的物料清单：每个地点一组，写明要备齐什么、已有多少、还缺多少、缺的从哪里来 */
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -118,7 +119,7 @@ const copy = async (site: BomSite, all = false) => {
     <p v-else-if="!sites?.length" class="bp-note">{{ i18n.t('plan.bom.empty') }}</p>
     <template v-else>
       <div class="bp-row plan-bom-bar">
-        <span class="bp-note">{{ i18n.t('plan.bom.note') }}</span>
+        <span class="bp-note">{{ $t('help.about') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.bom.note') }}</HelpHint></span>
         <PlanBuyEvery v-if="!run" :model-value="store.state.buyEvery" @update:model-value="(days) => store.setBuyEvery(days)" />
         <n-checkbox :checked="grouped" size="small" @update:checked="setGrouped">{{ i18n.t('plan.bom.group') }}</n-checkbox>
         <n-checkbox v-model:checked="onlyShort" size="small">{{ i18n.t('plan.bom.onlyShort') }}</n-checkbox>

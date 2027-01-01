@@ -17,7 +17,12 @@
         {{ $t('map.mine.pick', { menu: $t('map.modes.personal') }) }}
       </p>
       <div v-else class="kind">
-        <h3>{{ $t(`map.variant.mine.${variant}`) }}</h3>
+        <h3>
+          {{ $t(`map.variant.mine.${variant}`)
+          }}<HelpHint v-if="notes.length" :label="$t('help.about')"
+            ><p v-for="note in notes" :key="note" data-test="mine-note">{{ note }}</p></HelpHint
+          >
+        </h3>
         <span class="num">{{ summary }}</span>
         <n-button
           size="tiny"
@@ -39,9 +44,9 @@
         }}
       </p>
       <p v-if="variant === 'assetValue'" class="muted" data-test="value-note">
-        {{ $t('map.mine.valueNote') }}
+        {{ $t('map.mine.valueShort')
+        }}<HelpHint :label="$t('help.about')">{{ $t('map.mine.valueNote') }}</HelpHint>
       </p>
-      <p v-for="note in notes" :key="note" class="muted" data-test="mine-note">{{ note }}</p>
       <ol v-if="top.length" class="top">
         <li v-for="row in top" :key="row.id">
           <button type="button" class="link" @click="emit('select', row.id)">{{ row.name }}</button>
@@ -64,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { isAuthError } from '@/core/esi/authed';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

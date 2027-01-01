@@ -1115,7 +1115,8 @@
       "cargo": "Frachtliste",
       "moveNote": "Im Gantt-Diagramm wird jede Charge sofort nach der Fertigung transportiert; Kosten und Fahrten gelten für einen gemeinsamen Transport.",
       "planet": "System deiner Planeten",
-      "followMaking": "Wie Fertigungsort"
+      "followMaking": "Wie Fertigungsort",
+      "estimateShort": "Die Zeiten sind geschätzt."
     },
     "run": {
       "start": "Plan starten",
@@ -1433,7 +1434,8 @@
       "timeSaved": "Gesparte Bauzeit bei TE20",
       "open": "In Forschung öffnen",
       "none": "Dieser Plan nutzt keine Original-Blaupause, die noch erforscht werden kann.",
-      "assumed": "{n} weitere Blaupausen sind nicht erfasst; der Plan nimmt ME10/TE20 an. Klicke im Baum auf ME/TE und trage die echten Stufen ein, dann erscheinen sie hier."
+      "assumed": "{n} weitere Blaupausen sind nicht erfasst; der Plan nimmt ME10/TE20 an. Klicke im Baum auf ME/TE und trage die echten Stufen ein, dann erscheinen sie hier.",
+      "short": "Forschungsgebühren sind geschätzt und nicht im Plan enthalten."
     },
     "bom": {
       "note": "Was jeder Ort braucht. Käufe werden nur am Kaufort berechnet, Weitertransport zählt nicht doppelt.",
@@ -1509,7 +1511,8 @@
       "estimate": "Die Planetenzahlen sind Schätzungen. Deine Skills erlauben {n} gleichzeitig. Zollsatz und Förderung je Extraktor-Steuereinheit werden auf der Seite für planetare Industrie geändert und gemeinsam genutzt.",
       "ships": "Zur Weiterverarbeitung auf einen anderen Planeten",
       "shipsNote": "Markierte Waren zahlen je einmal Export- und Importzoll. Die anderen bleiben auf demselben Planeten und zahlen nichts.",
-      "lowest": "Niedrigste Kosten"
+      "lowest": "Niedrigste Kosten",
+      "estimateShort": "Die Planetenzahl ist geschätzt."
     },
     "bp": {
       "title": "Blaupausenquelle",
@@ -1730,7 +1733,8 @@
       "per": "Kopien pro Vertrag",
       "all": "Alle in einem",
       "estimate": "Schätzung: {value}",
-      "note": "Wer einen Vertrag annimmt, zahlt keine Gebühr; alles trägt der Aussteller. Offizielle Sätze gibt es nicht, daher sind sie aus Wallet-Einträgen von Spielern geschätzt: Die Maklergebühr fällt beim Einstellen an und steigt mit der Laufzeit, die Verkaufssteuer beim Abschluss, jeweils mindestens 10.000 ISK pro Vertrag. Ein eingetragener Satz wird direkt auf den Gesamtpreis angewendet. Die Kaution wird erstattet und zählt nicht als Kosten."
+      "note": "Wer einen Vertrag annimmt, zahlt keine Gebühr; alles trägt der Aussteller. Offizielle Sätze gibt es nicht, daher sind sie aus Wallet-Einträgen von Spielern geschätzt: Die Maklergebühr fällt beim Einstellen an und steigt mit der Laufzeit, die Verkaufssteuer beim Abschluss, jeweils mindestens 10.000 ISK pro Vertrag. Ein eingetragener Satz wird direkt auf den Gesamtpreis angewendet. Die Kaution wird erstattet und zählt nicht als Kosten.",
+      "short": "Die Vertragsgebührensätze sind geschätzt."
     }
   }
 }

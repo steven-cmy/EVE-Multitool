@@ -18,12 +18,16 @@
       </n-alert>
       <n-skeleton v-else-if="loading" text :repeat="6" />
       <slot v-else />
-      <p class="agents-source muted">{{ $t('agents.source') }}</p>
+      <p class="agents-source muted">
+        {{ $t('agents.sourceShort') }}
+        <HelpHint :label="$t('help.about')">{{ $t('agents.source') }}</HelpHint>
+      </p>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 defineProps<{ section: 'search' | 'epic'; loading: boolean; error?: string }>();
 const emit = defineEmits<{ retry: [] }>();
 </script>

@@ -79,7 +79,9 @@
       "save": "Ajouter à la réserve",
       "saved": "Ajouté",
       "failed": "Échec de l’enregistrement. Réessayez.",
-      "note": "À ajouter après le raffinage. Le coût est le prix de vente du minerai plus la taxe. Les plans de production l’utilisent en premier."
-    }
+      "note": "À ajouter après le raffinage. Le coût est le prix de vente du minerai plus la taxe. Les plans de production l’utilisent en premier.",
+      "noteShort": "Déposez une fois le raffinage terminé."
+    },
+    "wholePortionShort": "Seules les portions entières sont raffinées ; le reste n’est pas compté."
   }
 }

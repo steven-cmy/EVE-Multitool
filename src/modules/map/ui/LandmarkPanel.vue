@@ -3,11 +3,15 @@
     <h2>{{ landmark.name }}</h2>
     <p class="muted">{{ $t('map.landmark.title') }}</p>
     <LoreText :text="landmark.text" whole />
-    <p v-if="flat && landmark.estimated" class="muted small">{{ $t('map.landmark.flatNote') }}</p>
+    <p v-if="flat && landmark.estimated" class="muted small">
+      {{ $t('map.landmark.flatShort')
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.landmark.flatNote') }}</HelpHint>
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import type { Landmark } from '../domain/landmarks';
 import LoreText from './LoreText.vue';
 

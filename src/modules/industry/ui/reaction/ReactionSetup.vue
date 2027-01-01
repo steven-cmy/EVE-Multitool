@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReactionSetup } from '@/modules/industry/store/useReactionSetup';
@@ -96,7 +97,7 @@ const rigLines = computed(() =>
       <li>{{ $t('reaction.structureBonus', { time: api.structureTime.value, skill: api.skillPercentPerLevel.value }) }}</li>
       <li>{{ $t('reaction.security', { klass: $t(`blueprint.security.${security}`), status: api.securityStatus.value.toFixed(2) }) }}</li>
       <li v-for="line in rigLines" :key="line.id">{{ line.text }}</li>
-      <li class="bp-note">{{ $t('reaction.setupNote') }}</li>
+      <li class="bp-note">{{ $t('help.about') }}<HelpHint :label="$t('help.about')">{{ $t('reaction.setupNote') }}</HelpHint></li>
     </ul>
   </section>
 </template>

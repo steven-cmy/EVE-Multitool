@@ -82,7 +82,7 @@
     "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued.",
     "regionalAbove": "{percent}% above the regional average (regional average {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent}% below the regional average (regional average {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Green is better (higher buy price, lower sell price), red is worse. Source: ",
+    "regionalNote": "The regional average is the average price of the latest full trading day and may differ slightly from the game. Green is better (higher buy price, lower sell price), red is worse.",
     "share": "Share",
     "shareHint": "Save a snapshot of this result (items, quantities and prices) and copy a link to it",
     "copyLink": "Copy link",
@@ -109,6 +109,9 @@
       "failed": "Could not load the shared snapshot. Try again later.",
       "failedTitle": "Snapshot not loaded",
       "cut": "The result is too long: the shared snapshot holds only the first {shown} of {total} rows, and its totals leave out the rest."
-    }
+    },
+    "regionalShort": "▲ / ▼ mark a unit price above / below the regional average. Source: ",
+    "estimateShort": "Blueprint copies have no market orders, so they get a separate rough estimate.",
+    "contractShort": "Contract prices are a range of asking prices, not sale prices."
   }
 }

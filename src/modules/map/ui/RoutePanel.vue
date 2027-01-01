@@ -55,10 +55,13 @@
       />
       <p v-if="shipFailed" role="alert">{{ $t('map.route.shipFailed') }}</p>
       <p v-if="fast && hasGate" class="muted small" data-test="fast-note">
-        {{ $t('map.route.fastNote') }}
         <template v-if="!shipID && routeFlight">{{
           $t('map.route.assumed', { align: routeFlight.align, warp: routeFlight.warp })
         }}</template>
+        <template v-else>{{ $t('map.route.fastShort') }}</template><HelpHint
+          :label="$t('help.about')"
+          >{{ $t('map.route.fastNote') }}</HelpHint
+        >
       </p>
       <details v-if="ship || hasJump || fast" class="settings" data-test="route-settings">
         <summary>{{ $t('map.route.settings') }}</summary>
@@ -165,7 +168,10 @@
       </template>
 
       <section v-if="ship?.jump" class="find" data-test="find-route">
-        <h3>{{ $t('map.route.find') }}</h3>
+        <h3>
+          {{ $t('map.route.find')
+          }}<HelpHint :label="$t('help.about')">{{ $t('map.route.findNote') }}</HelpHint>
+        </h3>
         <n-radio-group v-model:value="limited" size="small" name="map-find">
           <n-radio-button :value="false">{{ $t('map.route.findAny') }}</n-radio-button>
           <n-radio-button :value="true">{{ $t('map.route.findLimited') }}</n-radio-button>
@@ -195,7 +201,6 @@
           }}</n-button>
         </n-space>
         <p v-if="findText" role="alert" data-test="find-result">{{ findText }}</p>
-        <p class="muted small">{{ $t('map.route.findNote') }}</p>
       </section>
 
       <BusyArea :busy="busy || finding">
@@ -249,9 +254,14 @@
           </template>
         </dl>
         <p v-if="routeFlight && time" class="muted small">
-          {{ $t('map.route.timeNote') }}
-          <template v-if="autopilot && !bridgeCount">{{ $t('map.route.autopilotNote') }}</template>
-          <template v-if="hasJump">{{ $t('map.jump.assume') }}</template>
+          {{ $t('map.route.estimate')
+          }}<HelpHint :label="$t('help.calc')"
+            >{{ $t('map.route.timeNote') }}
+            <template v-if="autopilot && !bridgeCount">{{
+              $t('map.route.autopilotNote')
+            }}</template>
+            <template v-if="hasJump">{{ $t('map.jump.assume') }}</template></HelpHint
+          >
         </p>
         <p v-if="bridgeCount" class="muted small">{{ $t('map.bridge.routeNote') }}</p>
         <n-space size="small">
@@ -268,7 +278,10 @@
           }}</n-button>
         </n-space>
         <p v-if="canHandBack && !failed && !offer" class="muted small">
-          {{ $t(bridgeCount ? 'map.bridge.cannotHandBack' : 'map.route.cannotHandBack') }}
+          {{ $t(bridgeCount ? 'map.bridge.cannotHandBack' : 'map.route.noHandBack')
+          }}<HelpHint v-if="!bridgeCount" :label="$t('help.about')">{{
+            $t('map.route.cannotHandBack')
+          }}</HelpHint>
         </p>
         <NavStart v-if="!failed && path.systems.length > 1" :nav="nav" />
         <SendWaypoints
@@ -415,17 +428,23 @@
       </BusyArea>
 
       <template v-if="hasJump">
-        <p class="muted small">{{ $t('map.jump.rule') }}</p>
         <p v-if="drops.failed.value" class="muted small" data-test="drops-failed">
           {{ $t('map.drops.unavailable') }}
         </p>
-        <p v-else class="muted small" data-test="drops-note">
-          {{ $t('map.drops.note') }}
-          <template v-if="drops.partialSince.value">{{
+        <p v-else-if="drops.partialSince.value" class="muted small" data-test="drops-note">
+          {{
             $t('map.heat.partial', {
               since: new Date(drops.partialSince.value * 1000).toLocaleString(),
             })
-          }}</template>
+          }}
+        </p>
+        <p class="muted small" data-test="jump-caveat">
+          {{ $t('map.route.jumpCaveat')
+          }}<HelpHint :label="$t('help.about')"
+            ><p>{{ $t('map.jump.rule') }}</p>
+            <p>{{ $t('map.drops.note') }}</p>
+            <p>{{ $t('map.place.note') }}</p></HelpHint
+          >
         </p>
         <p v-if="!universe.stations" role="alert">{{ $t('map.place.noStations') }}</p>
         <p v-if="places.publicState.value === 'failed'" role="alert">
@@ -440,7 +459,6 @@
             })
           }}
         </p>
-        <p class="muted small">{{ $t('map.place.note') }}</p>
         <AuthHint
           v-if="!places.authorized.value || placesRefused"
           :scopes="PLACE_SCOPES"
@@ -454,6 +472,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { isAuthError } from '@/core/esi/authed';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

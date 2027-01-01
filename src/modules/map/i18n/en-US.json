@@ -168,7 +168,11 @@
       "settings": "Ship, skills and fatigue at departure",
       "fastNote": "“Fastest” picks the route with the lowest estimated time. It counts the actual distance between gates in each system, align time, warp speed and pass time, and may use more jumps. Assumes you warp to each gate manually.",
       "assumed": "No ship is selected, so {align} s align and {warp} AU/s warp are assumed. Pick a ship, or change the values below.",
-      "shortestRoute": "Shortest route"
+      "shortestRoute": "Shortest route",
+      "fastShort": "Chosen by estimated travel time.",
+      "estimate": "Times are estimates.",
+      "noHandBack": "This route cannot be sent back to the production plan.",
+      "jumpCaveat": "No hot drop record does not mean safe, and abandoned structures cannot be detected."
     },
     "jump": {
       "ship": "Ship",
@@ -220,7 +224,8 @@
       "bulwark": "Bulwark",
       "order": "Bright to dark: frontline, command operations, rearguard, bulwark",
       "none": "Not a faction warfare system",
-      "note": "The front type is derived from the occupier and the stargate connections, and may differ from the game."
+      "note": "The front type is derived from the occupier and the stargate connections, and may differ from the game.",
+      "short": "The front type is estimated."
     },
     "advantage": {
       "value": "{occupier} {own}, {attacker} {other}",
@@ -378,7 +383,8 @@
         "standings": "Player-held systems use contacts: personal first, then corporation, then alliance; your own corporation or alliance counts as 10. NPC factions use your character’s standing without skill bonuses. With several characters the lowest is shown.",
         "property": "Counts only corporation items placed directly in space, not what is inside them.",
         "corporation": "ESI requires the in-game role {role}. Data can be up to 1 hour old, and characters in the same corporation are counted once."
-      }
+      },
+      "valueShort": "Some items are left out; the real value is higher."
     },
     "retry": "Retry",
     "sourceFailed": "Could not load: {names}. This data is missing from the map and details; it does not mean there is none.",
@@ -473,7 +479,8 @@
     "ore": {
       "none": "There is no ore in the asteroid belts.",
       "failed": "The ore data could not be loaded.",
-      "note": "Counts come from the fixed setup in the game client, not what is left right now. Signatures, anomalies, ice belts and moon ore are not included."
+      "note": "Counts come from the fixed setup in the game client, not what is left right now. Signatures, anomalies, ice belts and moon ore are not included.",
+      "short": "Fixed setup counts, not what is left now."
     },
     "menu": {
       "center": "Center",
@@ -551,7 +558,7 @@
       "blocked": "No route is left when these gates are avoided.",
       "detour": "Avoiding these gates adds jumps: {count}.",
       "passed": "Gates on this route with medium or high heat: {count}",
-      "how": "How heat is calculated"
+      "notSafeShort": "An unmarked gate is not necessarily safe."
     },
     "drops": {
       "count": "Suspected hot drops in 7 days: {count}, last {ago}",
@@ -573,7 +580,8 @@
       "error": {
         "version": "This link was made by a newer version. Refresh the page and open it again.",
         "broken": "The share link is incomplete or damaged. Ask for a new copy."
-      }
+      },
+      "short": "The link does not include your character or fatigue."
     },
     "nav": {
       "start": "Start navigation",
@@ -627,11 +635,13 @@
       "detour": "Avoid these gates and replan",
       "waypoints": "The in-game autopilot picks its route from the client’s own settings. Send every upcoming gate system to the game to make it follow this route.",
       "list": "Left: {gates} gates, {jumps} jumps",
-      "note": "ESI only reports the current system, not warp progress or autopilot status. The countdown within a system is an estimate and is corrected when you enter the next one. Arrival means entering the destination system. The autopilot’s approach to each gate is included; its own reaction delay is not, because there is no reliable figure."
+      "note": "ESI only reports the current system, not warp progress or autopilot status. The countdown within a system is an estimate and is corrected when you enter the next one. Arrival means entering the destination system. The autopilot’s approach to each gate is included; its own reaction delay is not, because there is no reliable figure.",
+      "estimate": "The in-system countdown is an estimate."
     },
     "landmark": {
       "title": "Landmark",
-      "flatNote": "The SDE has only 3D coordinates, so the position on the 2D map is estimated from nearby systems."
+      "flatNote": "The SDE has only 3D coordinates, so the position on the 2D map is estimated from nearby systems.",
+      "flatShort": "The position on the 2D map is estimated."
     },
     "group": {
       "system": "System",
@@ -646,7 +656,8 @@
         "first": "Grouped dots: the type listed first in the legend",
         "last": "Grouped dots: highest level",
         "camp": "Grouped dots: hottest gate camp"
-      }
+      },
+      "short": "Click a dot to expand it."
     },
     "modes": {
       "corporation": "Corporation",
@@ -702,7 +713,8 @@
       "shared": "The route uses these jump bridges: {bridges}. Importing adds them to your list as accessible. If you cannot use one, set it to no access under “Jump bridges”.",
       "routeNote": "A jump bridge is timed like a stargate. Its remaining capacitor and jump fatigue are not included.",
       "cannotHandBack": "The production plan only calculates with stargates, so a route using jump bridges cannot be returned.",
-      "remove": "Delete"
+      "remove": "Delete",
+      "privateShort": "The list is stored only in this browser."
     },
     "claimed": {
       "day": "Under 1 day",

@@ -2,14 +2,12 @@
   <section class="panel">
     <header class="panel-head">
       <span class="panel-kicker">{{ i18n.t('reprocess.kicker') }}</span>
-      <h1>{{ i18n.t('reprocess.title') }}</h1>
+      <h1>{{ i18n.t('reprocess.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('reprocess.subtitle') }}</HelpHint></h1>
       <span class="spacer"></span>
       <MarketLocationPicker />
     </header>
 
     <div class="panel-body reprocess-body">
-      <p class="panel-sub">{{ i18n.t('reprocess.subtitle') }}</p>
-
       <div class="reprocess-controls">
         <n-radio-group v-model:value="mode" size="small" @update:value="saveMode">
           <n-radio-button value="browse">{{ i18n.t('reprocess.modeBrowse') }}</n-radio-button>
@@ -88,7 +86,10 @@
         </label>
       </div>
 
-      <p class="reprocess-note">{{ i18n.t('reprocess.wholePortion') }}</p>
+      <p class="reprocess-note">
+        {{ i18n.t('reprocess.wholePortionShort') }}
+        <HelpHint :label="$t('help.calc')">{{ i18n.t('reprocess.wholePortion') }}</HelpHint>
+      </p>
 
       <template v-if="mode === 'browse'">
         <n-skeleton v-if="loading && !sortedRows.length" text :repeat="5" />
@@ -198,6 +199,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, h, onMounted, ref, watch, type VNode } from 'vue';
 import PriceText from '@/shared/price/PriceText.vue';

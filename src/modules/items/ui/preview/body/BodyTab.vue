@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, shallowRef, useTemplateRef, watch } from 'vue';
 import { pickLocale, type SdeType } from '@/core/sde';
 import { getSdeRecord } from '@/core/sde/queries';
@@ -48,7 +49,10 @@ watch(() => props.type.typeID, load, { immediate: true });
 
 <template>
   <div>
-    <p v-if="sample" class="note">{{ $t('types.preview.bodySample') }}</p>
+    <p v-if="sample" class="note">
+      {{ $t('types.preview.bodySampleShort') }}
+      <HelpHint :label="$t('help.about')">{{ $t('types.preview.bodySample') }}</HelpHint>
+    </p>
     <div ref="box" :style="{ height: `${height}px` }">
       <BodyPreview v-if="look" :name="name" :look="look" />
       <div v-else-if="failed" role="alert">

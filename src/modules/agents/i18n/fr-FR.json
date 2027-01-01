@@ -97,6 +97,7 @@
         "talk": "Discussion"
       }
     },
-    "source": "Les agents et arcs épiques viennent du SDE, les noms de balises du client du jeu. On retient la meilleure réputation entre agent, corporation et faction, compétences sociales comprises. Pour les agents de recherche, seules la corporation et la faction comptent ; les compétences scientifiques également exigées ne sont pas vérifiées."
+    "source": "Les agents et arcs épiques viennent du SDE, les noms de balises du client du jeu. On retient la meilleure réputation entre agent, corporation et faction, compétences sociales comprises. Pour les agents de recherche, seules la corporation et la faction comptent ; les compétences scientifiques également exigées ne sont pas vérifiées.",
+    "sourceShort": "Sources : SDE, client du jeu"
   }
 }

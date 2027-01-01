@@ -144,35 +144,43 @@
             unit="hour"
             @amount="(value) => update({ strontium: value })"
           >
-            <p class="muted sb-small">{{ $t('starbase.strontium.note') }}</p>
+            <p class="muted sb-small">
+              {{ $t('help.about') }}
+              <HelpHint :label="$t('help.about')">{{ $t('starbase.strontium.note') }}</HelpHint>
+            </p>
           </FuelCard>
         </div>
 
         <section class="sb-notes">
-          <h2>{{ $t('starbase.notes.title') }}</h2>
-          <ul>
-            <li>
-              {{ $t('starbase.notes.sovereignty') }}
-              <a
-                href="https://www.eveonline.com/news/view/patch-notes-version-22-01"
-                target="_blank"
-                rel="noopener noreferrer"
-                >{{ $t('starbase.notes.patch') }}</a
-              >
-            </li>
-            <li>{{ $t('starbase.notes.stacking') }}</li>
-            <li>{{ $t('starbase.notes.weapons') }}</li>
-            <li>{{ $t('starbase.notes.cycle') }}</li>
-            <li>{{ $t('starbase.notes.reinforced') }}</li>
-            <li>
-              {{
-                $t('starbase.notes.list', {
-                  bridge: nameOf(JUMP_BRIDGE),
-                  jammer: nameOf(SYSTEM_JAMMER),
-                })
-              }}
-            </li>
-          </ul>
+          <h2>
+            {{ $t('starbase.notes.title') }}
+            <HelpHint :label="$t('help.calc')"
+              ><ul>
+                <li>
+                  {{ $t('starbase.notes.sovereignty') }}
+                  <a
+                    href="https://www.eveonline.com/news/view/patch-notes-version-22-01"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ $t('starbase.notes.patch') }}</a
+                  >
+                </li>
+                <li>{{ $t('starbase.notes.stacking') }}</li>
+                <li>{{ $t('starbase.notes.weapons') }}</li>
+                <li>{{ $t('starbase.notes.cycle') }}</li>
+                <li>{{ $t('starbase.notes.reinforced') }}</li>
+                <li>
+                  {{
+                    $t('starbase.notes.list', {
+                      bridge: nameOf(JUMP_BRIDGE),
+                      jammer: nameOf(SYSTEM_JAMMER),
+                    })
+                  }}
+                </li>
+              </ul></HelpHint
+            >
+          </h2>
+          <p class="muted sb-small">{{ $t('starbase.notes.short') }}</p>
         </section>
       </template>
     </div>
@@ -180,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref } from 'vue';
 import type { SelectOption } from 'naive-ui';
 import { useI18n } from 'vue-i18n';

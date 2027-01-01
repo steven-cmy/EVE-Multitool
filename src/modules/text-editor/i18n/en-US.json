@@ -251,6 +251,7 @@
           "fleet": "No confirmation received; the MOTD may have been replaced. Check in game first. ({reason})"
         }
       }
-    }
+    },
+    "loadShort": "Loaded public data can be up to 24 hours old."
   }
 }

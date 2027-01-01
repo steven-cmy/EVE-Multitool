@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import type { CorpRoster } from '../domain/api';
 import IntelImage from './IntelImage.vue';
@@ -28,10 +29,10 @@ const onScroll = (event: Event) => {
 </script>
 
 <template>
-  <p class="intel-muted">{{ $t('intel.rosterNote') }}</p>
   <div class="intel-roster-bar intel-muted">
     <span>
       {{ $t('intel.rosterProgress', { done: number(members.length), total: number(total) }) }}
+      <HelpHint :label="$t('help.sources')">{{ $t('intel.rosterNote') }}</HelpHint>
     </span>
     <n-spin v-if="loading" :size="14" />
     <template v-else-if="failed">

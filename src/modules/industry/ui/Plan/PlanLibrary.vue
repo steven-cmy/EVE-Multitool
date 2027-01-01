@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { isAuthError } from '@/core/esi/authed';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
@@ -162,8 +163,7 @@ const errorText = (kind: 'blueprints' | 'assets') => {
 
     <!-- 蓝图库 -->
     <section class="bp-card">
-      <h3>{{ i18n.t('plan.lib.title') }}</h3>
-      <p class="bp-note">{{ i18n.t('plan.lib.note') }}</p>
+      <h3>{{ i18n.t('plan.lib.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.lib.note') }}</HelpHint></h3>
 
       <div v-if="!needsLogin" class="bp-row plan-lib-esi">
         <n-switch :value="store.state.library.useEsi" size="small" @update:value="(v: boolean) => store.setLibraryEsi(v)" />
@@ -272,8 +272,7 @@ const errorText = (kind: 'blueprints' | 'assets') => {
 
     <!-- 库存 -->
     <section class="bp-card">
-      <h3>{{ i18n.t('plan.lib.stockTitle') }}</h3>
-      <p class="bp-note">{{ i18n.t('plan.lib.stockNote') }}</p>
+      <h3>{{ i18n.t('plan.lib.stockTitle') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.lib.stockNote') }}</HelpHint></h3>
       <div class="bp-row">
         <n-switch :value="store.state.stock.enabled" size="small" @update:value="(v: boolean) => store.setStockEnabled(v)" />
         <span>{{ i18n.t('plan.lib.stockEnable') }}</span>

@@ -199,7 +199,8 @@
       "basisHint": "Sell-order basis: at the origin you take sell orders, at the destination you list a sell order. Buy-order basis: at the origin you place a buy order, at the destination you sell straight into buy orders.",
       "fromColumn": "Origin price ({basis})",
       "toColumn": "Destination price ({basis})",
-      "arbitrageBasis": "Basis: buy at the origin at \"{from}\", sell at the destination at \"{to}\"; profit and margin use these two bases."
+      "arbitrageBasis": "Basis: buy at the origin at \"{from}\", sell at the destination at \"{to}\"; profit and margin use these two bases.",
+      "arbitrageShort": "Estimates only; a fill is not guaranteed."
     },
     "tab": {
       "orders": "Orders",
@@ -235,7 +236,8 @@
         "contractsNote": "On by default. Adds public single-item contracts to the order list, tagged as contracts: sale contracts go to the sell side, buy contracts to the buy side (from a snapshot refreshed about every 30 minutes). Whether they count in the analysis statistics is set by the switch below; other tools never use buy contracts for prices.",
         "contractsInStats": "Count contracts in statistics",
         "contractsInStatsNote": "Off by default, independent of \"Show contracts\". When on, public single-item contracts for the same item (originals and ordinary items, never blueprint copies) count in the statistics of the analysis tab, sale contracts as sell orders and buy contracts as buy orders: best price, 5% price, weighted average, volume, order count, depth chart and spread. Unit price is the total price (or reward) divided by quantity. Contracts can only be completed whole and the data can be about 30 minutes old. Other tools such as appraisal, fitting and industry are not affected.",
-        "reset": "Restore defaults"
+        "reset": "Restore defaults",
+        "markShort": "Needs permission to read your character’s location (read-only)."
       },
       "contract": {
         "badge": "Contract",
@@ -332,7 +334,8 @@
         "get": "You will get these items",
         "give": "You will hand over these items"
       },
-      "appraise": "Appraise"
+      "appraise": "Appraise",
+      "noteShort": "Snapshot {time}; a contract may already be taken."
     },
     "auth": {
       "contract": "Open this contract in the game client.",

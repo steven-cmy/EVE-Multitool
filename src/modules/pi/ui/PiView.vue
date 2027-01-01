@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MarketOptions from '@/shared/market/MarketOptions.vue';
@@ -79,8 +80,10 @@ const openRecipe = (typeID: number) => {
     <header class="panel-head">
       <div class="pi-titles">
         <span class="panel-kicker">{{ $t('pi.kicker') }}</span>
-        <h1>{{ $t('pi.title') }}</h1>
-        <p class="panel-sub">{{ $t('pi.subtitle') }}</p>
+        <h1>
+          {{ $t('pi.title') }}
+          <HelpHint :label="$t('help.about')">{{ $t('pi.subtitle') }}</HelpHint>
+        </h1>
       </div>
     </header>
     <div class="panel-body pi-body">
@@ -95,7 +98,10 @@ const openRecipe = (typeID: number) => {
         </n-radio-group>
 
         <MarketOptions v-model="basis" />
-        <p class="pi-note">{{ $t('market.fivePercentNote') }}</p>
+        <p class="pi-note">
+          {{ $t('help.calc') }}
+          <HelpHint :label="$t('help.calc')">{{ $t('market.fivePercentNote') }}</HelpHint>
+        </p>
 
         <n-collapse
           :default-expanded-names="[]"
@@ -133,7 +139,10 @@ const openRecipe = (typeID: number) => {
           :basis="basis"
         />
         <PiExtractor v-else />
-        <p class="pi-note">{{ $t('pi.sources') }}</p>
+        <p class="pi-note">
+          {{ $t('pi.sourcesShort') }}
+          <HelpHint :label="$t('help.sources')">{{ $t('pi.sources') }}</HelpHint>
+        </p>
       </template>
     </div>
   </section>

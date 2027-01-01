@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import type { DryWarning } from '../domain/energy';
 
@@ -25,12 +26,15 @@ const shown = computed(() =>
           <template #suffix>%</template>
         </n-input-number>
       </label>
-      <span class="log-note">{{ $t('log.dry.rule', { n: fixed ?? percent }) }}</span>
+      <HelpHint :label="$t('help.calc')">{{ $t('log.dry.rule', { n: fixed ?? percent }) }}</HelpHint>
     </div>
     <n-alert v-for="(w, i) in shown" :key="`${w.char}${w.other}${w.start}${i}`" type="warning" class="log-dry-item" :show-icon="false">
       <strong>{{ $t(w.zero ? 'log.dry.zero' : 'log.dry.low', { who: names[w.char] ?? w.char, type: $t(`log.control.${w.type}`), other: w.other }) }}</strong>
       {{ $t('log.dry.detail', { per: fmt(w.perCycle), full: fmt(w.full), cycles: w.cycles, from: clock(w.start), to: clock(w.end) }) }}
-      <template v-if="w.type === 'nos'"> {{ $t('log.dry.nosHint') }}</template>
+      <template v-if="w.type === 'nos'">
+        {{ $t('log.dry.nosShort') }}
+        <HelpHint :label="$t('help.about')">{{ $t('log.dry.nosHint') }}</HelpHint>
+      </template>
     </n-alert>
     <p v-if="!shown.length" class="log-note">{{ $t(live ? 'log.dry.none' : 'log.dry.noneOffline') }}</p>
   </div>

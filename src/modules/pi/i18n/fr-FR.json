@@ -45,7 +45,8 @@
       "viaCc": "Export par lancement du centre de commandement (×1,5)",
       "exportTarget": "Payer la taxe d’export en vendant le produit",
       "highsecNote": "POCO hisec : 10 % PNJ + taxe du joueur − niveau de compétence = {rate} % (@.official:{'official.customsCodeExpertise'} {level}).",
-      "note": "Frais d’export = valeur de base × taux (×1,5 depuis un centre de commandement) ; import = valeur de base × taux × 0,5. Valeur de base par unité : P0 5, P1 400, P2 7 200, P3 60 000, P4 1 200 000 ISK (conforme au SDE)."
+      "note": "Frais d’export = valeur de base × taux (×1,5 depuis un centre de commandement) ; import = valeur de base × taux × 0,5. Valeur de base par unité : P0 5, P1 400, P2 7 200, P3 60 000, P4 1 200 000 ISK (conforme au SDE).",
+      "short": "Frais d’exportation et d’importation"
     },
     "recipe": {
       "target": "Produit cible",
@@ -81,7 +82,8 @@
       "buyCost": "Achat / h",
       "taxCol": "Taxe / h",
       "shipped": "Autre planète",
-      "star": "★ = option la moins chère (prix d’achat + taxe d’import contre production ; le P0 extrait est gratuit sauf valorisation au marché). « Autre planète » = produit sur une autre planète, donc taxes d’export + import ; activé par défaut dès P2 (estimation)."
+      "star": "★ = option la moins chère (prix d’achat + taxe d’import contre production ; le P0 extrait est gratuit sauf valorisation au marché). « Autre planète » = produit sur une autre planète, donc taxes d’export + import ; activé par défaut dès P2 (estimation).",
+      "starShort": "★ indique l’option la moins chère (estimation)."
     },
     "planets": {
       "intro": "Indiquez combien de planètes de chaque type vous avez à portée, ou chargez-les depuis un système (et ses voisins). Le tableau montre quels produits ces planètes peuvent alimenter en matières premières.",
@@ -106,7 +108,8 @@
       "no": "Non",
       "overLimit": "Nécessite plus de colonies",
       "plan": "Planifier",
-      "note": "Ces types de planètes permettent-ils d’extraire les matières premières (P0) ? Seul cela est vérifié ; pas le CPU/énergie, le nombre de colonies par type ni le transport. Le P4 exige aussi une planète aride ou tempérée pour l’usine high-tech."
+      "note": "Ces types de planètes permettent-ils d’extraire les matières premières (P0) ? Seul cela est vérifié ; pas le CPU/énergie, le nombre de colonies par type ni le transport. Le P4 exige aussi une planète aride ou tempérée pour l’usine high-tech.",
+      "noteShort": "Vérifie seulement que les matières premières sont extractibles."
     },
     "colonies": {
       "refresh": "Actualiser les colonies",
@@ -129,7 +132,8 @@
       "hourUnit": "h",
       "planetValue": "Extraction ≈ {extraction} ISK/h ; usines ≈ {factories} ISK/h",
       "note": "Le débit actuel provient du modèle d’extracteur (pas encore vérifié sur des données réelles) ; la production des usines suppose des intrants illimités. Les colonies sont actualisées au plus toutes les 10 minutes.",
-      "authReason": "Lire les colonies planétaires du personnage pour afficher la production et le temps restant."
+      "authReason": "Lire les colonies planétaires du personnage pour afficher la production et le temps restant.",
+      "noteShort": "Les débits viennent d’un modèle non encore vérifié sur des données réelles."
     },
     "extractor": {
       "intro": "Modèle d’un programme d’extraction : le rendement par cycle baisse au fil du programme, avec des oscillations dans chaque cycle. Saisissez la quantité de base par cycle issue du relevé (ou qty_per_cycle d’ESI).",
@@ -178,6 +182,7 @@
       "tooMany": "Environ {n} planètes nécessaires, mais seulement {max} permises. Prévoyez plus de jours.",
       "back": "Utiliser dans le plan",
       "add": "Ajouter au plan de production"
-    }
+    },
+    "sourcesShort": "Sources : SDE, ESI, EVE University Wiki"
   }
 }

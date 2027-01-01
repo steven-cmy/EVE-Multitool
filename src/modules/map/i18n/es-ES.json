@@ -168,7 +168,11 @@
       "settings": "Nave, habilidades y fatiga al salir",
       "fastNote": "«Más rápida» elige la ruta con menor tiempo estimado. Cuenta la distancia real entre los portales de cada sistema, la alineación, la velocidad de warp y el tiempo de paso, y puede tener más saltos. Supone warp manual a cada portal.",
       "assumed": "No hay nave elegida: se suponen {align} s de alineación y {warp} UA/s de warp. Elige una nave o cambia los valores de abajo.",
-      "shortestRoute": "Ruta más corta"
+      "shortestRoute": "Ruta más corta",
+      "fastShort": "Elegida según el tiempo estimado.",
+      "estimate": "Los tiempos son estimaciones.",
+      "noHandBack": "Esta ruta no se puede devolver al plan de producción.",
+      "jumpCaveat": "Que no haya hot drops registrados no significa que sea seguro, y no se puede saber si una estructura está abandonada."
     },
     "jump": {
       "ship": "Nave",
@@ -220,7 +224,8 @@
       "bulwark": "Baluarte",
       "order": "De claro a oscuro: primera línea, operaciones de mando, retaguardia, baluarte",
       "none": "No es un sistema de guerra de facciones",
-      "note": "El tipo de frente se deduce del ocupante y de las conexiones por portal estelar, y puede diferir del juego."
+      "note": "El tipo de frente se deduce del ocupante y de las conexiones por portal estelar, y puede diferir del juego.",
+      "short": "El tipo de frente es una estimación."
     },
     "advantage": {
       "value": "{occupier} {own}, {attacker} {other}",
@@ -378,7 +383,8 @@
         "standings": "En los sistemas de jugadores se usan los contactos: primero los personales, luego los de la corporación y los de la alianza; tu propia corporación o alianza cuenta como 10. En las facciones NPC se usa la reputación del personaje sin bonificaciones de habilidades. Con varios personajes se muestra la más baja.",
         "property": "Solo cuenta objetos de la corporación situados directamente en el espacio, no su contenido.",
         "corporation": "ESI exige el rol {role} en el juego. Los datos pueden tener hasta 1 hora de retraso; los personajes de la misma corporación cuentan una vez."
-      }
+      },
+      "valueShort": "No se incluyen algunos objetos; el valor real es mayor."
     },
     "retry": "Reintentar",
     "sourceFailed": "No se pudo cargar: {names}. Estos datos faltan en el mapa y en los detalles; no significa que no existan.",
@@ -473,7 +479,8 @@
     "ore": {
       "none": "No hay mena en los cinturones de asteroides.",
       "failed": "No se han podido cargar los datos de mena.",
-      "note": "Las cantidades proceden de la configuración fija del cliente del juego, no de lo que queda ahora. No se incluyen firmas, anomalías, cinturones de hielo ni mena lunar."
+      "note": "Las cantidades proceden de la configuración fija del cliente del juego, no de lo que queda ahora. No se incluyen firmas, anomalías, cinturones de hielo ni mena lunar.",
+      "short": "Cantidades fijas, no lo que queda ahora."
     },
     "menu": {
       "center": "Centrar",
@@ -551,7 +558,7 @@
       "blocked": "No queda ninguna ruta si se evitan estos portales.",
       "detour": "Saltos añadidos para evitar estos portales: {count}.",
       "passed": "Portales de esta ruta con peligro medio o alto: {count}",
-      "how": "Cómo se calcula el peligro"
+      "notSafeShort": "Un portal sin marcar no es necesariamente seguro."
     },
     "drops": {
       "count": "Posibles hot drops en 7 días: {count}, el último {ago}",
@@ -573,7 +580,8 @@
       "error": {
         "version": "Este enlace es de una versión más reciente. Recarga la página y ábrelo de nuevo.",
         "broken": "El enlace está incompleto o dañado. Pide otra copia."
-      }
+      },
+      "short": "El enlace no incluye personaje ni fatiga."
     },
     "nav": {
       "start": "Iniciar navegación",
@@ -627,11 +635,13 @@
       "detour": "Evitar estos portales y recalcular",
       "waypoints": "El piloto automático del juego elige la ruta según los ajustes del cliente. Envía al juego cada próximo sistema con portal para que siga esta ruta.",
       "list": "Quedan: {gates} portales, {jumps} saltos",
-      "note": "La ESI solo indica el sistema actual, no el avance del warp ni el estado del piloto automático. La cuenta atrás dentro de un sistema es una estimación y se corrige al entrar en el siguiente. La llegada es al entrar en el sistema de destino. Se incluye el acercamiento del piloto automático al portal, pero no su retardo de reacción, porque no hay un dato fiable."
+      "note": "La ESI solo indica el sistema actual, no el avance del warp ni el estado del piloto automático. La cuenta atrás dentro de un sistema es una estimación y se corrige al entrar en el siguiente. La llegada es al entrar en el sistema de destino. Se incluye el acercamiento del piloto automático al portal, pero no su retardo de reacción, porque no hay un dato fiable.",
+      "estimate": "La cuenta atrás dentro del sistema es estimada."
     },
     "landmark": {
       "title": "Punto de referencia",
-      "flatNote": "La SDE solo tiene coordenadas 3D, así que la posición en el mapa 2D se estima a partir de los sistemas cercanos."
+      "flatNote": "La SDE solo tiene coordenadas 3D, así que la posición en el mapa 2D se estima a partir de los sistemas cercanos.",
+      "flatShort": "La posición en el mapa 2D es estimada."
     },
     "group": {
       "system": "Sistema",
@@ -646,7 +656,8 @@
         "first": "Puntos agrupados: el primer tipo de la leyenda",
         "last": "Puntos agrupados: nivel más alto",
         "camp": "Puntos agrupados: campeo más activo"
-      }
+      },
+      "short": "Haz clic en un punto para desplegarlo."
     },
     "modes": {
       "corporation": "Corporación",
@@ -702,7 +713,8 @@
       "shared": "La ruta usa estos puentes de salto: {bridges}. Al importarla se añaden a tu lista con acceso. Si no puedes usar alguno, márcalo sin acceso en «Puentes de salto».",
       "routeNote": "El tiempo de un puente de salto se estima como el de una puerta estelar. No se incluyen su condensador restante ni la fatiga de salto.",
       "cannotHandBack": "El plan de producción solo calcula con puertas estelares; no se puede devolver una ruta con puentes de salto.",
-      "remove": "Eliminar"
+      "remove": "Eliminar",
+      "privateShort": "La lista solo se guarda en este navegador."
     },
     "claimed": {
       "day": "Menos de 1 día",

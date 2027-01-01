@@ -45,7 +45,8 @@
       "viaCc": "Export by command-center launch (×1.5)",
       "exportTarget": "Pay export tax when selling the product",
       "highsecNote": "High-sec POCO: 10% NPC + your player tax − skill level = {rate}% (@.official:{'official.customsCodeExpertise'} {level}).",
-      "note": "Export fee = base value × rate (× 1.5 from a command center); import fee = base value × rate × 0.5. Base value per unit: P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK (matches the SDE)."
+      "note": "Export fee = base value × rate (× 1.5 from a command center); import fee = base value × rate × 0.5. Base value per unit: P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK (matches the SDE).",
+      "short": "Export and import fees"
     },
     "recipe": {
       "target": "Target product",
@@ -81,7 +82,8 @@
       "buyCost": "Purchase / h",
       "taxCol": "Tax / h",
       "shipped": "Other planet",
-      "star": "★ = cheaper option by cost (buy price + import tax versus making it; P0 extraction is free unless valued at market). \"Other planet\" = made on a different planet, so it pays export + import tax; on by default for P2 and above (estimate)."
+      "star": "★ = cheaper option by cost (buy price + import tax versus making it; P0 extraction is free unless valued at market). \"Other planet\" = made on a different planet, so it pays export + import tax; on by default for P2 and above (estimate).",
+      "starShort": "★ marks the cheaper option (estimate)."
     },
     "planets": {
       "intro": "Enter how many planets of each type you have in reach, or load them from a system (and its neighbours). The table shows which products those planets can supply the raw materials for.",
@@ -106,7 +108,8 @@
       "no": "No",
       "overLimit": "Needs more colonies",
       "plan": "Plan",
-      "note": "Only checks whether the raw materials (P0) can be extracted on these planet types; CPU/power, colonies per type and transport are not checked. P4 also needs a barren or temperate planet for its high-tech factory."
+      "note": "Only checks whether the raw materials (P0) can be extracted on these planet types; CPU/power, colonies per type and transport are not checked. P4 also needs a barren or temperate planet for its high-tech factory.",
+      "noteShort": "Only checks whether the raw materials can be extracted."
     },
     "colonies": {
       "refresh": "Refresh colonies",
@@ -129,7 +132,8 @@
       "hourUnit": "h",
       "planetValue": "Extraction ≈ {extraction} ISK/h; factories ≈ {factories} ISK/h",
       "note": "The current rate comes from the extractor model (not yet checked against live data); factory output assumes inputs never run out. Colony data refreshes at most every 10 minutes.",
-      "authReason": "Read the character's planetary colonies to show output and time remaining."
+      "authReason": "Read the character's planetary colonies to show output and time remaining.",
+      "noteShort": "Rates come from a model not yet checked against live data."
     },
     "extractor": {
       "intro": "Model of one extraction program: yield per cycle falls over the program, with a wobble inside each cycle. Enter the base quantity per cycle from the survey (or ESI qty_per_cycle).",
@@ -178,6 +182,7 @@
       "tooMany": "About {n} planets needed but skills allow only {max}. Allow more days.",
       "back": "Use in the plan",
       "add": "Add to the production plan"
-    }
+    },
+    "sourcesShort": "Sources: SDE, ESI, EVE University Wiki"
   }
 }

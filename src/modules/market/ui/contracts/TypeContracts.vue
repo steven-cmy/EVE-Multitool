@@ -26,7 +26,8 @@
         </n-checkbox>
       </div>
       <p class="contracts-note">
-        {{ i18n.t('market.contracts.note', { time: new Date(snapshotAt).toLocaleString(uiLang) }) }}
+        {{ i18n.t('market.contracts.noteShort', { time: new Date(snapshotAt).toLocaleString(uiLang) }) }}
+      <HelpHint :label="i18n.t('help.sources')">{{ i18n.t('market.contracts.note') }}</HelpHint>
       </p>
 
       <n-empty
@@ -126,6 +127,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

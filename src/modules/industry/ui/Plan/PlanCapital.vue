@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 资金占用：已经付出、还没靠出售收回的钱，随时间压在哪里；横轴和甘特图一样从开始算起 */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -165,7 +166,7 @@ const table = computed(() => {
         <span class="plan-capital-sum">{{ i18n.t('plan.pile.total') }}<b class="num">{{ formatCompactPrice(hover.point.total) }}</b></span>
       </div>
     </div>
-    <p v-if="capital" class="bp-note">{{ i18n.t('plan.capital.note') }} {{ i18n.t(buyEvery > 0 ? 'plan.stage.noteEvery' : 'plan.stage.noteOnce', { n: buyEvery }) }}</p>
+    <p v-if="capital" class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')"><p>{{ i18n.t('plan.capital.note') }}</p><p>{{ i18n.t(buyEvery > 0 ? 'plan.stage.noteEvery' : 'plan.stage.noteOnce', { n: buyEvery }) }}</p></HelpHint></p>
     <details v-if="capital">
       <summary class="bp-note">{{ i18n.t('plan.capital.table') }}</summary>
       <div class="bp-table-wrap">

@@ -543,5 +543,11 @@
     "sharpness": "Schärfe",
     "allParticles": "Partikel und Strahlen",
     "bloom": "Leuchten und Volumenwolken"
+  },
+  "help": {
+    "about": "Erklärung",
+    "controls": "Bedienung",
+    "sources": "Quellen",
+    "calc": "Berechnung"
   }
 }

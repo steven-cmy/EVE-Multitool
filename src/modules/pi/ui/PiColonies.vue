@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { isAuthError } from '@/core/esi/authed';
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -186,7 +187,8 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
           </div>
           <p class="pi-note">
             <n-tag size="tiny" type="warning" :bordered="false">{{ $t('pi.estimate') }}</n-tag>
-            {{ $t('pi.colonies.note') }}
+            {{ $t('pi.colonies.noteShort') }}
+            <HelpHint :label="$t('help.calc')">{{ $t('pi.colonies.note') }}</HelpHint>
           </p>
         </template>
       </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue';
@@ -230,8 +231,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
 <template>
   <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
-      <h2>{{ $t('reaction.title') }}</h2>
-      <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
+      <h2>{{ $t('reaction.title') }}<HelpHint :label="$t('help.about')">{{ $t('reaction.subtitle') }}</HelpHint></h2>
     </header>
     <PlanChoiceBar :request="request" :matches="matches" :name="root ? nameOf(root.productTypeID) : ''" :choice="choice" />
     <ActivityStage
@@ -393,7 +393,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
         </section>
 
         <section class="bp-card">
-          <h2>{{ $t('reaction.stages') }}</h2>
+          <h2>{{ $t('reaction.stages') }}<HelpHint :label="$t('help.about')">{{ $t('reaction.slotHint') }}</HelpHint></h2>
           <div class="bp-table-wrap">
             <table class="bp-table">
               <thead>
@@ -422,11 +422,10 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
           </div>
           <p class="bp-note">{{ $t('reaction.splitHint', { max: stageRows[0]?.maxRuns.toLocaleString() ?? '—', jobs: totalJobs, slots }) }}</p>
           <p v-if="totalJobs > slots" class="bp-note bp-warn">{{ $t('reaction.slotsShort', { jobs: totalJobs, slots }) }}</p>
-          <p class="bp-note">{{ $t('reaction.slotHint') }}</p>
         </section>
 
         <section class="bp-card">
-          <h2>{{ $t('reaction.profit.title') }}</h2>
+          <h2>{{ $t('reaction.profit.title') }}<HelpHint :label="$t('help.calc')">{{ $t('reaction.profit.note', { tax: fees.salesTaxPercent.value, broker: fees.brokerPercent.value }) }}</HelpHint></h2>
           <div class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('plan.opt.cost') }}</span>
@@ -462,9 +461,8 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
             </div>
           </div>
           <p v-if="!priced.loading.value && Number.isNaN(productPrice)" class="bp-note">{{ $t('plan.noSell.need') }}</p>
-          <p class="bp-note">{{ $t('reaction.profit.note', { tax: fees.salesTaxPercent.value, broker: fees.brokerPercent.value }) }}</p>
         </section>
       </template>
-      <p class="bp-sources">{{ $t('reaction.sources') }}</p>
+      <p class="bp-sources">{{ $t('help.sources') }}<HelpHint :label="$t('help.sources')">{{ $t('reaction.sources') }}</HelpHint></p>
   </div>
 </template>

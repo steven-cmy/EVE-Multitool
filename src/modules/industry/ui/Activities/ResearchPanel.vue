@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getBlueprint, type SdeBlueprint } from '@/core/industry';
@@ -282,8 +283,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
 <template>
   <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
-      <h2>{{ $t('research.title') }}</h2>
-      <p class="panel-sub">{{ $t('research.subtitle') }}</p>
+      <h2>{{ $t('research.title') }}<HelpHint :label="$t('help.about')">{{ $t('research.subtitle') }}</HelpHint></h2>
     </header>
     <PlanChoiceBar v-if="matches" :request="request" matches :name="productId ? nameOf(productId) : ''" :choice="choice" />
     <ActivityStage
@@ -456,7 +456,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
         </div>
 
         <section class="bp-card">
-          <h2>{{ $t('research.payback.title') }}</h2>
+          <h2>{{ $t('research.payback.title') }}<HelpHint :label="$t('help.calc')">{{ $t('research.payback.note') }}</HelpHint></h2>
           <label class="bp-field" style="max-width: 220px">
             <span>{{ $t('research.payback.runs') }}</span>
             <n-input-number v-model:value="input.runs" :min="1" :precision="0" size="small" />
@@ -482,9 +482,8 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
           <p v-if="has('time') && manufacturing" class="bp-note">
             {{ $t('research.payback.teSaved', { time: formatJobDuration(teSaved), runs: input.runs }) }}
           </p>
-          <p class="bp-note">{{ $t('research.payback.note') }}</p>
         </section>
       </template>
-      <p class="bp-sources">{{ $t('research.sources') }}</p>
+      <p class="bp-sources">{{ $t('help.sources') }}<HelpHint :label="$t('help.sources')">{{ $t('research.sources') }}</HelpHint></p>
   </div>
 </template>

@@ -79,7 +79,9 @@
       "save": "Añadir a la reserva",
       "saved": "Añadido",
       "failed": "No se pudo guardar. Inténtalo de nuevo.",
-      "note": "Añádelo tras refinar. Su coste es lo que valdría vender la mena más el impuesto. Los planes de producción lo usan primero."
-    }
+      "note": "Añádelo tras refinar. Su coste es lo que valdría vender la mena más el impuesto. Los planes de producción lo usan primero.",
+      "noteShort": "Deposítalo cuando termine el reprocesado."
+    },
+    "wholePortionShort": "Solo se reprocesan porciones enteras; el resto no cuenta."
   }
 }

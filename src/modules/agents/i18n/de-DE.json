@@ -97,6 +97,7 @@
         "talk": "Gespräch"
       }
     },
-    "source": "Agenten und Epic Arcs stammen aus dem SDE, Signalfeuernamen aus dem Spielclient. Es zählt das höchste Ansehen bei Agent, Corporation oder Fraktion, inklusive Sozial-Skills. Bei Forschungsagenten zählen nur Corporation und Fraktion; die zusätzlich verlangten Wissenschafts-Skills werden nicht geprüft."
+    "source": "Agenten und Epic Arcs stammen aus dem SDE, Signalfeuernamen aus dem Spielclient. Es zählt das höchste Ansehen bei Agent, Corporation oder Fraktion, inklusive Sozial-Skills. Bei Forschungsagenten zählen nur Corporation und Fraktion; die zusätzlich verlangten Wissenschafts-Skills werden nicht geprüft.",
+    "sourceShort": "Quellen: SDE, Spielclient"
   }
 }

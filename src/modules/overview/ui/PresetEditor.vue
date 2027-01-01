@@ -107,8 +107,10 @@
         </p>
       </div>
 
-      <h3>{{ $t('overview.presets.states') }}</h3>
-      <p class="hint">{{ $t('overview.presets.statesHint') }}</p>
+      <h3>
+        {{ $t('overview.presets.states') }}
+        <HelpHint :label="$t('help.about')">{{ $t('overview.presets.statesHint') }}</HelpHint>
+      </h3>
       <div v-for="state in FILTER_STATES" :key="state" class="state">
         <span>{{ $t(`overview.state.s${state}`) }}</span>
         <n-radio-group
@@ -127,6 +129,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

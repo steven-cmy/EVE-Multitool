@@ -8,7 +8,7 @@
     "retry": "Retry",
     "shattered": "Shattered",
     "count": "{count} of {total} systems",
-    "sources": "Systems, effects and wormhole attributes come from the SDE. The SDE has no statics or wormhole origins, so those come from community data ({date}):",
+    "sources": "Systems, effects and wormhole attributes come from the SDE. The SDE has no statics or wormhole origins, so those two come from community data.",
     "nav": {
       "systems": "Systems",
       "types": "Wormhole types"
@@ -98,6 +98,7 @@
       "note": "EVE time, by weekday and hour; the outlined cell is now. Data from zKillboard.",
       "corporation": "Most active corporations",
       "alliance": "Most active alliances"
-    }
+    },
+    "sourcesShort": "Sources: SDE, community data ({date})"
   }
 }

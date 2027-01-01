@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /**
  * 解码器选择弹窗（发明、逆向共用）：点示意图上的解码器槽位打开。
  * 每一行是一种解码器（含“不用”），显示它对成功率、产出 ME / TE / 流程数的影响、价格和每流程期望成本；
@@ -107,7 +108,7 @@ const pickAuto = () => {
         </span>
       </button>
     </div>
-    <p class="dp-note">{{ i18n.t('invention.compareNote') }}</p>
+    <p class="dp-note">{{ $t('help.about') }}<HelpHint :label="$t('help.about')">{{ i18n.t('invention.compareNote') }}</HelpHint></p>
   </n-modal>
 </template>
 

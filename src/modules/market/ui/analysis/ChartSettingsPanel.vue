@@ -184,11 +184,13 @@
       </section>
 
       <section class="knobs-group">
-        <label class="knobs-row knobs-title">
-          <span>{{ i18n.t('market.chart.releases') }}</span>
+        <div class="knobs-row knobs-title">
+          <span>
+          {{ i18n.t('market.chart.releases') }}
+          <HelpHint :label="$t('help.about')">{{ i18n.t('market.chart.releasesHint') }}</HelpHint>
+        </span>
           <n-switch v-model:value="s.releases.enabled" size="small" />
-        </label>
-        <p class="knobs-hint">{{ i18n.t('market.chart.releasesHint') }}</p>
+        </div>
         <label v-for="item in NEWS_KINDS" :key="item.key" class="knobs-row">
           <span>{{ i18n.t(`market.chart.kind.${item.kind}`) }}</span>
           <n-switch v-model:value="s.releases[item.key]" :disabled="!s.releases.enabled" size="small" />
@@ -242,10 +244,12 @@
             <PriceBasisPicker v-model="s.compare.fromBasis" />
           </div>
           <div class="knobs-row knobs-stack">
-            <span>{{ i18n.t('market.chart.toBasis') }}</span>
+            <span>
+          {{ i18n.t('market.chart.toBasis') }}
+          <HelpHint :label="$t('help.about')">{{ i18n.t('market.chart.basisHint') }}</HelpHint>
+        </span>
             <PriceBasisPicker v-model="s.compare.toBasis" />
           </div>
-          <p class="knobs-hint">{{ i18n.t('market.chart.basisHint') }}</p>
           <label class="knobs-row">
             <span>{{ i18n.t('market.chart.percentScale') }}</span>
             <n-switch v-model:value="s.compare.percent" size="small" />
@@ -315,6 +319,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useChartSettingsStore } from '@/modules/market/store/ChartSettingsStore';

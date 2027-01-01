@@ -45,7 +45,8 @@
       "viaCc": "Exportar por lanzamiento del centro de mando (×1,5)",
       "exportTarget": "Pagar impuesto de exportación al vender el producto",
       "highsecNote": "POCO de alta: 10 % NPC + impuesto del jugador − nivel de habilidad = {rate} % (@.official:{'official.customsCodeExpertise'} {level}).",
-      "note": "Tarifa de exportación = valor base × tasa (×1,5 desde un centro de mando); importación = valor base × tasa × 0,5. Valor base por unidad: P0 5, P1 400, P2 7.200, P3 60.000, P4 1.200.000 ISK (coincide con el SDE)."
+      "note": "Tarifa de exportación = valor base × tasa (×1,5 desde un centro de mando); importación = valor base × tasa × 0,5. Valor base por unidad: P0 5, P1 400, P2 7.200, P3 60.000, P4 1.200.000 ISK (coincide con el SDE).",
+      "short": "Tasas de exportación e importación"
     },
     "recipe": {
       "target": "Producto objetivo",
@@ -81,7 +82,8 @@
       "buyCost": "Compra / h",
       "taxCol": "Impuesto / h",
       "shipped": "Otro planeta",
-      "star": "★ = opción más barata (precio de compra + impuesto de importación frente a fabricar; el P0 extraído es gratis salvo valorarlo a mercado). «Otro planeta» = se fabrica en otro planeta y paga impuesto de exportación e importación; activado por defecto desde P2 (estimación)."
+      "star": "★ = opción más barata (precio de compra + impuesto de importación frente a fabricar; el P0 extraído es gratis salvo valorarlo a mercado). «Otro planeta» = se fabrica en otro planeta y paga impuesto de exportación e importación; activado por defecto desde P2 (estimación).",
+      "starShort": "★ marca la opción más barata (estimación)."
     },
     "planets": {
       "intro": "Indica cuántos planetas de cada tipo tienes al alcance, o cárgalos desde un sistema (y sus vecinos). La tabla muestra de qué productos pueden suministrar materias primas.",
@@ -106,7 +108,8 @@
       "no": "No",
       "overLimit": "Necesita más colonias",
       "plan": "Planificar",
-      "note": "Solo comprueba si las materias primas (P0) se pueden extraer en estos tipos de planeta; no se revisan CPU/energía, colonias por tipo ni transporte. El P4 además necesita un planeta árido o templado para la fábrica de alta tecnología."
+      "note": "Solo comprueba si las materias primas (P0) se pueden extraer en estos tipos de planeta; no se revisan CPU/energía, colonias por tipo ni transporte. El P4 además necesita un planeta árido o templado para la fábrica de alta tecnología.",
+      "noteShort": "Solo comprueba si se pueden extraer las materias primas."
     },
     "colonies": {
       "refresh": "Actualizar colonias",
@@ -129,7 +132,8 @@
       "hourUnit": "h",
       "planetValue": "Extracción ≈ {extraction} ISK/h; fábricas ≈ {factories} ISK/h",
       "note": "La tasa actual sale del modelo del extractor (aún sin contrastar con datos reales); la producción de fábricas supone que nunca faltan insumos. Las colonias se actualizan como máximo cada 10 minutos.",
-      "authReason": "Leer las colonias planetarias del personaje para mostrar la producción y el tiempo restante."
+      "authReason": "Leer las colonias planetarias del personaje para mostrar la producción y el tiempo restante.",
+      "noteShort": "Las tasas salen de un modelo aún no contrastado con datos reales."
     },
     "extractor": {
       "intro": "Modelo de un programa de extracción: el rendimiento por ciclo cae durante el programa, con oscilaciones dentro de cada ciclo. Introduce la cantidad base por ciclo de la prospección (o qty_per_cycle de ESI).",
@@ -178,6 +182,7 @@
       "tooMany": "Hacen falta unos {n} planetas pero solo puedes tener {max}. Da más días.",
       "back": "Usar en el plan",
       "add": "Añadir al plan de producción"
-    }
+    },
+    "sourcesShort": "Fuentes: SDE, ESI, EVE University Wiki"
   }
 }

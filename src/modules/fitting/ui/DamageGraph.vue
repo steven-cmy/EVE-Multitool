@@ -87,7 +87,10 @@
       :label="t('fitting.graph.title')"
     />
 
-    <p v-if="approaching" class="graph-approach-note">{{ t('fitting.graph.approach.note') }}</p>
+    <p v-if="approaching" class="graph-approach-note">
+      {{ t('fitting.graph.approach.short') }}
+      <HelpHint :label="$t('help.calc')">{{ t('fitting.graph.approach.note') }}</HelpHint>
+    </p>
 
     <div class="graph-motion">
       <fieldset v-for="side in SIDES" :key="side.key">
@@ -251,12 +254,16 @@
         :placeholder="t('fitting.graph.addTarget')"
         @update:value="addTarget"
       />
-      <p class="graph-hint">{{ t('fitting.graph.hint') }}</p>
+      <p class="graph-hint">
+        {{ $t('help.calc') }}
+        <HelpHint :label="$t('help.calc')">{{ t('fitting.graph.hint') }}</HelpHint>
+      </p>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { vTip } from '@/shared/ui/tip';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';

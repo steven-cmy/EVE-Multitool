@@ -82,7 +82,7 @@
     "cancelledNote": "Abgebrochen: {done} von {total} Gegenständen bewertet; der Rest ist nicht berücksichtigt.",
     "regionalAbove": "{percent} % über dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
     "regionalBelow": "{percent} % unter dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
-    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Grün ist besser (höherer Kaufpreis, niedrigerer Verkaufspreis), Rot ist schlechter. Quelle: ",
+    "regionalNote": "Der Regionsdurchschnitt ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Grün ist besser (höherer Kaufpreis, niedrigerer Verkaufspreis), Rot ist schlechter.",
     "share": "Teilen",
     "shareHint": "Eine Momentaufnahme dieses Ergebnisses (Gegenstände, Mengen und Preise) speichern und den Link kopieren",
     "copyLink": "Link kopieren",
@@ -109,6 +109,9 @@
       "failed": "Die geteilte Momentaufnahme konnte nicht geladen werden. Bitte später erneut versuchen.",
       "failedTitle": "Momentaufnahme nicht geladen",
       "cut": "Das Ergebnis ist zu lang: Der geteilte Schnappschuss enthält nur die ersten {shown} von {total} Zeilen; die Summen enthalten den Rest nicht."
-    }
+    },
+    "regionalShort": "▲ / ▼: Stückpreis über / unter dem Regionsdurchschnitt. Quelle: ",
+    "estimateShort": "Blaupausenkopien haben keine Marktaufträge und werden separat grob geschätzt.",
+    "contractShort": "Vertragspreise sind eine Spanne von Angebotspreisen, keine Verkaufspreise."
   }
 }

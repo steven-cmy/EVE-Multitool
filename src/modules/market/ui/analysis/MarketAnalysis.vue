@@ -90,7 +90,10 @@
             <n-empty v-else-if="history.length === 0" :description="i18n.t('market.noHistory')" />
             <template v-else>
               <HistoryChart ref="chart" :analysis="analysis" :settings="chartSettings" />
-              <p class="analysis-note">{{ i18n.t(historyNote) }}</p>
+              <p class="analysis-note">
+                {{ i18n.t('help.sources') }}
+                <HelpHint :label="i18n.t('help.sources')">{{ i18n.t(historyNote) }}</HelpHint>
+              </p>
             </template>
           </template>
 
@@ -125,6 +128,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowAutofitWidth, ArrowsMaximize, ArrowsMinimize, Settings } from '@vicons/tabler';

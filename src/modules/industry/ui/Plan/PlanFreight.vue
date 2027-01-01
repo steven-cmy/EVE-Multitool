@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PlanFreightLeg from './PlanFreightLeg.vue';
@@ -53,7 +54,7 @@ const removeTemplate = (name: string) => {
 
 <template>
   <div class="plan-freight">
-    <p class="bp-note">{{ i18n.t('plan.freight.intro') }}</p>
+    <p class="bp-note">{{ $t('help.about') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.freight.intro') }}</HelpHint></p>
     <div class="bp-row">
       <div v-for="end in ends" :key="end.key" class="bp-field">
         <span>{{ i18n.t(end.label) }}</span>
@@ -97,7 +98,7 @@ const removeTemplate = (name: string) => {
         @template="saveTemplate"
         @forget="removeTemplate"
       />
-      <p class="bp-note">{{ i18n.t('plan.freight.estimate') }}</p>
+      <p class="bp-note">{{ i18n.t('plan.freight.estimateShort') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.freight.estimate') }}</HelpHint></p>
     </template>
   </div>
 </template>
