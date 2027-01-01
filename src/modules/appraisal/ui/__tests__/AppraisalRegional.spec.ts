@@ -77,6 +77,12 @@ const cell = (wrapper: VueWrapper, name: string, column: number) => {
 };
 
 // 列：0 图标，1 名称，2 数量，3 买单均价，4 卖单均价，5 买单小计，6 卖单小计
+/** 点开页面上所有问号，返回弹出说明里的文字 */
+async function helpText(wrapper: VueWrapper) {
+  for (const button of wrapper.findAll('[data-test="help"]')) await button.trigger('click');
+  return [...document.querySelectorAll('[data-test="help-text"]')].map((el) => el.textContent).join(' ');
+}
+
 describe('估价页：星域均价箭头', () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -129,8 +135,9 @@ describe('估价页：星域均价箭头', () => {
       expect(cell(wrapper, name, 6).find('.appraisal-delta').exists()).toBe(false);
     }
     const note = wrapper.find('[data-test="regional-note"]');
-    expect(note.text()).toContain('latest full trading day');
-    expect(note.text()).toContain('may differ slightly from the game');
+    const help = await helpText(wrapper);
+    expect(help).toContain('latest full trading day');
+    expect(help).toContain('may differ slightly from the game');
     const link = note.find('a');
     expect(link.text()).toBe('EVE Ref');
     expect(link.attributes('href')).toBe('https://everef.net');
