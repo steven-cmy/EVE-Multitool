@@ -323,7 +323,7 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
         33,
         dungeon([
           [
-            at(1, 10124, 0),
+            at(1, 10124, 0, [], { turn: [90, 0, 360] }),
             at(2, 17831, 40000),
             at(3, 50, 10),
             at(4, 10124, 9000, [900], { aggression: 30000, jitter: 500 }),
@@ -372,6 +372,18 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   // 距离取最大的；一群一开始就在，一群触发后才刷
   expect(file.dungeons[33]![0]!.spawnInfo).toEqual([[30000, 500, 1, 1, 0]]);
   const [first, second] = reader.buildRooms(file, 33)!;
+  // 有船体配方的才有模型；转了的写朝向，都没有转的写 0
+  const quarter = Math.SQRT1_2;
+  const [beacon] = first!.items;
+  expect(beacon!.model).toMatchObject({ graphicID: 1 });
+  const { rotation } = beacon!.model!;
+  expect(rotation.map((value) => Math.round(Math.abs(value) * 1e6) / 1e6)).toEqual(
+    [0, quarter, 0, quarter].map((value) => Math.round(value * 1e6) / 1e6),
+  );
+  expect(first!.items[2]!.model).toBeUndefined();
+  expect(first!.gates[0]!.model).toBeUndefined();
+  expect(file.dungeons[33]![0]!.turns![0]).toBe(0);
+  expect(file.dungeons[33]![1]!.turns!.every((row) => row === 0)).toBe(true);
   expect(first!.gates).toEqual([
     expect.objectContaining({ typeID: 17831, away: 28000, to: 1, sure: true, ships: [445] }),
   ]);

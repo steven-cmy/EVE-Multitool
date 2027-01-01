@@ -25,6 +25,8 @@ export function restOf(
   rig: PackRig,
   controllers?: unknown[],
 ): { bones: Required<Bone>[]; motion?: Uint8Array };
+/** 最远的一点离原点多远（米） */
+export function reachOf(mesh: Pick<MeshArrays, 'position'>): number;
 export function meshFile(
   mesh: MeshArrays & { bone?: Uint32Array; bindings?: number[] },
   bones?: Bone[],

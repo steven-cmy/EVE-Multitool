@@ -149,10 +149,10 @@ export const runGenerator = ({ script, base, outDir, previousDir = '' }) =>
 const PACK_MEMORY_MB = 2560;
 
 /** 用子进程打包地图模型；退出码非 0 抛错。 */
-export const runPacker = ({ script, outDir }) =>
+export const runPacker = ({ script, outDir, indexDir }) =>
   new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [`--max-old-space-size=${PACK_MEMORY_MB}`, script], {
-      env: { ...process.env, MAP_MODELS_DIR: outDir },
+      env: { ...process.env, MAP_MODELS_DIR: outDir, SDE_INDEX_DIR: indexDir },
       stdio: ['ignore', 'inherit', 'inherit'],
     });
     child.on('error', reject);
@@ -162,7 +162,7 @@ export const runPacker = ({ script, outDir }) =>
   });
 
 /**
- * 检查系内地图的模型，客户端更新过的才重新打包，输出到 `<卷>/models`。
+ * 检查系内地图和副本地图的模型，客户端或副本更新过的才重新打包，输出到 `<卷>/models`。
  * 失败只记日志：原来的那份不动，不影响索引的状态、重试和健康检查，第二天再试。
  */
 export const packModels = async (ctx) => {

@@ -84,6 +84,9 @@ void main() {
   #ifdef USE_SKINNING
   place = place * getBoneMatrix(bone);
   #endif
+  #ifdef USE_INSTANCING
+  place = place * instanceMatrix;
+  #endif
   vUv = uv;
   vAt = position;
   vFacing = mat3(place) * normal;

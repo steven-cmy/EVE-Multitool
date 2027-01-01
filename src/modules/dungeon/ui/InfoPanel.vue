@@ -64,9 +64,13 @@
     </ul>
   </section>
   <section>
-    <h3>{{ $t('dungeon.sources.title') }}</h3>
-    <p>{{ $t('dungeon.sources.client', { client: list.client }) }}</p>
-    <p>{{ $t('dungeon.sources.guess') }}</p>
+    <h3>
+      {{ $t('dungeon.sources.title') }}
+      <HelpHint :label="$t('dungeon.help')">
+        <p>{{ $t('dungeon.sources.client', { client: list.client }) }}</p>
+        <p>{{ $t('dungeon.sources.guess') }}</p>
+      </HelpHint>
+    </h3>
     <p>{{ $t('dungeon.sources.wiki') }} <WikiCredit :page="page" /></p>
   </section>
 </template>
@@ -77,6 +81,7 @@ import EntityLink from '@/shared/entity/EntityLink.vue';
 import type { DungeonList, ItemPlace, Mission, Room, Site } from '../domain/data';
 import type { WikiPage } from '../domain/spawns';
 import GoodsLabel from './GoodsLabel.vue';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import WikiCredit from './WikiCredit.vue';
 import { dungeonOf, type Version } from '../domain/versions';
 import { useDungeonText } from './useDungeons';

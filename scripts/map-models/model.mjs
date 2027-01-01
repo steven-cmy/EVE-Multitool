@@ -132,6 +132,15 @@ export function restOf(rig, controllers) {
 }
 
 /** 一级网格的文件 */
+/** 最远的一点离原点多远（米），三位有效数字 */
+export function reachOf({ position }) {
+  let most = 0;
+  for (let i = 0; i < position.length; i += 3) {
+    most = Math.max(most, Math.hypot(position[i], position[i + 1], position[i + 2]));
+  }
+  return Number(most.toPrecision(3));
+}
+
 export function meshFile({ bindings, areas, ...mesh }, bones) {
   const { head, body } = packMesh(mesh);
   return joinFile({ ...head, areas, ...(bindings && bones && { rig: { bones, bindings } }) }, [

@@ -225,6 +225,46 @@ describe('下载哪些', () => {
   });
 });
 
+describe('一次画很多个', () => {
+  const wide = { width: 800, height: 600, focal: 951, lens: 1, distance: 5000 };
+  const spot = (id: number, graphicID = 7, radius = 30) => ({
+    id,
+    graphicID,
+    at: [id * 100, 0, 0] as const,
+    rotation: [0, 0, 0, 1] as const,
+    radius,
+    extent: 50,
+  });
+  const show = (models: SimpleModels, items: ReturnType<typeof spot>[]) => {
+    models.begin();
+    return [...models.crowd(context, wide, pose, items)];
+  };
+
+  it('同一种只下载一份；没备好的不算画了，由地图画图标', async () => {
+    const models = new SimpleModels(() => {}, pack, MEDIUM);
+    const items = [spot(1), spot(2), spot(3)];
+    expect(show(models, items)).toEqual([]);
+    expect(context.drawImage).not.toHaveBeenCalled();
+    await settle();
+    expect(loadPackFile).toHaveBeenCalledTimes(1);
+    expect(show(models, items)).toEqual([1, 2, 3]);
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
+    models.dispose();
+  });
+
+  it('换房间后放掉用不到的，还在用的留着', async () => {
+    const models = new SimpleModels(() => {}, pack, MEDIUM);
+    show(models, [spot(1)]);
+    await settle();
+    show(models, [spot(1)]);
+    models.trim();
+    expect(made.some(({ dispose }) => dispose.mock.calls.length)).toBe(false);
+    show(models, []);
+    models.trim();
+    expect(made.every(({ dispose }) => dispose.mock.calls.length === 1)).toBe(true);
+  });
+});
+
 describe('备好了才换上', () => {
   it('着色器没编译好时还画图标，数得出几个里好了几个', async () => {
     let ready = () => {};

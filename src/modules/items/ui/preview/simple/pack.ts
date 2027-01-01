@@ -2,7 +2,7 @@
  * 打包好的模型，见 scripts/map-models/build.mjs：比客户端的原文件小得多，也不用下载解码器。
  * 没有这份数据的部署（GitHub Pages、没跑过打包的）走原来的低精度模型。
  */
-import type { MapPackIndex } from '../../../../../../scripts/map-models/build.mjs';
+import type { DungeonPackIndex, MapPackIndex } from '../../../../../../scripts/map-models/build.mjs';
 import { splitFile } from '../../../../../../scripts/map-models/container.mjs';
 import { receive, report } from '../downloads';
 import { request } from '../source';
@@ -31,6 +31,35 @@ export function loadMapPack(): Promise<MapPackIndex | undefined> {
     },
   );
   return index;
+}
+
+let dungeons: Promise<MapPackIndex | undefined> | undefined;
+
+/** 副本地图用的：星系内地图的那一份，加上只有副本里有的。后一份没有时，少的用低精度的 */
+export function loadDungeonPack(): Promise<MapPackIndex | undefined> {
+  dungeons ??= (async () => {
+    const pack = await loadMapPack();
+    if (!pack) {
+      dungeons = undefined;
+      return undefined;
+    }
+    try {
+      const response = await fetch(urlOf('dungeons.json'));
+      if (!response.ok) return pack;
+      const more = (await response.json().catch(() => undefined)) as DungeonPackIndex | undefined;
+      if (!more?.hulls || !more.looks) return pack;
+      return {
+        ...pack,
+        hulls: { ...pack.hulls, ...more.hulls },
+        looks: { ...pack.looks, ...more.looks },
+      };
+    } catch {
+      // 断网：下次再试
+      dungeons = undefined;
+      return pack;
+    }
+  })();
+  return dungeons;
 }
 
 const unzip = async (body: Uint8Array): Promise<Uint8Array> => {

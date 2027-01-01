@@ -24,6 +24,21 @@ export const loadSimpleModels = async () => {
   ) => new SimpleModels(onChange, pack, quality, onShow);
 };
 
+/** 副本地图上的模型；3D 预览没开时是 undefined。`tunable`：有打包好的数据，画质选项才起作用 */
+export const loadDungeonModels = async () => {
+  if (!(await modelsReady())) return undefined;
+  const [{ SimpleModels }, { loadDungeonPack }] = await Promise.all([
+    import('./ui/preview/simple/SimpleModels'),
+    import('./ui/preview/simple/pack'),
+  ]);
+  const pack = await loadDungeonPack();
+  return {
+    tunable: !!pack,
+    create: (onChange: () => void, quality: ModelQuality) =>
+      new SimpleModels(onChange, pack, quality),
+  };
+};
+
 /** 进星系后在后台先下载小模型；没有打包好的数据时是 undefined */
 export const loadPreloader = async () => {
   if (!(await modelsReady())) return undefined;
@@ -47,7 +62,7 @@ export const previewTabOf = async (typeID: number) =>
   (await import('./ui/preview/previewTab')).previewTabOf(typeID);
 
 export type { ModelQuality };
-export type { SimpleModels, SimplePart } from './ui/preview/simple/SimpleModels';
+export type { CrowdItem, SimpleModels, SimplePart } from './ui/preview/simple/SimpleModels';
 
 /** 装配圆圈中心的 3D 舰船；能不能用看 `modelsAvailable` */
 export const ShipStage: Component = defineAsyncComponent(

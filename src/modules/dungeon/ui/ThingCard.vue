@@ -23,14 +23,18 @@
       <GateShips :lists="gate.ships" />
     </template>
     <template v-else-if="thing.kind === 'spawn'">
-      <p v-if="wave" data-test="spawn-wave">{{ wave }}</p>
+      <p data-test="spawn-wave">
+        {{ wave }}
+        <HelpHint :label="$t('dungeon.help')">
+          <p v-if="thing.entries?.unclear">{{ $t('dungeon.spawn.unclearNote') }}</p>
+          <p>{{ $t('dungeon.spawnNote') }}</p>
+          <p v-if="thing.jitter || thing.aggression">{{ $t('dungeon.spawn.basis') }}</p>
+        </HelpHint>
+      </p>
       <p v-if="thing.jitter">{{ $t('dungeon.spawn.jitter', { distance: far(thing.jitter) }) }}</p>
       <p v-if="thing.aggression">
         {{ $t('dungeon.spawn.aggression', { distance: far(thing.aggression) }) }}
       </p>
-      <p v-if="thing.entries?.unclear" class="muted">{{ $t('dungeon.spawn.unclearNote') }}</p>
-      <p v-if="thing.jitter || thing.aggression" class="muted">{{ $t('dungeon.spawn.basis') }}</p>
-      <p class="muted">{{ $t('dungeon.spawnNote') }}</p>
     </template>
     <SentryStats v-else-if="thing.kind === 'sentry'" :sentry="thing" />
     <BoxContents
@@ -57,6 +61,7 @@ import { computed } from 'vue';
 import { X } from '@vicons/tabler';
 import HudButton from '@/shared/hud/HudButton.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import type { Gate, Room, Thing } from '../domain/data';
 import BoxContents from './BoxContents.vue';
 import GateShips from './GateShips.vue';

@@ -6,8 +6,10 @@
   <p v-else-if="!data" role="status">{{ $t('dungeon.rats.loading') }}</p>
   <template v-else>
     <p v-if="data.plan.state !== 'known'" class="state" data-test="check-unknown">
-      {{ $t(`dungeon.rats.state.${data.plan.state}`) }}
       {{ $t(places.length ? 'dungeon.check.sentriesOnly' : 'dungeon.check.nothing') }}
+      <HelpHint :label="$t('dungeon.help')">{{
+        $t(`dungeon.rats.state.${data.plan.state}`)
+      }}</HelpHint>
       <WikiCredit v-if="data.plan.page" :page="data.plan.page" />
     </p>
     <p v-else-if="!places.length" class="state" data-test="check-unknown">
@@ -60,7 +62,7 @@
       </form>
       <p v-if="prepared" class="ship" data-test="check-ship">
         <TypeLabel :type-id="prepared.ship.typeID" :name="official(prepared.ship.name)" />
-        <span class="muted">{{ $t('dungeon.check.basis', { skills }) }}</span>
+        <HelpHint :label="$t('dungeon.help')">{{ $t('dungeon.check.basis', { skills }) }}</HelpHint>
       </p>
       <p v-if="skipped.length" class="muted">
         {{ $t('dungeon.check.skipped', { names: skipped.join(', ') }) }}
@@ -136,7 +138,10 @@
         </template>
         <p v-else class="muted" role="status">{{ $t('dungeon.check.calculating') }}</p>
       </BusyArea>
-      <p class="muted" data-test="check-limits">{{ $t('dungeon.check.limits') }}</p>
+      <p class="muted" data-test="check-limits">
+        {{ $t('dungeon.check.upper') }}
+        <HelpHint :label="$t('dungeon.help')">{{ $t('dungeon.check.limits') }}</HelpHint>
+      </p>
       <p v-if="data.plan.page" class="muted"><WikiCredit :page="data.plan.page" /></p>
     </template>
     <FloatingNotice v-if="notice" @close="notice = undefined">
@@ -156,6 +161,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import { isWhole, type Mode, modesOf, type Place, placesOf, type Stack } from '../domain/stacks';
 import CheckRow from './CheckRow.vue';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import WikiCredit from './WikiCredit.vue';
 import { type Results, type Row, useCheck } from './useCheck';
 import { RATS, useRatText } from './useRatText';

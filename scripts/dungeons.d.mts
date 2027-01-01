@@ -15,6 +15,8 @@ export interface ClientObject {
   /** 警戒距离、分散距离（米） */
   aggression?: number;
   jitter?: number;
+  /** 偏航、俯仰、滚转（度） */
+  turn?: number[];
   /** 摆放物自己要等或要触发才出现 */
   waits?: boolean;
   /** 在这里刷怪的触发器：怪群编号、要不要触发、备注里的第几波（没有是 0） */
@@ -89,7 +91,10 @@ export function createDungeonsCollector(): {
       missionDungeons: number[][];
       counts: number[][];
     };
-    shards: { types: [number, number, number, Names][]; dungeons: Record<string, Room[]> }[];
+    shards: {
+      types: [number, number, number, Names, number?][];
+      dungeons: Record<string, Room[]>;
+    }[];
   };
 };
 interface Room {
@@ -102,4 +107,5 @@ interface Room {
   spawns?: number[][];
   spawnInfo?: number[][];
   items: number[][];
+  turns: (number[] | 0)[];
 }

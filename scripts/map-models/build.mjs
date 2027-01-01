@@ -1,5 +1,6 @@
 /**
- * 把系内地图要用的模型打包成小文件：星门、NPC 空间站、小行星带的岩石，和天体的颜色。
+ * 把地图要用的模型打包成小文件：星门、NPC 空间站、小行星带的岩石、副本里的摆放物，和天体的颜色。
+ * 只有副本用的另写一份清单（dungeons.json），看星系内地图时不用下载。
  * 只重做客户端里改过的。资源、表格和解码都由调用的一方给，测试时换成假的。
  */
 import { createHash } from 'node:crypto';
@@ -14,7 +15,16 @@ import { lowPath } from '../model-preview/simple.mjs';
 import { lookOf } from '../model-preview/skins.mjs';
 import { lightsFile, particlesFile } from './alive.mjs';
 import { boardsFile, extrasFile } from './boards.mjs';
-import { mapAreas, meshFile, pickLevels, pickRock, restOf, short, sideOf } from './model.mjs';
+import {
+  mapAreas,
+  meshFile,
+  pickLevels,
+  pickRock,
+  reachOf,
+  restOf,
+  short,
+  sideOf,
+} from './model.mjs';
 import { packSign, SIGN_FILES } from './signs.mjs';
 
 export const PACK_TABLES = [
@@ -118,19 +128,38 @@ function wantedOf(tables, stations) {
 /**
  * @param resources 见 resources.mjs 的 createResources
  * @param tables 返回 `PACK_TABLES` 各表的内容
+ * @param dungeons 副本里的摆放物用到的外观（graphicID）
  * @param out 输出目录
  * @param generator 脚本的版本；变了就全部重做
  * @returns `unchanged` 或 `packed`；失败太多时抛错，原来的那份不动
  */
-export async function buildPack({ resources, tables: load, out, generator, log, decoders }) {
+export async function buildPack({
+  resources,
+  tables: load,
+  dungeons = [],
+  out,
+  generator,
+  log,
+  decoders,
+}) {
   const tools = { ...DECODERS, ...decoders };
-  const [indexFile, stateFile] = [path.join(out, 'index.json'), path.join(out, 'state.json')];
+  const [indexFile, stateFile, dungeonFile] = ['index', 'state', 'dungeons'].map((name) =>
+    path.join(out, `${name}.json`),
+  );
   const client = String(await resources.build());
   const [last, lastState] = [await readJson(indexFile), await readJson(stateFile)];
+  const lastDungeons = await readJson(dungeonFile);
   const same = last?.generator === generator && lastState?.index === `${last.client}|${generator}`;
-  if (same && last.client === client && !lastState.failed) return 'unchanged';
+  const asked = [...new Set(dungeons)].sort((a, b) => a - b);
+  const sameAsked = lastState?.dungeons === asked.join();
+  if (same && sameAsked && last.client === client && !lastState.failed) return 'unchanged';
 
-  const old = last && { ...last, state: lastState };
+  const old = last && {
+    ...last,
+    hulls: { ...lastDungeons?.hulls, ...last.hulls },
+    looks: { ...lastDungeons?.looks, ...last.looks },
+    state: lastState,
+  };
   const filesOf = (entry) => entry.files.map((n) => lastState.files[n]);
   const table = fileTable();
   /** 脚本和读过的文件都没变 */
@@ -173,7 +202,7 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
   const graphics = new Map(loaded.graphics.map((row) => [row.graphicID, row]));
   const sets = new Map(loaded.graphicMaterialSets.map((row) => [row.materialSetID, row]));
   const index = { client, generator, hulls: {}, looks: {}, balls: {} };
-  const state = { index: `${client}|${generator}`, hulls: {}, looks: {} };
+  const state = { index: `${client}|${generator}`, dungeons: asked.join(), hulls: {}, looks: {} };
   /** 沿用上一份；`failing` 是因为这次没做成，下次还要再做 */
   const keep = (list, id, failing) => {
     if (old[list][id]) index[list][id] = old[list][id];
@@ -181,8 +210,10 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     if (known) state[list][id] = { ...known, files: table.add(filesOf(known)) };
   };
 
+  const inMap = new Set(wanted.looks);
+  const all = [...wanted.looks, ...asked.filter((id) => !inMap.has(id))];
   const byHull = new Map();
-  for (const id of wanted.looks) {
+  for (const id of all) {
     const hull = graphics.get(id)?.sofHullName;
     if (!hull) {
       log(`graphic ${id}: no hull recipe`);
@@ -196,6 +227,8 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
   async function packHull(hull, rock) {
     const seen = track(resources);
     const { geometryResFilePath, controllers } = await tools.createAssembler(seen).hull(hull);
+    // 个别配方没有写模型（例如旗帜）：不是出错，下次也一样
+    if (!geometryResFilePath) return { files: seen.files };
     const full = geometryResFilePath.replaceAll('\\', '/');
     let found;
     for (const name of [full, lowPath(full)]) {
@@ -214,12 +247,15 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     const rest = rig && restOf(rig, controllers);
     const picked = rock ? pickRock(levels) : undefined;
     const { high, mid } = rock ? { high: picked, mid: picked } : pickLevels(levels);
-    const highFile = await write(meshFile(levels[high].read(), rest?.bones));
+    const mesh = levels[high].read();
+    const reach = reachOf(mesh);
+    const highFile = await write(meshFile(mesh, rest?.bones));
     return {
       entry: {
         high: highFile,
         mid: mid === high ? highFile : await write(meshFile(levels[mid].read(), rest?.bones)),
         ...(rest?.motion && !rock && { motion: await write(rest.motion) }),
+        reach,
         source: found.source,
       },
       // 配方里的骨骼编号按最高一级的来
@@ -287,7 +323,7 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
         sameBones = JSON.stringify(bones) === JSON.stringify(lastState?.hulls?.[hull]?.bones);
       }
       if (!index.hulls[hull]) {
-        log(`hull ${hull}: too big, skipped (${ids.length} looks)`);
+        log(`hull ${hull}: too big or without a mesh, skipped (${ids.length} looks)`);
         tooBig += ids.length;
         continue;
       }
@@ -317,8 +353,8 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
       }
     }
   }
-  if (done * 2 < wanted.looks.length - tooBig) {
-    throw new Error(`only ${done} of ${wanted.looks.length} models worked`);
+  if (done * 2 < all.length - tooBig) {
+    throw new Error(`only ${done} of ${all.length} models worked`);
   }
 
   // ---- 天体的颜色 ----
@@ -387,10 +423,21 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
 
   index.stations = { source, looks: wanted.own };
   await replaceJson(stateFile, { ...state, files: table.rows, failed });
-  await replaceJson(indexFile, index);
+  const mapHulls = new Set(wanted.looks.map((id) => index.looks[id]?.hull));
+  const split = (list, inner) => {
+    const rows = Object.entries(list);
+    return [true, false].map((mine) =>
+      Object.fromEntries(rows.filter(([key]) => inner(key) === mine)),
+    );
+  };
+  const [hulls, ownHulls] = split(index.hulls, (hull) => mapHulls.has(hull));
+  const [looks, ownLooks] = split(index.looks, (id) => inMap.has(Number(id)));
+  const only = { client, generator, hulls: ownHulls, looks: ownLooks };
+  await replaceJson(dungeonFile, only);
+  await replaceJson(indexFile, { ...index, hulls, looks });
 
   // ---- 新的和上一份都没有提到的删掉 ----
-  const mentioned = JSON.stringify([index, last]);
+  const mentioned = JSON.stringify([index, last, lastDungeons]);
   for (const name of await readdir(path.join(out, 'files'))) {
     if (!mentioned.includes(`"${name}"`)) await rm(path.join(out, 'files', name), { force: true });
   }

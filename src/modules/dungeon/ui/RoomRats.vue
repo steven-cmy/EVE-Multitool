@@ -20,9 +20,10 @@
         </ul>
       </section>
       <p v-if="!waves.length" class="muted">
-        {{
+        {{ $t('dungeon.unknown') }}
+        <HelpHint :label="$t('dungeon.help')">{{
           $t(`dungeon.rats.state.${data.plan.state === 'known' ? 'elsewhere' : data.plan.state}`)
-        }}
+        }}</HelpHint>
       </p>
       <p v-if="lost" class="muted">
         {{ $t('dungeon.rats.unplaced') }}
@@ -37,6 +38,7 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
 import { type Group, sections } from '../domain/spawns';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import GroupHead from './GroupHead.vue';
 import KindIcon from './KindIcon.vue';
 import RatRow from './RatRow.vue';

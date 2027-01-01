@@ -12,7 +12,7 @@
     "noKind": "Nicht angegeben",
     "unknown": "Unbekannt",
     "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. NPCs, Wellen und Beute stammen aus dem EVE University Wiki, das nicht jeden Ort abdeckt.",
-    "fine": "Raumdaten aus dem Spielclient {client}. Rote Punkte sind mögliche Spawnpunkte, durchgezogene rote Ringe zeigen die Streuung, gestrichelte die Aggressionsreichweite.",
+    "fine": "Raumdaten: Spielclient {client}",
     "filter": {
       "search": "Name, auch auf Englisch",
       "kind": "Art",
@@ -107,7 +107,9 @@
       "title": "Anzeige",
       "kinds": "Objekte",
       "rings": "Entfernungsringe",
-      "unseen": "Unsichtbare Objekte anzeigen"
+      "unseen": "Unsichtbare Objekte anzeigen",
+      "models": "Modelle anzeigen",
+      "modelsNote": "Modelle gibt es nur für Tore, Geschütze, Behälter, Strukturen und Beacons; kleine bleiben Symbole. Die Lichtrichtung ist angenommen, Schatten fehlen."
     },
     "view": {
       "label": "Ansicht",
@@ -262,7 +264,9 @@
         "large": "{name}: große Module ({count} Typen)",
         "family": "{name} ({count} Typen)"
       },
-      "renumbered": "Im Wiki ist dies die Anfangswelle. Laut Client ist der Raum bei Ankunft leer, daher zählt sie als Welle 1 und alle späteren Nummern liegen um 1 über denen im Wiki."
+      "renumbered": "Im Wiki ist dies die Anfangswelle. Laut Client ist der Raum bei Ankunft leer, daher zählt sie als Welle 1 und alle späteren Nummern liegen um 1 über denen im Wiki.",
+      "sharedFrom": "Aus einem Ort mit derselben Gruppen-ID",
+      "incomplete": "Unvollständig"
     },
     "check": {
       "fit": "Fitting",
@@ -360,7 +364,8 @@
       "farUnknown": "Einige Spawn-Entfernungen sind unbekannt; am Landepunkt zählen diese NPCs als in Reichweite.",
       "send": "Fitting-Werkzeug mit diesem Schaden öffnen",
       "sendFailed": "Der Browserspeicher ist voll, das Schadensprofil wurde nicht gespeichert.",
-      "elsewhere": "{room} hat keine NPCs mit bekannten Namen und Werten und kann nicht geprüft werden. Unten steht ein anderer Raum."
+      "elsewhere": "{room} hat keine NPCs mit bekannten Namen und Werten und kann nicht geprüft werden. Unten steht ein anderer Raum.",
+      "upper": "Als Obergrenze berechnet"
     },
     "message": {
       "title": "Meldung beim Betreten",
@@ -368,6 +373,10 @@
       "less": "Weniger anzeigen"
     },
     "anomaly": "Anomaliestufe",
-    "versionID": "Einsatzort-ID {id}"
+    "versionID": "Einsatzort-ID {id}",
+    "help": "Erklärung",
+    "sourceShort": "Quellen: SDE, Spielclient, EVE University Wiki",
+    "legend": "Durchgezogene rote Ringe zeigen die Streuung, gestrichelte rote die Aggressionsreichweite, grüne die Entfernung vom Ankunftspunkt.",
+    "loadingModels": "Modelle werden geladen…"
   }
 }

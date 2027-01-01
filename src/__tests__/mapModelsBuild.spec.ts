@@ -9,7 +9,7 @@ import { buildPack, ROCKS } from '../../scripts/map-models/build.mjs';
 
 interface Index {
   client: string;
-  hulls: Record<string, { high: string; mid: string; source: string }>;
+  hulls: Record<string, { high: string; mid: string; source: string; reach?: number }>;
   looks: Record<string, { hull: string; parts: Record<string, string> }>;
   balls: Record<string, { kind: string }>;
   stations: { source: string; looks: Record<string, number> };
@@ -35,7 +35,7 @@ beforeEach(async () => {
   out = await mkdtemp(path.join(tmpdir(), 'map-models-test-'));
   [reads, broken, client] = [[], new Set(), '1'];
   files = { [STATIONS.path.toLowerCase()]: { file: 'st/1', packed: 9 } };
-  for (const hull of ['gate', 'own', 'usual', 'rock']) {
+  for (const hull of ['gate', 'own', 'usual', 'rock', 'box']) {
     files[`res:/${hull}.gr2`] = { file: `${hull}/1`, packed: 9 };
     files[`res:/${hull}.black`] = { file: `${hull}/look1`, packed: 9 };
   }
@@ -57,6 +57,8 @@ const tables = {
     graphic(100, 'gate'),
     graphic(200, 'usual'),
     graphic(201, 'own'),
+    graphic(400, 'box'),
+    graphic(401, 'banner'),
     ...ROCKS.map((id) => graphic(id, 'rock')),
     { graphicID: 300, graphicFile: 'res:/planet.red' },
   ],
@@ -82,7 +84,9 @@ const decoders = {
   decodeBlack: () => ({}),
   parseStationLooks: () => new Map([[61, 201]]),
   createAssembler: (seen: { read(name: string): Promise<unknown> }) => ({
-    hull: async (hull: string) => ({ geometryResFilePath: `res:\\${hull}.gr2` }),
+    hull: async (hull: string) => ({
+      geometryResFilePath: hull === 'banner' ? '' : `res:\\${hull}.gr2`,
+    }),
     outline: async ({ hull }: { hull: string }) => {
       await seen.read(`res:/${hull}.black`);
       const still = { flares: [], meshes: [], beams: [], traffic: [] };
@@ -96,7 +100,7 @@ const decoders = {
   }),
 };
 
-const run = (generator = 'g1') =>
+const run = (generator = 'g1', dungeons: number[] = []) =>
   buildPack({
     resources: {
       build: async () => client,
@@ -112,6 +116,7 @@ const run = (generator = 'g1') =>
       },
     },
     tables: async () => tables,
+    dungeons,
     out,
     generator,
     log: (line) => logs.push(line),
@@ -156,7 +161,30 @@ it('客户端更新后只重做改过的；脚本改过就全部重做', async (
 
   reads = [];
   expect(await run('g2')).toBe('packed');
-  expect(new Set(reads)).toEqual(new Set(Object.keys(files)));
+  const unused = ['res:/box.gr2', 'res:/box.black'];
+  expect(new Set([...reads, ...unused])).toEqual(new Set(Object.keys(files)));
+});
+
+it('副本的摆放物另写一份清单；要的没变就不重做，没有模型的不算失败', async () => {
+  delete files['res:/planet.black'];
+  const dungeons = async () =>
+    JSON.parse(await readFile(path.join(out, 'dungeons.json'), 'utf8')) as Index;
+  expect(await run('g1', [401, 400, 200, 400])).toBe('packed');
+  const main = await index();
+  // 地图已经有的不重复写
+  expect(main.looks[400]).toBeUndefined();
+  expect(Object.keys(main.hulls)).not.toContain('box');
+  const own = await dungeons();
+  expect(Object.keys(own.looks)).toEqual(['400']);
+  expect(Object.keys(own.hulls)).toEqual(['box']);
+  expect(own.hulls.box!.reach).toBeGreaterThan(0);
+  reads = [];
+  expect(await run('g1', [200, 400, 401])).toBe('unchanged');
+  expect(reads).toEqual([]);
+  // 少要一个：那份清单跟着变，别的不重做
+  expect(await run('g1', [200])).toBe('packed');
+  expect(Object.keys((await dungeons()).looks)).toEqual([]);
+  expect(reads).toEqual([]);
 });
 
 it('太大的换低精度的，还太大就不打包，也不算失败', async () => {

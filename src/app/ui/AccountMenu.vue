@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { characterPortraitUrl, useTokenStore } from '@/core/sso/TokenStore';
 import { DEFAULT_SCOPES, SCOPE_CATALOG } from '@/core/esi/scopes';
 import { authPrompt } from '@/core/sso/authPrompt';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import AuthPopdown from './AuthPopdown.vue';
 
@@ -28,10 +29,7 @@ const missingScopes = (granted: string[]) =>
     <p v-if="errorText" class="account-error" role="alert">{{ errorText }}</p>
     <template v-if="!active">
       <SSOLogin size="small" class="account-login" />
-      <n-popover trigger="click" placement="bottom-end" :width="320">
-        <template #trigger>
-          <button type="button" class="hint" :aria-label="t('sso.whatIsAsked')">?</button>
-        </template>
+      <HelpHint :label="t('sso.whatIsAsked')" :width="320">
         <div class="panel">
           <strong>{{ t('sso.whatIsAsked') }}</strong>
           <ul class="scopes">
@@ -48,7 +46,7 @@ const missingScopes = (granted: string[]) =>
             {{ t('sso.manageApps') }}
           </a>
         </div>
-      </n-popover>
+      </HelpHint>
     </template>
     <n-popover v-else trigger="click" placement="bottom-end" :width="340">
       <template #trigger>
@@ -148,17 +146,6 @@ const missingScopes = (granted: string[]) =>
   margin: 0;
   color: var(--danger, #e66);
   font-size: var(--t-sm);
-}
-.hint {
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line, #333);
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--t-md);
 }
 .account-button {
   display: flex;

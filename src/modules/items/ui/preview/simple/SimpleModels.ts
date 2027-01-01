@@ -35,6 +35,7 @@ import { makeTexture, missingExtension } from '../textures';
 import { type AlivePart, lightsPart, particlesPart, partTextures } from './AliveParts';
 import { Bloom } from './Bloom';
 import { Boards } from './Boards';
+import { Copies, type CrowdItem, type CrowdView, placeWide, posed, seenFrom } from './crowd';
 import { ballTextures, fullBall, graphicOf, keyOf } from './files';
 import { areaGeometry, hullMesh, type HullShape, hullShape, type Motion } from './hullMesh';
 import { loadPackBytes, loadPackFile } from './pack';
@@ -64,7 +65,7 @@ import { MapShows, type ShowState } from './MapShows';
 import { type Framed, placeCamera, regionOf, type SimplePose, turned } from './view';
 import { Warmer } from './warm';
 
-export type { SimpleArea, SimplePose };
+export type { CrowdItem, CrowdView, SimpleArea, SimplePose };
 
 type Vec3 = readonly [number, number, number];
 
@@ -137,6 +138,8 @@ interface Entry {
   parts: Record<PartName, Slot<AlivePart>>;
   boards: Slot<Boards>;
   actor?: { body: Body; motion?: Motion } & ReturnType<typeof hullMesh>;
+  /** 一次画很多个时用 */
+  copies?: Copies;
 }
 
 /** 低精度模型的贴图最多用多大的 */
@@ -151,6 +154,8 @@ const roomy = (): boolean =>
 const PICTURES = 48;
 /** 好一会儿是多少帧 */
 const STALE_FRAMES = 300;
+/** 很多个一起画时，最大的这么多个有灯光和粒子 */
+const CROWD_ALIVE = 2;
 
 /** 二进制的顺序见 scripts/model-preview/decode.mjs 的 decodeGeometry */
 export function simpleGeometry(
@@ -349,7 +354,7 @@ export class SimpleModels {
     if (!found.every((body) => body !== undefined)) return false;
     const [only] = parts;
     const alive =
-      parts.length === 1 && only && !only.ball && item.alive ? this.liven(only, item) : undefined;
+      parts.length === 1 && only && !only.ball && item.alive ? this.liven(only, item.radius) : undefined;
     const lit = !!alive && alive.length > 0;
     const playing = parts.length === 1 ? this.shows.at(item.id) : undefined;
     const wide = playing ? playing.reach / item.extent : 0;
@@ -429,6 +434,106 @@ export class SimpleModels {
     return true;
   }
 
+  /** 模型最远的一点离原点多远（米）；没有打包数据时不知道 */
+  reachOf(graphicID: number): number | undefined {
+    return this.pack?.hulls[this.pack.looks[graphicID]?.hull ?? '']?.reach;
+  }
+
+  /**
+   * 一次画完一个场景里的全部模型，按深度遮挡，铺满整张画面。返回画出来的；别的由调用的一方画图标。
+   * 光从正上方来。不画影子和信息牌。
+   */
+  crowd(
+    context: CanvasRenderingContext2D,
+    view: CrowdView,
+    pose: SimplePose,
+    items: readonly CrowdItem[],
+  ): ReadonlySet<number> {
+    const drawn = new Set<number>();
+    if (this.lost) return drawn;
+    const kinds = new Map<number, CrowdItem[]>();
+    for (const item of items) {
+      const same = kinds.get(item.graphicID);
+      if (same) same.push(item);
+      else kinds.set(item.graphicID, [item]);
+    }
+    const ready = [...kinds].flatMap(([graphicID, same]) => {
+      const part = { graphicID };
+      // 几个共用一份，按最大的那个选精细度
+      const body = this.body(part, Math.max(...same.map(({ radius }) => radius)));
+      return body ? [{ part, same, body, entry: this.entry(part) }] : [];
+    });
+    if (!ready.length) return drawn;
+
+    const { renderer, camera, scene } = this;
+    const { width, height, lens } = view;
+    const size = `${width}x${height}`;
+    if (size !== this.size) {
+      this.size = size;
+      renderer.setSize(width, height, false);
+    }
+    const shown = ready.flatMap(({ same }) => same);
+    const reach = Math.max(...shown.map(({ at, extent }) => Math.hypot(...at) + extent));
+    placeWide(camera, view, pose, reach);
+    this.sun.uSun.value.set(0, 1, 0);
+    this.sun.uShade.value = 1;
+    this.sun.uSunStep.value = 0;
+
+    const nearest = new Set(
+      shown
+        .filter(({ radius }) => radius >= ALIVE_FROM)
+        .sort((a, b) => b.radius - a.radius)
+        .slice(0, CROWD_ALIVE),
+    );
+    const alive: { item: CrowdItem; parts: AlivePart[] }[] = [];
+    const group = new Group();
+    for (const { part, same, body, entry } of ready) {
+      const actor = this.actor(entry, body);
+      for (const item of same) {
+        drawn.add(item.id);
+        if (!nearest.has(item)) continue;
+        const parts = this.liven(part, item.radius);
+        this.stir(actor, parts, { focal: view.focal, lens }, item);
+        alive.push({ item, parts });
+      }
+      if (actor.rig) group.add(...posed(actor.mesh, same));
+      else {
+        entry.copies ??= new Copies();
+        group.add(entry.copies.show(body.geometry, body.materials, same));
+      }
+    }
+    scene.add(group);
+    renderer.setViewport(0, 0, width, height);
+    renderer.setScissor(0, 0, width, height);
+    renderer.clear();
+    renderer.render(scene, camera);
+    scene.remove(group);
+    for (const { item, parts } of alive) {
+      if (!parts.length) continue;
+      // 接着用刚才的深度，被挡住的灯看不见
+      const own = new Group().add(...parts.map(({ object }) => object));
+      scene.add(own);
+      renderer.render(scene, seenFrom(camera, item));
+      scene.remove(own);
+    }
+    if (alive.length && this.quality.extras) {
+      this.bloom ??= new Bloom();
+      this.bloom.render(renderer, width, height);
+    }
+    const canvas = renderer.domElement;
+    context.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, width, height);
+    return drawn;
+  }
+
+  /** 释放上一帧没有用到的模型；换房间以后用 */
+  trim(): void {
+    for (const [key, entry] of this.entries) {
+      if (entry.frame >= this.frame) continue;
+      this.free(entry);
+      this.entries.delete(key);
+    }
+  }
+
   dispose(): void {
     this.lost = true;
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
@@ -451,6 +556,8 @@ export class SimpleModels {
   private free(entry: Entry): void {
     entry.actor?.rig?.skeleton.dispose();
     entry.actor = undefined;
+    entry.copies?.dispose();
+    entry.copies = undefined;
     entry.body.clear();
     entry.motion.clear();
     for (const name of PARTS) entry.parts[name].clear();
@@ -490,7 +597,7 @@ export class SimpleModels {
   }
 
   /** 灯光、粒子和动画：到齐了的先画，没有的去下载 */
-  private liven(part: SimplePart, { radius }: SimpleItem): AlivePart[] {
+  private liven(part: SimplePart, radius: number): AlivePart[] {
     const entry = this.entry(part);
     const look = this.pack?.looks[part.graphicID];
     const hull = look && this.pack!.hulls[look.hull];
@@ -635,8 +742,8 @@ export class SimpleModels {
   private stir(
     { rig, follow }: NonNullable<Entry['actor']>,
     parts: AlivePart[],
-    { focal, lens = 1 }: SimpleView,
-    { extent }: SimpleItem,
+    { focal, lens = 1 }: Pick<SimpleView, 'focal' | 'lens'>,
+    { extent }: Pick<SimpleItem, 'extent'>,
   ): void {
     const { motion } = this.quality;
     const seconds = this.time.value;

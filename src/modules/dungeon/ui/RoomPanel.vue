@@ -38,14 +38,11 @@
       @table="emit('table')"
       @retry="emit('retry')"
     />
-    <p class="muted">
-      {{
-        !room.landing
-          ? $t('dungeon.landing.none')
-          : $t(
-              `dungeon.landing.${room.landing.beacon ? 'near' : room.landing.sure ? 'sure' : 'guess'}`,
-            )
-      }}
+    <p class="muted" data-test="landing">
+      {{ $t('dungeon.landing.name') }}
+      <template v-if="landing === 'none'">· {{ $t('dungeon.unknown') }}</template>
+      <template v-else-if="landing !== 'sure'">{{ $t('dungeon.gate.guess') }}</template>
+      <HelpHint :label="$t('dungeon.help')">{{ $t(`dungeon.landing.${landing}`) }}</HelpHint>
     </p>
     <details v-for="{ kind, count, lines } in groups" :key="kind" :open="!FOLDED.has(kind)">
       <summary>
@@ -72,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type ItemPlace, KINDS, type Room, samePlace, type Thing, thingsIn } from '../domain/data';
@@ -107,6 +105,11 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const { about, away, kindName, roomName, thingName } = useDungeonText(() => undefined);
+const landing = computed(() => {
+  const spot = props.room?.landing;
+  if (!spot) return 'none';
+  return spot.beacon ? 'near' : spot.sure ? 'sure' : 'guess';
+});
 
 /** 这一间的门都通向哪里；去同一处的合成一行 */
 const exits = ({ gates }: Room) => {

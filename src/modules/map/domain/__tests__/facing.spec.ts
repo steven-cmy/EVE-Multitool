@@ -1,6 +1,7 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { facingOf, turnOf } from '../facing';
+import { turnOf } from '@/shared/orbit/turn';
+import { facingOf } from '../facing';
 
 const JITA = 60003760;
 const ahead = (turn: readonly [number, number, number, number]) =>
