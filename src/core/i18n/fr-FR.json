@@ -230,6 +230,12 @@
     "source": "Code source",
     "sourceDiffers": "La copie utilise la forme enregistrée par le jeu, légèrement différente de ce qui est écrit ici.",
     "sourceTidy": "Convertir à la forme du jeu",
+    "minify": "Compresser",
+    "minifySaves": "Compresser : {count} caractères en moins, même apparence",
+    "minifyNone": "Compresser : rien à économiser",
+    "minifyAbout": "À propos de la compression",
+    "minifyHelp": "La couleur des espaces et des sauts de ligne ne se voit pas. La compression leur donne la couleur du texte voisin, ce qui supprime les balises de couleur inutiles. Le texte, les tailles, les liens et les couleurs visibles ne changent pas, et l’opération peut être annulée.",
+    "minifyWhy": "Les balises imbriquées ou plus courtes ne sont pas utilisées : le jeu les réécrit sous sa forme standard à l’enregistrement, elles n’économisent donc rien.",
     "use": {
       "bio": "Bio du personnage",
       "corporation": "Description de la corporation",

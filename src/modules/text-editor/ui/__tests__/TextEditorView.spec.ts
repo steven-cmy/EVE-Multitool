@@ -131,3 +131,26 @@ describe('文本编辑器页面', () => {
     page.unmount();
   });
 });
+
+it('压缩按钮写出能省多少，按了字数变少，还能撤销', async () => {
+  const page = open();
+  const editor = page.findComponent(EveTextEditor);
+  const green = { text: '乙', color: '#ff00ff00' };
+  editor.vm.replace({
+    lines: [{ runs: [green, { text: ' ' }, green] }],
+    base: DEFAULT_FONT,
+  });
+  await flushPromises();
+  const used = () => Number(/[\d,]+/.exec(page.find('.counts b').text())![0].replace(',', ''));
+  const before = used();
+  const button = page.find('[data-test="minify"]');
+  const saved = Number(/−(\d+)/.exec(button.text())![1]);
+  await button.trigger('click');
+  await flushPromises();
+  expect(used()).toBe(before - saved);
+  expect(button.attributes('disabled')).toBeDefined();
+  await page.find('[aria-label="撤销"]').trigger('click');
+  await flushPromises();
+  expect(used()).toBe(before);
+  page.unmount();
+});

@@ -230,6 +230,12 @@
     "source": "Source",
     "sourceDiffers": "Copying uses the form the game saves, which differs slightly from what is written here.",
     "sourceTidy": "Convert to the game’s form",
+    "minify": "Compress",
+    "minifySaves": "Compress: saves {count} characters, looks the same",
+    "minifyNone": "Compress: nothing to save",
+    "minifyAbout": "About compressing",
+    "minifyHelp": "The color of spaces and line breaks is invisible. Compressing gives them the color of the text next to them, which removes unneeded color tags. Text, font sizes, links and visible colors stay the same, and you can undo it.",
+    "minifyWhy": "Nested or shorter tags are not used: the game rewrites them to its standard form on saving, so they save nothing.",
     "use": {
       "bio": "Character bio",
       "corporation": "Corporation description",
