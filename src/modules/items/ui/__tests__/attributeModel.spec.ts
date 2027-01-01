@@ -48,6 +48,20 @@ const dogma = (values: [number, number][]): SdeTypeDogma => ({
 });
 
 describe('buildAttributeGroups', () => {
+  it('分组标题用文案里的译名；Miscellaneous、NULL 和没有分类的并进“其他”，不认识的分类用 SDE 原名', () => {
+    const own: AttributeContext = {
+      ...ctx,
+      attributes: new Map([2, 7, 9, 99].map((c) => [c, attr(c, `n${c}`, c)])),
+      categoryNames: new Map([[2, 'Shield'], [7, 'Miscellaneous'], [9, 'NULL'], [99, 'New']]),
+    };
+    const groups = buildAttributeGroups(dogma([[2, 1], [7, 1], [9, 1], [99, 1]]), own);
+    expect(groups.map((g) => [g.title, g.rows.length])).toEqual([
+      ['types.attributes.category.2', 1],
+      ['New', 1],
+      ['types.attributes.other', 2],
+    ]);
+  });
+
   it('结构抗性合并后不再重复显示 974-977 这组同义属性', () => {
     const groups = buildAttributeGroups(
       dogma([
