@@ -1,8 +1,8 @@
 <template>
   <li class="agent-line" data-test="agent">
     <span class="agent-line-main">
-      <AgentMark v-for="mark in agent.marks" :key="mark" :mark="mark" />
       <span>{{ agent.name }}</span>
+      <AgentMark v-for="mark in agent.marks" :key="mark" :mark="mark" />
       <span class="muted">{{ $t('agents.level', { level: agent.level }) }}</span>
       <span class="muted">{{ pickLocale(division, lang) }}</span>
       <span v-if="agent.kind !== 'basic'" class="muted" :title="kindHint(agent.kind)">{{

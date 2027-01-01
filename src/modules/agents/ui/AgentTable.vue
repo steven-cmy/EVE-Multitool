@@ -79,8 +79,8 @@ const columns = computed<DataTableColumns<Agent>>(() => {
       width: 220,
       render: (row) => [
         h('span', { class: 'agent-name' }, [
-          ...row.marks.map((mark) => h(AgentMark, { key: mark, mark })),
           row.name,
+          ...row.marks.map((mark) => h(AgentMark, { key: mark, mark })),
         ]),
         row.fields.length ? h(AgentFields, { fields: row.fields }) : null,
       ],
