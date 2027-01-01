@@ -83,6 +83,14 @@ const onScroll = (event: Event) => {
   overscroll-behavior: contain;
 }
 
+/*
+ * 关掉浏览器自带的滚动锚定：上面的行量出高度后虚拟列表自己会补偿滚动位置，
+ * 两边一起补会把位置拉回去，往上滚时卡住。
+ */
+.browser-list :deep(.v-vl) {
+  overflow-anchor: none;
+}
+
 /* 直接放在面板里（分类、物品组页）时占满标题以下的高度 */
 .panel > .browser-list {
   flex: 1;
