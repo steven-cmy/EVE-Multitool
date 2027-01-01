@@ -15,7 +15,7 @@ import {
   thingsIn,
 } from '../domain/data';
 import { loadDungeons } from '../domain/load';
-import { dungeonOf, type Version } from '../domain/versions';
+import type { Version } from '../domain/versions';
 
 /** 站点和任务的清单，全站只读一次 */
 export function useDungeons() {
@@ -75,7 +75,7 @@ export function useDungeonText(list: () => DungeonList | undefined) {
     featureText: ({ row, feature }: Version) => {
       if (!feature) return '';
       if (feature.kind === 'counts') return size(row);
-      if (feature.kind === 'id') return t('dungeon.versionID', { id: dungeonOf(row) });
+      if (feature.kind === 'same') return t('dungeon.version', { number: feature.number });
       return typeof feature.mark === 'string' ? feature.mark : official(feature.mark);
     },
     number: (value: number) => value.toLocaleString(locale.value),

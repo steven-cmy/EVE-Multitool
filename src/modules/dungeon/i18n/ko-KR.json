@@ -92,7 +92,8 @@
       "likely": "여기에 있을 가능성이 높습니다.",
       "candidates": "후보 컨테이너가 여러 개 있습니다.",
       "drop": "컨테이너가 없어 파괴한 목표에서 나오는 것으로 추정됩니다.",
-      "show": "{room}에서 보기 · {count}"
+      "show": "{room}에서 보기 · {count}",
+      "showHere": "지도에서 보기 · {count}"
     },
     "away": "도착 지점에서 {distance}",
     "deselect": "선택 해제",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "시점",
-      "top": "위에서 보기",
       "reset": "시점 초기화"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "사이트 전체",
       "subtotal": "소계",
       "roomTotal": "{room} 합계",
+      "worth": {
+        "hp": "현상금을 HP로 나눈 값이며 저항은 포함하지 않습니다. “{tab}”에서 피팅을 계산하면 해당 피해 유형 기준의 ISK/EHP로 바뀝니다.",
+        "ehp": "현상금을 유효 HP로 나눈 값입니다. 피팅 “{fit}”의 무기 피해 비율({damage})로 NPC 저항을 계산하며, 무기가 없으면 드론 기준입니다."
+      },
       "count": "{count}척",
       "partial": "수량이나 수치를 알 수 없는 NPC는 포함되지 않았습니다.",
       "roomUnknown": "방을 알 수 없음",
@@ -373,7 +377,7 @@
       "less": "접기"
     },
     "anomaly": "어노말리 레벨",
-    "versionID": "사이트 ID {id}",
+    "version": "버전 {number}",
     "help": "설명",
     "sourceShort": "출처: SDE, 게임 클라이언트, EVE University Wiki",
     "legend": "빨간 실선 원은 분산 거리, 빨간 점선 원은 경계 거리, 초록 원은 도착 지점까지의 거리입니다.",

@@ -11,8 +11,8 @@ export type Feature =
   | { kind: 'mark'; mark: string | Localized }
   /** 房间、炮台、箱子的数量 */
   | { kind: 'counts' }
-  /** 看得见的都一样，只能写副本编号 */
-  | { kind: 'id' };
+  /** 看得见的都一样，按清单的先后写第几个 */
+  | { kind: 'same'; number: number };
 export interface Version<T extends Site | Mission = Site | Mission> {
   row: T;
   /** 势力和等级已经分得出来时没有 */
@@ -35,10 +35,10 @@ export function versionsOf<T extends Site | Mission>(
     same.every((other) => other === row || keyOf(other) !== keyOf(row));
   const countsOf = ({ counts }: T) => [counts.rooms, counts.sentries, counts.boxes].join();
   const aboutOf = ({ factionID, level }: T) => [factionID, level].join();
-  return same.map((row) => {
+  return same.map((row, i) => {
     const mark = marks.get(`${dungeonOf(row)} ${row.name.en}`);
     if (mark) return { row, feature: { kind: 'mark', mark } };
     if (row.counts.rooms && only(countsOf, row)) return { row, feature: { kind: 'counts' } };
-    return only(aboutOf, row) ? { row } : { row, feature: { kind: 'id' } };
+    return only(aboutOf, row) ? { row } : { row, feature: { kind: 'same', number: i + 1 } };
   });
 }

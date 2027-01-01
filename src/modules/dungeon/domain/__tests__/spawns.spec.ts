@@ -4,11 +4,14 @@ import {
   buildPlan,
   causes,
   contentsOf,
+  effectiveHp,
   figures,
   isPartial,
   marksOf,
+  type NpcStats,
   sections,
   totals,
+  worth,
 } from '../spawns';
 import { roomsFile } from './fixture';
 import { npcsFile, spawnsFile } from './rats';
@@ -91,7 +94,7 @@ it('三种分组：同一波同样的怪合成一行，数量相加', () => {
   ]);
   expect(keys('size').map(([size]) => size)).toEqual(['sentry', 'frigate', 'cruiser']);
   const all = totals(plan.groups);
-  const parts = sections(plan.groups, 'size', 'page').map((section) => section.totals);
+  const parts = sections(plan.groups, 'size', 'page').map(({ counted }) => totals(counted));
   expect(parts.reduce((sum, { bounty }) => sum + bounty[1], 0)).toBe(all.bounty[1]);
 });
 
@@ -119,4 +122,36 @@ it('箱子里的东西按名字配，这一间就一个时直接配，对不上�
     mine: [],
     others: [{ name: 'Cargo' }],
   });
+});
+
+it('每点血量的赏金：几种之一时血量和赏金取同一种；按伤害占比换成有效血量；没有赏金的不写', () => {
+  const npc = (hp: number, bounty: number, em = 0) =>
+    ({ hp: [hp, 0, 0], bounty, resists: Array(3).fill([em, 0, 0, 0]) }) as unknown as NpcStats;
+  const groupOf = (forms: NpcStats[], count: [number, number], maybe = false) => ({
+    ...first!,
+    maybe,
+    rats: [
+      {
+        ...first!.rats[0]!,
+        count,
+        kinds: forms.map((stats, id) => ({ id, forms: [{ id, stats }] })),
+      },
+    ],
+  });
+  // 合计相除会得到 1000/400 到 4000/100，实际只有 10 和 10
+  expect(worth([groupOf([npc(100, 1000), npc(400, 4000)], [2, 5])])).toEqual([10, 10]);
+  const [low, high] = worth([groupOf([npc(100, 1000)], [1, 1]), groupOf([npc(100, 0)], [1, 3])])!;
+  expect([low, high]).toEqual([2.5, 5]);
+  // 不一定刷的可能一只都没有
+  expect(worth([groupOf([npc(100, 1000)], [1, 1]), groupOf([npc(100, 0)], [1, 1], true)])).toEqual([
+    5, 10,
+  ]);
+  expect(worth([groupOf([npc(100, 1000)], [4, Infinity])])).toEqual([10, 10]);
+  expect(worth([groupOf([npc(100, 0)], [1, 1])])).toBeUndefined();
+  expect(worth([])).toBeUndefined();
+
+  expect(effectiveHp(npc(100, 0, 50))).toBe(100);
+  expect(effectiveHp(npc(100, 0, 50), [1, 0, 0, 0])).toBe(200);
+  expect(effectiveHp(npc(100, 0, 50), [0.5, 0.5, 0, 0])).toBeCloseTo(133.33);
+  expect(worth([groupOf([npc(100, 1000, 50)], [1, 1])], [1, 0, 0, 0])).toEqual([5, 5]);
 });

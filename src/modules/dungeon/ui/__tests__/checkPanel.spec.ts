@@ -14,6 +14,8 @@ import { buildPlan } from '../../domain/spawns';
 import en from '../../i18n/en-US.json';
 import { helpOf } from './help';
 import CheckPanel from '../CheckPanel.vue';
+import { FIT_MIX, type FitMix } from '../fitMix';
+import TotalLine from '../TotalLine.vue';
 import { RATS, type RatData } from '../useRatText';
 
 const engine = vi.hoisted(() => ({
@@ -49,6 +51,7 @@ vi.mock('@/modules/fitting', () => ({
           turrets: false,
           launchers: false,
           microwarp: false,
+          mix: async () => (name === 'Paper' ? undefined : [0.25, 0.75, 0, 0]),
           run: async (...args: unknown[]) => {
             engine.runs.push(args);
             return {
@@ -104,7 +107,11 @@ const mounted = async (dungeonID = 101, index: number | undefined = 1) => {
       RATS,
       computed(() => shallowRef(data).value),
     );
-    return () => h(CheckPanel, { site: { en: 'Den' }, index, spawnsFailed: false });
+    provide(FIT_MIX, shallowRef<FitMix>());
+    return () => [
+      h(CheckPanel, { site: { en: 'Den' }, index, spawnsFailed: false }),
+      h(TotalLine, { groups: data.plan.groups, title: 'All', explain: true, 'data-test': 'all' }),
+    ];
   });
   const wrapper = mount(Host, { global: { plugins: [createPinia(), router, i18n] } });
   await flushPromises();
@@ -204,4 +211,17 @@ it('不能检查的写明原因', async () => {
   const { wrapper } = await mounted(102, undefined);
   expect(wrapper.get('[data-test="check-unknown"]').text()).toContain('not possible');
   expect(wrapper.find('[data-test="check-fit"]').exists()).toBe(false);
+});
+
+it('算过装配以后小计写 ISK/EHP，说明里写装配和伤害占比；没有武器的还是 ISK/HP', async () => {
+  const { wrapper, select } = await mounted();
+  const line = () => wrapper.get('[data-test="all"]');
+  expect(line().html()).toContain('data-cur="ISK/HP"');
+  await select('check-fit', 'a');
+  expect(line().html()).toContain('data-cur="ISK/EHP"');
+  const help = await helpOf(line());
+  expect(help).toContain('“Tank”');
+  expect(help).toMatch(/25% \/ .*75%/);
+  await select('check-fit', 'b');
+  expect(line().html()).toContain('data-cur="ISK/HP"');
 });

@@ -49,16 +49,17 @@ import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { facingOf } from '../domain/facing';
 import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
+import { flatOnWay, journeyMs, skyOnWay, swing } from '../domain/journey';
 import {
-  flatOnWay,
-  journeyMs,
+  drawGhost,
+  type Ghost,
+  ghostOf,
   planSlide,
-  skyOnWay,
+  slidCamera,
   type Slide,
   type SlidePose,
   slidePose,
-  swing,
-} from '../domain/journey';
+} from '@/shared/orbit/slide';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
@@ -199,8 +200,6 @@ const OVERSHOOT = 20;
 const CAMP = { long: 60, mark: 22, inset: 40, size: 7 };
 const LIGHT_WIDTH = 3;
 const FADE_MS = 200;
-/** 滑出去的画面，后面两边虚化多宽：占画面的几成 */
-const SOFT = 0.4;
 /** 实体还没到时当作多大：一般星系的最远处（米） */
 const USUAL_EXTENT = 4e12;
 /** 指着的、要去的背景星系多大 */
@@ -684,8 +683,7 @@ export class SystemMap {
     const slide = this.slideTo({ at, flat }, to, before) ?? this.slideTo(from, to, before);
     if (!slide) return undefined;
     this.closeStack();
-    const full = this.keepPicture();
-    const ghost = { full, soft: this.softened(full, slide.out) };
+    const ghost = this.keepPicture(slide);
     before?.done();
     const { turning } = this;
     this.land();
@@ -731,37 +729,11 @@ export class SystemMap {
   }
 
   /** 现在的画面，不带背景 */
-  private keepPicture(): HTMLCanvasElement {
+  private keepPicture(slide: Slide): Ghost {
     this.bare = true;
     this.draw();
     this.bare = false;
-    const ghost = document.createElement('canvas');
-    ghost.width = this.canvas.width;
-    ghost.height = this.canvas.height;
-    ghost.getContext('2d')!.drawImage(this.canvas, 0, 0);
-    return ghost;
-  }
-
-  /** 滑开时落在后面的那两边渐隐 */
-  private softened(full: HTMLCanvasElement, [dx, dy]: Spot): HTMLCanvasElement {
-    const { width, height } = full;
-    const soft = document.createElement('canvas');
-    soft.width = width;
-    soft.height = height;
-    const c = soft.getContext('2d')!;
-    c.drawImage(full, 0, 0);
-    c.globalCompositeOperation = 'destination-out';
-    for (const [ax, ay, bx, by] of [
-      [dx > 0 ? 0 : width, 0, dx > 0 ? width * SOFT : width * (1 - SOFT), 0],
-      [0, dy > 0 ? 0 : height, 0, dy > 0 ? height * SOFT : height * (1 - SOFT)],
-    ] as const) {
-      const fade = c.createLinearGradient(ax, ay, bx, by);
-      fade.addColorStop(0, '#000000');
-      fade.addColorStop(1, '#00000000');
-      c.fillStyle = fade;
-      c.fillRect(0, 0, width, height);
-    }
-    return soft;
+    return ghostOf(this.canvas, slide);
   }
 
   private passing({ from, to, flat, start, ms }: Journey, now: number) {
@@ -779,30 +751,12 @@ export class SystemMap {
     return undefined;
   }
 
-  /** 目标的恒星挪到画面上的这一点，远近差一点 */
-  private slid({ at, zoom }: SlidePose['next']): Camera {
-    const away = { ...this.camera, distance: this.camera.distance * zoom };
-    const { right, up } = cameraAxes(away);
-    const k = away.distance / focalLength(this.view);
-    const shift = add(scale(right, at[0] * k), scale(up, -at[1] * k));
-    return { ...away, target: subtract(away.target, shift) };
-  }
-
   /** 出发时的画面滑出去；目标还没显出来的时候，它是一个亮着的圆点 */
   private drawGhost({ old, next }: SlidePose) {
     const { ghost, slide, color } = this.journey!;
     const { width, height } = this.view;
     const c = this.context;
-    if (old.level) {
-      const [wide, high] = [width * old.scale, height * old.scale];
-      const [left, top] = [(width - wide) / 2 + old.at[0], (height - high) / 2 + old.at[1]];
-      c.globalAlpha = old.level;
-      c.drawImage(ghost.soft, left, top, wide, high);
-      if (old.soft < 1) {
-        c.globalAlpha = old.level * (1 - old.soft);
-        c.drawImage(ghost.full, left, top, wide, high);
-      }
-    }
+    drawGhost(c, ghost, old, this.view);
     if (slide.dot && next.level < 1) {
       c.globalAlpha = 1 - next.level;
       c.fillStyle = color;
@@ -1438,7 +1392,7 @@ export class SystemMap {
   private draw() {
     const { camera } = this;
     const step = this.stepJourney();
-    if (step) this.camera = this.slid(step.next);
+    if (step) this.camera = slidCamera(camera, step.next, this.view);
     this.paint(step);
     if (!step) return;
     this.camera = camera;

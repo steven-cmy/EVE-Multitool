@@ -92,7 +92,8 @@
       "likely": "Très probablement ici.",
       "candidates": "Plusieurs conteneurs possibles.",
       "drop": "Aucun conteneur ; il tombe sans doute de la cible détruite.",
-      "show": "Voir dans {room} · {count}"
+      "show": "Voir dans {room} · {count}",
+      "showHere": "Voir sur la carte · {count}"
     },
     "away": "À {distance} du point d’arrivée",
     "deselect": "Désélectionner",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "Vue",
-      "top": "Vue de dessus",
       "reset": "Réinitialiser la vue"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "Site entier",
       "subtotal": "Sous-total",
       "roomTotal": "Total {room}",
+      "worth": {
+        "hp": "Prime divisée par les HP, sans les résistances. Après le calcul d’un fit dans « {tab} », la valeur passe en ISK/EHP selon ses dégâts.",
+        "ehp": "Prime divisée par les HP effectifs : les résistances des PNJ sont appliquées aux dégâts des armes de « {fit} » ({damage}), ou de ses drones s’il n’a pas d’armes."
+      },
       "count": "{count} PNJ",
       "partial": "Certains nombres ou valeurs sont inconnus et ne sont pas comptés.",
       "roomUnknown": "Salle non identifiée",
@@ -373,7 +377,7 @@
       "less": "Réduire"
     },
     "anomaly": "Niveau de l’anomalie",
-    "versionID": "ID du site {id}",
+    "version": "Version {number}",
     "help": "Explication",
     "sourceShort": "Sources : SDE, client du jeu, EVE University Wiki",
     "legend": "Les cercles rouges pleins montrent la dispersion, les rouges en pointillé la portée d’agression, les verts la distance au point d’arrivée.",

@@ -476,6 +476,9 @@
     "enter": "전체 화면",
     "exit": "전체 화면 종료"
   },
+  "mapView": {
+    "north": "클릭: 북쪽을 위로. 더블클릭: 바로 위에서 내려다보기(Shift+Enter)"
+  },
   "sidePanel": {
     "hide": "패널 접기",
     "show": "패널 펼치기"

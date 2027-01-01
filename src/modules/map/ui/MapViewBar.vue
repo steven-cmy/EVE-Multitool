@@ -19,15 +19,7 @@
         data-test="go-here"
         @click="go"
       />
-      <button
-        type="button"
-        class="view-mode"
-        title="2D / 3D"
-        data-test="map-2d"
-        @click="mode = mode === '2d' ? '3d' : '2d'"
-      >
-        {{ mode === '2d' ? '2D' : '3D' }}
-      </button>
+      <ModeButton v-model="mode" data-test="map-2d" />
       <FullButton v-model="full" data-test="map-full" />
     </div>
   </div>
@@ -41,9 +33,10 @@ import { SCOPE_LOCATION } from '@/core/esi/scopes';
 import { useAuth, useAuthResume } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import FullButton from '@/shared/hud/FullButton.vue';
+import MapCompass from '@/shared/hud/MapCompass.vue';
+import ModeButton from '@/shared/hud/ModeButton.vue';
 import type { MapMode } from '@/shared/route/types';
 import HudButton from './HudButton.vue';
-import MapCompass from './MapCompass.vue';
 
 /** 图右下角，星图和星系内地图共用：罗盘、把选中的置中、把角色所在的星系置中、2D 和 3D、全屏 */
 defineProps<{
@@ -101,25 +94,6 @@ useAuthResume('map-here', go);
 .row {
   display: flex;
   gap: var(--s1);
-}
-.view-mode {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  font: inherit;
-  font-size: var(--t-sm);
-  font-weight: 700;
-  color: #e6ebf3;
-  background: rgb(11 15 22 / 0.9);
-  border: 0;
-  cursor: pointer;
-}
-.view-mode:hover {
-  color: #fff;
-  background: rgb(60 70 88 / 0.75);
-}
-.view-mode:focus-visible {
-  outline: 2px solid var(--accent);
 }
 .message {
   max-width: 240px;

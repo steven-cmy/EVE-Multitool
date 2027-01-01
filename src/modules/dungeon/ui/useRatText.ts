@@ -74,10 +74,12 @@ export function useRatText(data: () => RatData | undefined) {
   };
   /** 一处刷怪点什么时候刷，例如：初始 + 后续波次 */
   const whens = (all: readonly When[]) => all.map(when).join(' + ');
-  const roomOf = ({ room, place }: { room?: number; place?: string }) =>
-    room === undefined
-      ? [t('dungeon.rats.roomUnknown'), place].filter(Boolean).join(' · ')
-      : base.roomName(room);
+  /** 只有一间时不写第几间，是空的 */
+  const roomOf = ({ room, place }: { room?: number; place?: string }) => {
+    if (room === undefined)
+      return [t('dungeon.rats.roomUnknown'), place].filter(Boolean).join(' · ');
+    return data()?.rooms.length === 1 ? '' : base.roomName(room);
+  };
   /** wiki 写的离落点多远 */
   const where = (group: Group) =>
     group.away && t('dungeon.away', { distance: range(group.away, away) });

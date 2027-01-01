@@ -666,7 +666,6 @@
       "label": "Vista",
       "selected": "Centrar en la selección y restablecer la vista",
       "here": "Centrar en el sistema del personaje",
-      "north": "Clic: norte arriba. Doble clic: vista desde arriba (Mayús+Intro)",
       "busy": "Cargando…",
       "failed": "Error al cargar. Inténtalo más tarde."
     },

@@ -81,7 +81,12 @@
           <n-select
             v-model:value="placeKey"
             size="small"
-            :options="places.map((one) => ({ value: one.key, label: roomOf(one) }))"
+            :options="
+              places.map((one) => ({
+                value: one.key,
+                label: roomOf(one) || $t('dungeon.panel.room'),
+              }))
+            "
             data-test="check-room"
           />
         </label>
@@ -161,6 +166,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import { isWhole, type Mode, modesOf, type Place, placesOf, type Stack } from '../domain/stacks';
 import CheckRow from './CheckRow.vue';
+import { FIT_MIX } from './fitMix';
 import HelpHint from '@/shared/ui/HelpHint.vue';
 import WikiCredit from './WikiCredit.vue';
 import { type Results, type Row, useCheck } from './useCheck';
@@ -178,6 +184,7 @@ const emit = defineEmits<{ retry: [] }>();
 const { t } = useI18n();
 const router = useRouter();
 const data = inject(RATS)!;
+const fitMix = inject(FIT_MIX, undefined);
 const { official, roomOf } = useRatText(() => data.value);
 
 // ---------- 哪一间、怎么叠 ----------
@@ -230,6 +237,7 @@ const {
   choose,
   chosen,
   failed,
+  mix,
   paste,
   prepared,
   ready,
@@ -249,6 +257,13 @@ const {
       }
     : undefined,
 );
+
+/** 总表里的 ISK/EHP 按它算 */
+watch(mix, (shares) => {
+  if (!fitMix) return;
+  const name = chosen.value?.name || t('dungeon.check.pasted');
+  fitMix.value = shares && { name, shares: [...shares] };
+});
 
 // ---------- 装配 ----------
 const fits = computed(() =>

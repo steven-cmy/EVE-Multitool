@@ -1,0 +1,18 @@
+/* 怪的清单里每一波一块：标题是一条色带，块与块之间留空。房间和总表共用 */
+.wave {
+  margin-bottom: var(--s5);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+}
+.wave > .wave-head {
+  margin: 0;
+  padding: var(--s2);
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+}
+.wave.wave > :not(.wave-head, .total) {
+  margin-inline: var(--s2);
+}
+.wave.wave > .total {
+  margin-bottom: 0;
+}

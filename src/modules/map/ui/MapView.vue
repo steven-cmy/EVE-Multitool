@@ -589,6 +589,7 @@ import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import { useBridges } from './useBridges';
 import { useCrossing } from './useCrossing';
+import { useMapMode } from '@/shared/hud/mapMode';
 import { useFullView } from '@/shared/hud/useFullView';
 import { useGateCamps } from './useGateCamps';
 import { mapSecurityColor, splitNull } from './splitNull';
@@ -660,23 +661,9 @@ const numbers = (value: string) =>
 
 // 选择写进地址栏：授权跳转回来、分享链接时都还在
 /** 进出星系时不变 */
-const VIEW_KEY = 'map.view';
-const mode = ref<MapMode>(
-  (['2d', '3d'] as const).find((view) => view === query('view')) ??
-    (localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'),
+const { mode, chosen: chosenMode } = useMapMode(
+  (['2d', '3d'] as const).find((view) => view === query('view')),
 );
-/** 用户点按钮换的才记在本机 */
-const chosenMode = computed({
-  get: () => mode.value,
-  set: (value: MapMode) => {
-    mode.value = value;
-    try {
-      localStorage.setItem(VIEW_KEY, value);
-    } catch {
-      // 存不下时下次从 2D 开始
-    }
-  },
-});
 /** 在哪个星系里面；没有时是星图。在里面时 selected 就是它 */
 const inside = ref<number | undefined>(Number(current.params.inside) || undefined);
 /** 图上每个点是一个星系，还是整个星座、星域 */

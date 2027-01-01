@@ -8,7 +8,7 @@
     <p v-else-if="!data" role="status">{{ $t('dungeon.rats.loading') }}</p>
     <template v-else>
       <section v-for="wave in waves" :key="wave.key" class="wave" data-test="room-wave">
-        <GroupHead :groups="wave.groups" />
+        <GroupHead class="wave-head" :groups="wave.groups" />
         <ul>
           <RatRow
             v-for="line in wave.lines"
@@ -43,6 +43,7 @@ import GroupHead from './GroupHead.vue';
 import KindIcon from './KindIcon.vue';
 import RatRow from './RatRow.vue';
 import { RATS } from './useRatText';
+import './waves.css';
 
 /** 一间里 wiki 写的怪，按波次分；客户端摆着的炮台在下面的摆放物里 */
 const props = defineProps<{ room: number; lit: readonly Group[]; failed: boolean }>();
@@ -79,10 +80,5 @@ ul {
   margin: var(--s1) 0 0;
   padding: 0;
   list-style: none;
-}
-.wave {
-  margin-bottom: var(--s3);
-  padding-left: var(--s2);
-  border-left: 2px solid var(--line);
 }
 </style>

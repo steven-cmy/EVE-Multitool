@@ -666,7 +666,6 @@
       "label": "Vue",
       "selected": "Centrer sur la sélection et réinitialiser la vue",
       "here": "Centrer sur le système du personnage",
-      "north": "Clic : nord en haut. Double-clic : vue du dessus (Maj+Entrée)",
       "busy": "Chargement…",
       "failed": "Échec du chargement. Réessayez plus tard."
     },

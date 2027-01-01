@@ -476,6 +476,9 @@
     "enter": "Pantalla completa",
     "exit": "Salir de pantalla completa"
   },
+  "mapView": {
+    "north": "Clic: norte arriba. Doble clic: vista desde arriba (Mayús+Intro)"
+  },
   "sidePanel": {
     "hide": "Contraer panel",
     "show": "Desplegar panel"

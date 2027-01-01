@@ -476,6 +476,9 @@
     "enter": "Plein écran",
     "exit": "Quitter le plein écran"
   },
+  "mapView": {
+    "north": "Clic : nord en haut. Double-clic : vue du dessus (Maj+Entrée)"
+  },
   "sidePanel": {
     "hide": "Réduire le panneau",
     "show": "Déployer le panneau"

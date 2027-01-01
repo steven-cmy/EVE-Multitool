@@ -92,7 +92,8 @@
       "likely": "ここにある可能性が高いです。",
       "candidates": "候補のコンテナが複数あります。",
       "drop": "コンテナがないため、破壊した目標から出ると推測されます。",
-      "show": "{room}で表示 · {count}"
+      "show": "{room}で表示 · {count}",
+      "showHere": "マップで表示 · {count}"
     },
     "away": "到着地点から {distance}",
     "deselect": "選択を解除",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "視点",
-      "top": "上から見る",
       "reset": "視点をリセット"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "サイト全体",
       "subtotal": "小計",
       "roomTotal": "{room}の合計",
+      "worth": {
+        "hp": "賞金をHPで割った値で、レジスタンスは含みません。「{tab}」で装備を計算すると、その与ダメージによるISK/EHPになります。",
+        "ehp": "賞金を有効HPで割った値です。装備「{fit}」の武器ダメージ比率（{damage}）でNPCのレジスタンスを計算します。武器がない場合はドローンで計算します。"
+      },
       "count": "{count}隻",
       "partial": "数や性能が不明なNPCは含まれていません。",
       "roomUnknown": "部屋を特定できません",
@@ -373,7 +377,7 @@
       "less": "折りたたむ"
     },
     "anomaly": "特異点レベル",
-    "versionID": "サイトID {id}",
+    "version": "バージョン {number}",
     "help": "説明",
     "sourceShort": "データ元：SDE、ゲームクライアント、EVE University Wiki",
     "legend": "赤い実線の円は分散距離、赤い破線の円は警戒距離、緑の円は到着地点からの距離です。",

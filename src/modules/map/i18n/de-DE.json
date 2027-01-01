@@ -666,7 +666,6 @@
       "label": "Ansicht",
       "selected": "Auf die Auswahl zentrieren und Ansicht zurücksetzen",
       "here": "Auf das System des Charakters zentrieren",
-      "north": "Klick: Norden nach oben. Doppelklick: Blick senkrecht von oben (Umschalt+Eingabe)",
       "busy": "Wird geladen…",
       "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen."
     },

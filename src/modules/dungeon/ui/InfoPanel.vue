@@ -28,7 +28,9 @@
             :data-test="`find-${spot.room}`"
             @click="emit('find', spot.room, spot.ids)"
             >{{
-              $t('dungeon.item.show', { room: roomName(spot.room), count: spot.ids.length })
+              rooms.length > 1
+                ? $t('dungeon.item.show', { room: roomName(spot.room), count: spot.ids.length })
+                : $t('dungeon.item.showHere', { count: spot.ids.length })
             }}</n-button
           >
         </dd>
