@@ -22,13 +22,33 @@
       </p>
       <GateShips :lists="gate.ships" />
     </template>
-    <p v-else-if="thing.kind === 'spawn'" class="muted">{{ $t('dungeon.spawnNote') }}</p>
+    <template v-else-if="thing.kind === 'spawn'">
+      <p v-if="wave" data-test="spawn-wave">{{ wave }}</p>
+      <p v-if="thing.jitter">{{ $t('dungeon.spawn.jitter', { distance: far(thing.jitter) }) }}</p>
+      <p v-if="thing.aggression">
+        {{ $t('dungeon.spawn.aggression', { distance: far(thing.aggression) }) }}
+      </p>
+      <p v-if="thing.entries?.unclear" class="muted">{{ $t('dungeon.spawn.unclearNote') }}</p>
+      <p v-if="thing.jitter || thing.aggression" class="muted">{{ $t('dungeon.spawn.basis') }}</p>
+      <p class="muted">{{ $t('dungeon.spawnNote') }}</p>
+    </template>
     <SentryStats v-else-if="thing.kind === 'sentry'" :sentry="thing" />
     <BoxContents
       v-else-if="thing.kind === 'box' || thing.kind === 'boss'"
       :item="thing"
       :room="room"
     />
+    <p v-if="mates.length" class="mates" data-test="mates">
+      {{ $t('dungeon.samePlace') }}
+      <n-button
+        v-for="mate in mates"
+        :key="mate.id"
+        size="tiny"
+        :data-test="`mate-${mate.id}`"
+        @click="emit('pick', mate.id)"
+        ><KindIcon :kind="mate.kind" />{{ thingName(mate) }}</n-button
+      >
+    </p>
   </section>
 </template>
 
@@ -42,6 +62,7 @@ import BoxContents from './BoxContents.vue';
 import GateShips from './GateShips.vue';
 import KindIcon from './KindIcon.vue';
 import SentryStats from './SentryStats.vue';
+import { useDungeonText } from './useDungeons';
 
 /** 选中的一样东西 */
 const props = defineProps<{
@@ -51,8 +72,13 @@ const props = defineProps<{
   away?: string;
   /** 例如：任务物品很可能在这里 */
   note?: string;
+  /** 刷怪点第几波刷 */
+  wave?: string;
+  /** 在同一点的其他东西 */
+  mates: readonly Thing[];
 }>();
-const emit = defineEmits<{ close: []; room: [index: number] }>();
+const emit = defineEmits<{ close: []; room: [index: number]; pick: [id: number] }>();
+const { away: far, thingName } = useDungeonText(() => undefined);
 const gate = computed(() => (props.thing.kind === 'gate' ? (props.thing as Gate) : undefined));
 </script>
 
@@ -78,6 +104,15 @@ h3 {
 }
 p {
   margin: 0;
+}
+.mates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  align-items: center;
+}
+.mates .kind-icon {
+  margin-right: var(--s1);
 }
 .away {
   font-weight: 600;

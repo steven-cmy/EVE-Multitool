@@ -889,6 +889,11 @@ for (const [what, count, min] of [
 }
 
 // 副本地图：清单来自 SDE，房间和摆放物来自客户端。写 client（客户端版本），取不到时和矿石一样沿用上一份，都没有就是 0
+// graphics 预览的清单也要用，只下载一次
+await readJsonl('graphics', (record) => {
+  dungeonsCollector.addGraphic(record);
+  modelsCollector.add('graphics', record);
+});
 await readJsonl('dungeons', (record) => dungeonsCollector.addDungeon(record));
 await readJsonl('archetypes', (record) => dungeonsCollector.addArchetype(record));
 const dungeonRooms =
@@ -1120,7 +1125,7 @@ console.log(
 );
 
 // 3D 预览：哪些物品有模型，用哪几份配方
-for (const name of MODEL_LIST_TABLES) {
+for (const name of MODEL_LIST_TABLES.filter((table) => table !== 'graphics')) {
   await readJsonl(name, (record) => modelsCollector.add(name, record));
 }
 let previousWrecks;

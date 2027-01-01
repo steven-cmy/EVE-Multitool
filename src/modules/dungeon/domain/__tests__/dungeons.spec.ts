@@ -12,6 +12,7 @@ import {
   parseDungeons,
   SHARDS,
   UNIT,
+  waveIn,
 } from '../../../../../scripts/dungeons.mjs';
 import * as reader from '../data';
 
@@ -66,10 +67,21 @@ const LAYOUT = '00112233445566778899aabbccddeeff';
 it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的怪群编号', () => {
   const file = new Writer(LAYOUT);
   const triggers = file.dict(
-    [160, 164, 12].map((kind, i) => record(72, { 0: i, 52: 900 + i, 64: kind })),
+    // 种类不同也照读，没有怪群编号的不算；备注里写了第几波的记下来
+    [
+      record(72, { 0: 0, 52: 900, 64: 160 }),
+      record(72, { 0: 1, 52: 901, 60: 1, 64: 170 }),
+      record(72, { 0: 2, 24: file.text('Wave 2'), 52: 902, 60: 1, 64: 176 }),
+      record(72, { 0: 3, 64: 160 }),
+    ],
   );
   const objects = file.dict([
-    record(160, { 0: 7, 24: triggers, 148: 17831 }, { 124: 100, 128: -50.5, 132: 3000 }),
+    record(
+      160,
+      // 104 的第 1 位说明写了分散距离；100 的第 4 个字节是“触发后才出现”
+      { 0: 7, 24: triggers, 84: 1500, 100: 1 << 24, 104: 1, 148: 17831 },
+      { 72: 250000, 124: 100, 128: -50.5, 132: 3000 },
+    ),
   ]);
   const name = file.text(' R1 ');
   const rooms = file.dict([
@@ -95,7 +107,21 @@ it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的�
               name: 'R1',
               message: [11, 12],
               grid: [2, -1, 4],
-              objects: [{ id: 7, type: 17831, at: [100, -50.5, 3000], spawns: [900, 901] }],
+              objects: [
+                {
+                  id: 7,
+                  type: 17831,
+                  at: [100, -50.5, 3000],
+                  aggression: 250000,
+                  jitter: 1500,
+                  waits: true,
+                  spawns: [
+                    { group: 900, triggered: false, wave: 0 },
+                    { group: 901, triggered: true, wave: 0 },
+                    { group: 902, triggered: true, wave: 2 },
+                  ],
+                },
+              ],
             },
           ],
         },
@@ -108,6 +134,10 @@ it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的�
   expect(() =>
     parseDungeons(few.done(few.dict([record(120, { 0: 1 })])), new Set([42]), LAYOUT),
   ).toThrow('only 1');
+});
+
+it('备注里的第几波：数字和英文序数都认', () => {
+  expect(['Wave 3', 'Second Wave', 'Swarm', ''].map(waveIn)).toEqual([3, 2, 0, 0]);
 });
 
 describe('门通向哪间', () => {
@@ -205,11 +235,11 @@ describe('门通向哪间', () => {
 });
 
 it('落点：第一间是入口，后面的是信标；有几个信标时算推测', () => {
-  const spot = (id: number, type: number, spawns: number[] = []): ClientObject => ({
+  const spot = (id: number, type: number, groups: number[] = []): ClientObject => ({
     id,
     type,
     at: [id, 0, 0],
-    spawns,
+    spawns: groups.map((group) => ({ group, triggered: false, wave: 0 })),
   });
   expect(landingOf([spot(1, 5), spot(2, 10124)], 1)).toEqual({ at: [1, 0, 0], sure: true });
   expect(landingOf([spot(9, 10124, [900, 901]), spot(4, 10124)], 1)).toEqual({
@@ -229,7 +259,12 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   type(20, 383, 'Sentry');
   type(30, 306, 'Cargo');
   type(40, 319, 'Bunker (do not translate)', 500);
-  type(10124, 310, 'Beacon');
+  const shaped = (typeID: number, graphicID: number, en: string) =>
+    collector.addType({ typeID, groupID: 226, graphicID, name: { en } }, 11);
+  shaped(10124, 1, 'Beacon');
+  shaped(60, 2, 'ENV_Marker');
+  collector.addGraphic({ graphicID: 1, sofHullName: 'beacon' });
+  collector.addGraphic({ graphicID: 2, graphicFile: 'res:/dx9/model/trigbeacon01.red' });
   collector.addType({ typeID: 50, groupID: 1, name: { en: 'Rifter' } }, 6);
   collector.addArchetype({ archetypeID: 24, title: { en: 'Combat Sites' } });
   collector.addArchetype({ archetypeID: 99, title: { en: 'Unused' } });
@@ -256,11 +291,18 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   mission(7, { killMission: {} });
   expect(collector.wanted()).toEqual(new Set([33, 65]));
 
-  const at = (id: number, typeID: number, x: number, spawns: number[] = []): ClientObject => ({
+  const at = (
+    id: number,
+    typeID: number,
+    x: number,
+    groups: number[] = [],
+    more: Partial<ClientObject> = {},
+  ): ClientObject => ({
     id,
     type: typeID,
     at: [x, 0, 0],
-    spawns,
+    spawns: groups.map((group) => ({ group, triggered: group > 900, wave: 0 })),
+    ...more,
   });
   const dungeon = (rooms: ClientObject[][]): ClientDungeon => ({
     level: 4,
@@ -284,8 +326,8 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
             at(1, 10124, 0),
             at(2, 17831, 40000),
             at(3, 50, 10),
-            at(4, 10124, 9000, [900]),
-            at(5, 10124, 9000, [901]),
+            at(4, 10124, 9000, [900], { aggression: 30000, jitter: 500 }),
+            at(5, 60, 9000, [901], { aggression: 20000 }),
           ],
           [at(6, 10124, 100), at(7, 20, 3100), at(8, 40, 2100), at(9, 40, 5e6)],
         ]),
@@ -327,6 +369,8 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   const file = { client: 1, ...shards[1]! } as unknown as reader.RoomsFile;
   // 同一处的几群合在一起，编号都留着
   expect(file.dungeons[33]![0]!.spawns).toEqual([[900, 0, 0, 2, 900, 901]]);
+  // 距离取最大的；一群一开始就在，一群触发后才刷
+  expect(file.dungeons[33]![0]!.spawnInfo).toEqual([[30000, 500, 1, 1, 0]]);
   const [first, second] = reader.buildRooms(file, 33)!;
   expect(first!.gates).toEqual([
     expect.objectContaining({ typeID: 17831, away: 28000, to: 1, sure: true, ships: [445] }),
@@ -339,16 +383,31 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
       { en: 'Stay\naway', zh: '别过来' },
     ],
   ]);
-  expect(first!.spawns).toEqual([expect.objectContaining({ kind: 'spawn', away: 9000 })]);
-  // 舰船和信标不画，太远的不要；名称里的“不用翻译”去掉
-  expect(first!.items).toEqual([]);
+  expect(first!.spawns).toEqual([
+    expect.objectContaining({
+      kind: 'spawn',
+      away: 9000,
+      aggression: 30000,
+      jitter: 500,
+      entries: { initial: 1, later: 1, unclear: 0 },
+      waves: [],
+    }),
+  ]);
+  // 舰船不画，太远的不要；用信标模型的是信标，空模型的是看不见的；名称里的“不用翻译”去掉
+  expect(first!.items.map(({ kind, away }) => [kind, away])).toEqual([
+    ['beacon', 0],
+    ['beacon', 9000],
+    ['unseen', 9000],
+  ]);
+  expect([first!.landing!.beacon, second!.landing!.beacon]).toEqual([true, true]);
   expect(second!.items.map(({ kind, away, name }) => [kind, away, name.en])).toEqual([
+    ['beacon', 0, 'Beacon'],
     ['structure', 1500, 'Bunker'],
     ['sentry', 3000, 'Sentry'],
   ]);
   expect(reader.buildRooms(file, 97)).toBeUndefined();
   expect(reader.itemPlace(reader.buildRooms(file, 33)!)).toEqual({ kind: 'drop', ids: [] });
-  expect(reader.itemPlace(reader.buildRooms(file, 65)!)).toEqual({ kind: 'likely', ids: [1] });
+  expect(reader.itemPlace(reader.buildRooms(file, 65)!)).toEqual({ kind: 'likely', ids: [2] });
 });
 
 it('同名的几个副本：先用 wiki 的标题，再用只有这一版才有的最大的建筑，几种语言都不能重名', () => {

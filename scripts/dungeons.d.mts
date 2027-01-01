@@ -12,8 +12,13 @@ export interface ClientObject {
   id: number;
   type: number;
   at: number[];
-  /** 在这里刷怪的触发器各自的怪群编号 */
-  spawns: number[];
+  /** 警戒距离、分散距离（米） */
+  aggression?: number;
+  jitter?: number;
+  /** 摆放物自己要等或要触发才出现 */
+  waits?: boolean;
+  /** 在这里刷怪的触发器：怪群编号、要不要触发、备注里的第几波（没有是 0） */
+  spawns: { group: number; triggered: boolean; wave: number }[];
 }
 export interface ClientDungeon {
   level: number;
@@ -29,6 +34,8 @@ export interface ClientDungeon {
     objects: ClientObject[];
   }[];
 }
+/** 备注里写的第几波；没有写是 0 */
+export function waveIn(note: string): number;
 export function parseDungeons(
   data: Buffer,
   wanted: ReadonlySet<number>,
@@ -59,9 +66,10 @@ export function marksOf(
 ): Mark[];
 export function createDungeonsCollector(): {
   addType(
-    record: { typeID: number; groupID: number; radius?: number; name?: Names },
+    record: { typeID: number; groupID: number; graphicID?: number; radius?: number; name?: Names },
     categoryID: number,
   ): void;
+  addGraphic(record: { graphicID: number; sofHullName?: string; graphicFile?: string }): void;
   /** 第一列是编号的 SDE 记录 */
   addDungeon(record: object): void;
   addArchetype(record: object): void;
@@ -92,5 +100,6 @@ interface Room {
   guess?: 1;
   gates?: number[][];
   spawns?: number[][];
+  spawnInfo?: number[][];
   items: number[][];
 }

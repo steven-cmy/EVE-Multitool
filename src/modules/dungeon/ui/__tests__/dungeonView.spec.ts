@@ -177,19 +177,42 @@ it('刷怪点：图例写明只是可能的位置，可以关掉；选中只写�
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   await wrapper.get('[data-test="options"]').trigger('click');
   expect(wrapper.get('[data-test="kind-spawn"]').text()).toBe('Spawn point 2');
-  expect(wrapper.get('[data-test="spawn-note"]').text()).toContain(
-    'which group or wave is unknown',
-  );
+  expect(wrapper.get('[data-test="spawn-note"]').text()).toContain('which group is unknown');
   const row = wrapper.findAll('.things button').find((one) => one.text().includes('Spawn point'))!;
   await row.trigger('click');
   const card = wrapper.get('[data-test="thing"]');
   expect(card.text()).toContain('10 km from the landing point');
-  expect(card.text()).toContain('which group or wave is unknown');
+  expect(card.text()).toContain('which group is unknown');
   expect(card.findAll('[data-test="rat"]')).toHaveLength(0);
   expect(scene.rats!.bands).toEqual([]);
   expect(wrapper.findAll('.rat.on')).toHaveLength(0);
   await wrapper.get('[data-test="kind-spawn"]').trigger('click');
-  expect([...scene.options!.hidden]).toEqual(['spawn']);
+  expect([...scene.options!.hidden]).toEqual(['spawn', 'unseen']);
+});
+
+it('看不见的实体默认不画也不列，打开后记住；同一点的东西可以换着看', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/202');
+  const names = () => wrapper.findAll('.things button').map((row) => row.text());
+  expect(names().some((name) => name.includes('Marker'))).toBe(false);
+  const spawn = wrapper.findAll('.things button').find((row) => row.text().includes('Spawn'))!;
+  await spawn.trigger('click');
+  const card = () => wrapper.get('[data-test="thing"]');
+  expect(card().get('[data-test="spawn-wave"]').text()).toBe('Initial + Later waves');
+  expect(card().text()).toContain('Spread 1.5 km');
+  expect(card().text()).toContain('Aggression range 250 km');
+  const mates = () => card().findAll('[data-test="mates"] button');
+  expect(mates().map((one) => one.text())).toEqual(['Beacon']);
+
+  await wrapper.get('[data-test="options"]').trigger('click');
+  await wrapper.get('[data-test="unseen"]').trigger('click');
+  expect([...scene.options!.hidden]).toEqual([]);
+  expect(localStorage.getItem('dungeon.unseen')).toBe('1');
+  expect(names().some((name) => name.includes('Marker'))).toBe(true);
+  expect(mates().map((one) => one.text())).toEqual(['Beacon', 'Marker']);
+  await mates()[0]!.trigger('click');
+  expect(card().get('h3').text()).toBe('Beacon');
+  await wrapper.get('[data-test="unseen"]').trigger('click');
+  expect(localStorage.getItem('dungeon.unseen')).toBeNull();
 });
 
 it('这一间没有写怪的说清楚；数据读不到可以重试', async () => {
@@ -264,7 +287,7 @@ it('开关种类、距离圈和俯视都交给画布', async () => {
   await wrapper.get('[data-test="options"]').trigger('click');
   await wrapper.get('[data-test="kind-sentry"]').trigger('click');
   await wrapper.get('[data-test="rings"]').trigger('click');
-  expect(scene.options).toEqual({ hidden: new Set(['sentry']), rings: false, top: true });
+  expect(scene.options).toEqual({ hidden: new Set(['sentry', 'unseen']), rings: false, top: true });
 });
 
 it('没有这个副本、读不到时说清楚；离开时拆掉画布', async () => {

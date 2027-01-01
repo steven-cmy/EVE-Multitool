@@ -12,7 +12,7 @@
     "noKind": "Not stated",
     "unknown": "Unknown",
     "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. NPCs, waves and drops come from the EVE University Wiki, which does not cover every site.",
-    "fine": "Room data from game client {client}. Red circles are possible spawn points; their size is only schematic.",
+    "fine": "Room data from game client {client}. Red dots are possible spawn points, solid red rings show the spread, dashed rings the aggression range.",
     "filter": {
       "search": "Name, in your language or English",
       "kind": "Type",
@@ -50,9 +50,21 @@
       "spawn": "Spawn point",
       "ore": "Ore and ice",
       "structure": "Other structures",
-      "cloud": "Cloud"
+      "cloud": "Cloud",
+      "beacon": "Beacon",
+      "unseen": "Invisible objects"
     },
-    "spawnNote": "Spawn points are places where NPCs may appear; which group or wave is unknown. The position is inferred from triggers in the client, and the circle size is only schematic.",
+    "spawnNote": "Spawn points are places where NPCs may appear; which group is unknown. The position and the wave are inferred from triggers in the client.",
+    "spawn": {
+      "initial": "Initial",
+      "later": "Later waves",
+      "unclear": "Timing unclear",
+      "unclearNote": "In the client this spot only appears after a delay or a trigger, so it may not be there on arrival.",
+      "jitter": "Spread {distance}",
+      "aggression": "Aggression range {distance}",
+      "basis": "Spread and aggression range are inferred from field names in the client and have not been verified in game."
+    },
+    "samePlace": "At the same spot:",
     "room": {
       "name": "Room {number}",
       "all": "Overview",
@@ -72,7 +84,9 @@
       "name": "Landing",
       "sure": "You land within 2.5 km of the green star.",
       "guess": "The landing point is inferred, so distances may be off.",
-      "none": "The client gives no landing point, so no distances are shown."
+      "none": "The client gives no landing point, so no distances are shown.",
+      "near": "You land near the beacon (inferred). The green ring is 2.5 km around it, and distances are measured from the beacon.",
+      "nearName": "Landing nearby (inferred)"
     },
     "item": {
       "likely": "Very likely in here.",
@@ -92,7 +106,8 @@
     "options": {
       "title": "Display options",
       "kinds": "Objects",
-      "rings": "Distance rings"
+      "rings": "Distance rings",
+      "unseen": "Show invisible objects"
     },
     "view": {
       "label": "View",
@@ -102,7 +117,7 @@
     "sources": {
       "title": "Sources",
       "client": "Rooms, objects, ship restrictions and messages on entry: game client {client}. Names and rewards: SDE. © CCP hf.",
-      "guess": "Inferred, not stated in the client: spawn points, where you land behind a gate, gate destinations marked as inferred, and that the message appears on entering the room.",
+      "guess": "Inferred, not stated in the client: spawn points, what the spread and aggression range mean, which wave spawns where, where you land behind a gate, gate destinations marked as inferred, and that the message appears on entering the room.",
       "wiki": "NPCs, waves and drops:"
     },
     "rats": {
@@ -246,7 +261,8 @@
         "medium": "{name} medium modules ({count} types)",
         "large": "{name} large modules ({count} types)",
         "family": "{name} ({count} types)"
-      }
+      },
+      "renumbered": "The wiki calls this the initial wave. In the client this room is empty on arrival, so it counts as wave 1 and later waves are numbered one higher than on the wiki."
     },
     "check": {
       "fit": "Fit",

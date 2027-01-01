@@ -4,7 +4,7 @@
  *  - dungeon-rooms-<0..31>.json：每个副本的房间和摆放物，来自客户端 dungeons.fsdbinary，按 副本编号 % 32 分开放。
  *
  * 客户端没有写、这里推出来的有两样：门通向哪间（linkRooms）、门后的落点（landingOf）。拿不准的都带记号，页面写“推测”。
- * 刷新区只有位置和怪群编号：怪名、数量、波次在服务器上，这里没有。同一个编号在几个副本里出现时，刷的是同一群。
+ * 刷新区有位置、怪群编号、分散距离、警戒距离、是不是一开始就在：怪名、数量、第几波在服务器上，这里没有（两个副本的备注里写了）。同一个编号在几个副本里出现时，刷的是同一群。
  */
 import { readLocalized } from './clientTexts.mjs';
 import { checkLayout, dictRows, listRows, textAt, TOP } from './fsdBinary.mjs';
@@ -34,14 +34,39 @@ const DUNGEON = { size: 120, gates: 24, rooms: 40, level: 72, entry: 84, faction
 const GATE = { size: 24, ships: [8, 12], object: 16 };
 /** message：标题、正文的文字编号，0 是没有。它在进这一间时弹出（推断：标题多是“Incoming Transmission”，内容写的是所在那一间） */
 const ROOM = { size: 104, objects: 40, name: 64, message: [76, 80], grid: [84, 88, 92] };
-const OBJECT = { size: 160, triggers: 24, at: [124, 128, 132], type: 148 };
-const TRIGGER = { size: 72, group: 52, kind: 64 };
-/** 触发器的种类：在这个摆放物处刷怪（推断，和攻略写的距离对过） */
-const SPAWNS = new Set([160, 164]);
+/**
+ * 刷怪的参数（推断：按客户端读取程序里的字段名和数值分布对上的）：
+ * aggression 警戒距离（aggressionRange），jitter 分散距离（jitterRadius，HAS_JITTER 说明有没有写），
+ * waits 是 entityDelaySpawn、objectTriggerSpawn：摆放物自己要等或要触发才出现。
+ */
+const OBJECT = {
+  size: 160,
+  triggers: 24,
+  aggression: 72,
+  jitter: 84,
+  waits: [100, 103],
+  guard: 104,
+  at: [124, 128, 132],
+  type: 148,
+};
+const HAS_JITTER = 1;
+/** 刷怪的触发器（推断，和攻略写的距离对过）；triggered 是 triggerSpawn：要触发才刷，不是一开始就在 */
+const TRIGGER = { size: 72, note: 24, group: 52, triggered: 60, kind: 64 };
+const HAS_NOTE = 16;
 const MIN_DUNGEONS = 5000;
 
 /** 摆放物的种类；写进文件的是序号 */
-export const KINDS = ['gate', 'sentry', 'box', 'boss', 'ore', 'structure', 'cloud'];
+export const KINDS = [
+  'gate',
+  'sentry',
+  'box',
+  'boss',
+  'ore',
+  'structure',
+  'cloud',
+  'beacon',
+  'unseen',
+];
 /** SDE 的物品组 → 种类；没有列出的是普通建筑 */
 const GROUP_KIND = new Map([
   [366, 'gate'],
@@ -54,13 +79,23 @@ const GROUP_KIND = new Map([
 const ASTEROIDS = 25;
 /** 副本里会出现的分类：天体、实体、小行星、玩家建筑 */
 const CATEGORIES = new Set([2, 11, 25, 65]);
-/** 看不见的：定位点、信标、异常和信号本身、镜头和音乐。不画，在这里刷怪的照样有刷新区 */
+/** 看不见的：定位点、异常和信号本身、镜头和音乐；用信标模型的除外。默认不画，在这里刷怪的照样有刷新区 */
 const UNSEEN_GROUPS = new Set([0, 310, 502, 885, 1973, 4055, 4825, 4828]);
 const UNSEEN_NAMES = /^invisible |boombox|\bmusic\b/i;
+/** 客户端里的一个空模型，什么也不画 */
+const EMPTY_MODEL = /\/trigbeacon01\./i;
+const BEACON_HULL = 'beacon';
 /** 加速门送到这种信标旁边 */
 const BEACON = 10124;
 /** 离落点超过 1,000 公里的（多半是布景，个别是摆错的）不要 */
 const FAR = 1e6;
+
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth'];
+/** 做副本的人写的备注里的第几波：“Wave 2”“Second Wave”；没有写是 0 */
+export function waveIn(note) {
+  const [, number, word] = /\bwave (\d+)|\b(\w+) wave\b/i.exec(note) ?? [];
+  return number ? Number(number) : ORDINALS.indexOf(word?.toLowerCase()) + 1;
+}
 
 /** 副本编号 → { level, factionID, entry, ships, rooms }；只留 `wanted` 里的 */
 export function parseDungeons(data, wanted, layout = TABLE.layout) {
@@ -87,9 +122,19 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
         id: int(spot),
         type: int(spot + OBJECT.type),
         at: OBJECT.at.map((column) => data.readFloatLE(spot + column)),
+        aggression: Math.round(data.readFloatLE(spot + OBJECT.aggression)),
+        jitter: data[spot + OBJECT.guard] & HAS_JITTER ? int(spot + OBJECT.jitter) : 0,
+        waits: OBJECT.waits.some((column) => data[spot + column] !== 0),
         spawns: [...dictRows(data, spot + OBJECT.triggers, TRIGGER.size)]
-          .filter((trigger) => SPAWNS.has(int(trigger + TRIGGER.kind)))
-          .map((trigger) => int(trigger + TRIGGER.group)),
+          .filter((trigger) => int(trigger + TRIGGER.group) > 0)
+          .map((trigger) => ({
+            group: int(trigger + TRIGGER.group),
+            triggered: data[trigger + TRIGGER.triggered] !== 0,
+            wave:
+              int(trigger + TRIGGER.kind) & HAS_NOTE
+                ? waveIn(textAt(data, trigger + TRIGGER.note))
+                : 0,
+          })),
       })),
     }));
     out.set(id, {
@@ -301,8 +346,17 @@ export function landingOf(objects, entry) {
   return found && { at: found.at, sure: quiet.length === 1 || beacons.length === 1 };
 }
 
-const kindOf = ({ groupID, categoryID }) =>
+const ofGroup = ({ groupID, categoryID }) =>
   GROUP_KIND.get(groupID) ?? (categoryID === ASTEROIDS ? 'ore' : 'structure');
+/** `graphic` 是 SDE 的图形记录，没有时只按分组和名称判断 */
+function kindWith(type, graphic) {
+  if (graphic?.sofHullName === BEACON_HULL) return 'beacon';
+  const hidden =
+    UNSEEN_GROUPS.has(type.groupID) ||
+    UNSEEN_NAMES.test(type.name.en ?? '') ||
+    (!graphic?.sofHullName && EMPTY_MODEL.test(graphic?.graphicFile ?? ''));
+  return hidden ? 'unseen' : ofGroup(type);
+}
 export const cleanName = (name) =>
   Object.fromEntries(
     Object.entries(name)
@@ -313,9 +367,18 @@ export const cleanName = (name) =>
       ),
   );
 
+const withKinds = (types, graphics) =>
+  new Map(
+    [...types].map(([id, type]) => [
+      id,
+      { ...type, kind: kindWith(type, graphics.get(type.graphicID)) },
+    ]),
+  );
+
 export function createDungeonsCollector() {
-  /** 物品 → { groupID, categoryID, radius, name }，只有副本里会出现的分类 */
+  /** 物品 → { groupID, categoryID, graphicID, radius, name }，只有副本里会出现的分类 */
   const types = new Map();
+  const graphics = new Map();
   const sites = [];
   const missions = [];
   const archetypes = [];
@@ -323,9 +386,11 @@ export function createDungeonsCollector() {
   return {
     addType(record, categoryID) {
       if (!CATEGORIES.has(categoryID)) return;
-      const { typeID, groupID, radius, name = {} } = record;
-      types.set(typeID, { groupID, categoryID, radius: radius ?? 0, name });
+      const { typeID, groupID, graphicID, radius, name = {} } = record;
+      types.set(typeID, { groupID, categoryID, graphicID, radius: radius ?? 0, name });
     },
+    addGraphic: ({ graphicID, sofHullName, graphicFile }) =>
+      graphics.set(graphicID, { sofHullName, graphicFile }),
     addDungeon: (record) => sites.push({ id: idOf(record), ...record }),
     addArchetype: (record) => archetypes.push([idOf(record), record.title]),
     addMission(record) {
@@ -340,7 +405,15 @@ export function createDungeonsCollector() {
      * `titles`：副本 → wiki 里这一版的标题（spawns.json 的 title）
      */
     finish: (parsed, texts, titles) =>
-      build({ types, sites, missions, archetypes, parsed, texts, titles }),
+      build({
+        types: withKinds(types, graphics),
+        sites,
+        missions,
+        archetypes,
+        parsed,
+        texts,
+        titles,
+      }),
   };
 }
 
@@ -393,7 +466,7 @@ function build({ types, sites, missions, archetypes, parsed, texts, titles }) {
         const type = types.get(typeID);
         const row = [
           typeID,
-          KINDS.indexOf(kindOf(type)),
+          KINDS.indexOf(type.kind),
           Math.round(type.radius),
           cleanName(type.name),
         ];
@@ -531,12 +604,10 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
       if (object.spawns.length) {
         const key = at.join();
         if (!spawns.has(key)) spawns.set(key, []);
-        spawns.get(key).push(...object.spawns);
+        spawns.get(key).push(object);
       }
-      const type = types.get(object.type);
-      if (!type || UNSEEN_GROUPS.has(type.groupID)) continue;
-      if (object.type === BEACON || UNSEEN_NAMES.test(type.name.en ?? '')) continue;
-      const kind = kindOf(type);
+      const kind = kindOfType(types, object.type);
+      if (!kind) continue;
       if (kind === 'gate') {
         const link = to.get(object.id);
         const room = link ? place.get(link.room) : -1;
@@ -566,13 +637,16 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
       ...(landing && !landing.sure && { guess: 1 }),
       /** [物品序号, x, y, z, 通向第几间（-1 是不知道）, 1 = 确定, 允许进入的舰船清单…] */
       ...(gates.length && { gates }),
-      /** [x, y, z, 几个触发器, 各自的怪群编号…] */
+      /**
+       * spawns：[x, y, z, 几个触发器, 各自的怪群编号…]；
+       * spawnInfo 一一对应：[警戒距离, 分散距离（米）, 一开始就在的几群, 触发后才刷的几群, 看不出来的几群, 备注里写的第几波…]
+       */
       ...(spawns.size && {
-        spawns: [...spawns].map(([key, groups]) => [
-          ...key.split(',').map(Number),
-          groups.length,
-          ...groups,
-        ]),
+        spawns: [...spawns].map(([key, hosts]) => {
+          const groups = hosts.flatMap(({ spawns: all }) => all.map(({ group }) => group));
+          return [...key.split(',').map(Number), groups.length, ...groups];
+        }),
+        spawnInfo: [...spawns.values()].map(spawnInfo),
       }),
       /** [物品序号, x, y, z, x, y, z, …] */
       items: [...items.values()],
@@ -581,4 +655,21 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
   return { rooms: out, tally };
 }
 
-const kindOfType = (types, id) => (types.has(id) ? kindOf(types.get(id)) : undefined);
+const kindOfType = (types, id) => types.get(id)?.kind;
+
+/** 一处刷怪点的参数；有几个摆放物在同一处时距离取最大的 */
+function spawnInfo(hosts) {
+  const all = hosts.flatMap(({ spawns, waits }) => spawns.map((spawn) => ({ ...spawn, waits })));
+  const count = (test) => all.filter(test).length;
+  const most = (key) => Math.max(0, ...hosts.map((host) => host[key]).filter(Number.isFinite));
+  const waves = all.filter(({ wave }) => wave).map(({ wave }) => wave);
+  return [
+    most('aggression'),
+    most('jitter'),
+    count(({ triggered, waits }) => !triggered && !waits),
+    count(({ triggered }) => triggered),
+    // 怪本身不用触发，摆放物却要等或要触发才出现：攻略里两种说法都有
+    count(({ triggered, waits }) => !triggered && waits),
+    ...[...new Set(waves)].sort((a, b) => a - b),
+  ];
+}

@@ -20,6 +20,9 @@
     <n-checkbox v-model:checked="rings" data-test="rings">{{
       $t('dungeon.options.rings')
     }}</n-checkbox>
+    <n-checkbox v-model:checked="unseen" data-test="unseen">{{
+      $t('dungeon.options.unseen')
+    }}</n-checkbox>
   </HudPanel>
 </template>
 
@@ -32,6 +35,7 @@ import KindIcon from './KindIcon.vue';
 defineProps<{ kinds: readonly (readonly [Kind, number])[] }>();
 const hidden = defineModel<ReadonlySet<Kind>>('hidden', { required: true });
 const rings = defineModel<boolean>('rings', { required: true });
+const unseen = defineModel<boolean>('unseen', { required: true });
 const toggle = (kind: Kind, on: boolean) => {
   const next = new Set(hidden.value);
   if (on) next.delete(kind);

@@ -8,6 +8,7 @@ import {
   cameraAxes,
   clipNear,
   depthIn,
+  distance,
   focalLength,
   scale,
   subtract,
@@ -33,7 +34,6 @@ import {
   RING,
   roomFrame,
   roomPlaces,
-  SPAWN_RADIUS,
 } from '../domain/layout';
 import type { AbilityCode } from '../domain/spawns';
 import { ABILITY_LOOK, abilityImage } from './abilityLook';
@@ -55,6 +55,8 @@ export interface SceneTexts {
   gate: (gate: Gate) => string;
   thing: (thing: Thing) => string;
   landing: string;
+  /** 落点就是信标的位置时，写在信标周围的圈上 */
+  landingNear: string;
   away: (meters: number) => string;
 }
 /** 正在看的那群怪离落点多远；不知道在哪边，画成落点周围的圈 */
@@ -68,6 +70,8 @@ export interface SceneRats {
   /** 炮台 → 有哪些特殊能力 */
   marks: ReadonlyMap<number, readonly AbilityCode[]>;
   bands: readonly Band[];
+  /** 刷怪点 → 第几波刷，写在旁边 */
+  waves: ReadonlyMap<number, string>;
 }
 export interface SceneOptions {
   hidden: ReadonlySet<Kind>;
@@ -92,6 +96,12 @@ type Box = [left: number, top: number, right: number, bottom: number];
 type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
 
 const BAND_COLOR = '#ff5a4f';
+/** 刷怪点的圈：分散距离是实线，警戒距离是虚线；平时暗，选中时亮 */
+const JITTER_DIM = 'rgba(255, 90, 79, 0.45)';
+const AGGRESSION_DIM = 'rgba(255, 90, 79, 0.2)';
+const WAVE_COLOR = '#ffb0aa';
+/** 刷怪点的红点（像素）；和别的东西在同一点时只画外面这一圈 */
+const SPAWN_DOT = 13;
 /** 图上的能力图标（像素） */
 const MARK = 14;
 const BACKGROUND = '#0b0f16';
@@ -104,13 +114,21 @@ const FLY_MS = 380;
 const PICK_RADIUS = 13;
 const CIRCLE = 72;
 /** 淡显的种类 */
-const FAINT: Partial<Record<Kind, number>> = { structure: 0.4, cloud: 0.22 };
+const FAINT: Partial<Record<Kind, number>> = { structure: 0.4, cloud: 0.22, unseen: 0.5 };
 /** 淡显的图标挤在一起时，这么近（像素）的只画一个 */
 const CROWDED = 9;
 /** 和落点一样高的不画竖线 */
 const LEVEL = 400;
 /** 总览里画成圆点的种类 */
-const DOTS: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'spawn', 'ore']);
+const DOTS: ReadonlySet<Kind> = new Set([
+  'gate',
+  'sentry',
+  'box',
+  'boss',
+  'spawn',
+  'beacon',
+  'ore',
+]);
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -130,7 +148,7 @@ export class DungeonScene {
   /** 正在看第几间；没有就是总览 */
   private index?: number;
   private options: SceneOptions = { hidden: new Set(), rings: true, top: false };
-  private rats: SceneRats = { marks: new Map(), bands: [] };
+  private rats: SceneRats = { marks: new Map(), bands: [], waves: new Map() };
   private abilityIcons = new Map<AbilityCode, HTMLImageElement>();
   private picked: ReadonlySet<number> = new Set();
   private hovered?: number;
@@ -322,7 +340,20 @@ export class DungeonScene {
   }
 
   private get farthest(): number {
-    return this.home.distance * FARTHEST;
+    return Math.max(this.home.distance * FARTHEST, this.ringsFit());
+  }
+  /** 刚打开时不为警戒距离的圈缩小，但要能拉远到整个圈都看得见 */
+  private ringsFit(): number {
+    if (this.index === undefined || this.options.hidden.has('spawn')) return 0;
+    const { spawns } = this.rooms[this.index]!;
+    const reach = Math.max(
+      0,
+      ...spawns.map(({ at, aggression }) =>
+        aggression ? aggression + distance(at, this.home.target) : 0,
+      ),
+    );
+    const half = Math.max(40, Math.min(this.view.width, this.view.height) / 2 - 56);
+    return (reach * focalLength(this.view)) / half;
   }
   private get nearest(): number {
     return this.index === undefined
@@ -375,8 +406,8 @@ export class DungeonScene {
   }
 
   private zoomBy(factor: number) {
-    const distance = Math.min(this.farthest, Math.max(this.nearest, this.camera.distance * factor));
-    this.camera = { ...this.camera, distance };
+    const next = Math.min(this.farthest, Math.max(this.nearest, this.camera.distance * factor));
+    this.camera = { ...this.camera, distance: next };
     this.draw();
   }
 
@@ -710,8 +741,22 @@ export class DungeonScene {
     }
     c.globalAlpha = 1;
     const landing = room.landing && this.spot(intoRing(place, frame, room.landing.at));
-    if (landing) this.star(landing.x, landing.y, Math.min(5, Math.max(2.5, landing.k * 1800)));
+    if (landing) {
+      const size = Math.min(5, Math.max(2.5, landing.k * 1800));
+      if (this.onBeacon(room)) {
+        c.strokeStyle = LANDING_COLOR;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(landing.x, landing.y, size + 1, 0, Math.PI * 2);
+        c.stroke();
+      } else this.star(landing.x, landing.y, size);
+    }
     return low;
+  }
+
+  /** 落点取的是信标的位置，信标也画着：不画星标，只画它周围的圈 */
+  private onBeacon({ landing }: Room) {
+    return !!landing?.beacon && !this.options.hidden.has('beacon');
   }
 
   private star(x: number, y: number, r: number) {
@@ -737,9 +782,9 @@ export class DungeonScene {
       }
     }
     if (ground) this.paintBands(room.index, ground);
-    if (ground) {
-      this.circle(ground, LANDING_RADIUS, LANDING_COLOR, 1.4, 'rgba(98, 224, 138, 0.12)');
-    }
+    this.paintSpawnRings(room);
+    const low =
+      ground && this.circle(ground, LANDING_RADIUS, LANDING_COLOR, 1.4, 'rgba(98, 224, 138, 0.12)');
 
     const depth = depthIn(this.camera);
     const crowd = new Set<string>();
@@ -755,23 +800,49 @@ export class DungeonScene {
         if (crowd.has(cell)) continue;
         crowd.add(cell);
       }
-      const size =
-        thing.kind === 'spawn' ? Math.max(PICK_RADIUS, SPAWN_RADIUS * spot.k) : PICK_RADIUS;
-      this.drawn.push({ x, y, size, order: depth(thing.at), thing });
+      this.drawn.push({ x, y, size: PICK_RADIUS, order: depth(thing.at), thing });
     }
     // 远的先画；刷怪点常和炮台、箱子在同一处，垫在最下面
     const under = ({ thing }: Drawn) => Number(thing!.kind !== 'spawn');
     this.drawn.sort((a, b) => under(a) - under(b) || b.order - a.order);
     if (ground) this.paintStems(ground);
+    const taken = new Set(
+      this.drawn.flatMap(({ thing }) =>
+        thing!.kind === 'spawn' || FAINT[thing!.kind] ? [] : [String(thing!.at)],
+      ),
+    );
     for (const { thing, x, y, size } of this.drawn) {
-      this.paintThing(thing!, x, y, size);
+      this.paintThing(thing!, x, y, taken.has(String(thing!.at)));
       this.paintMarks(thing!.id, x, y, size);
     }
     const spot = ground && this.spot(ground);
-    if (spot) this.star(spot.x, spot.y, 8);
+    const near = this.onBeacon(room);
+    if (spot && !near) this.star(spot.x, spot.y, 8);
     this.paintMeasure(ground);
-    this.paintLabels(room, spot);
+    this.paintLabels(spot, near ? low : undefined);
     c.globalAlpha = 1;
+  }
+
+  /** 刷怪点的分散距离和警戒距离；选中（或指着）这一点上的任何东西时变亮 */
+  private paintSpawnRings(room: Room) {
+    if (this.options.hidden.has('spawn')) return;
+    const active = new Set(
+      thingsIn(room)
+        .filter(({ id }) => this.picked.has(id) || id === this.hovered)
+        .map(({ at }) => String(at)),
+    );
+    const bright = ({ at }: Thing) => active.has(String(at));
+    // 亮的后画，盖在暗的上面
+    for (const spawn of [...room.spawns].sort((a, b) => Number(bright(a)) - Number(bright(b)))) {
+      const on = bright(spawn);
+      if (spawn.aggression) {
+        this.context.setLineDash([6, 6]);
+        this.circle(spawn.at, spawn.aggression, on ? BAND_COLOR : AGGRESSION_DIM, on ? 1.8 : 1);
+        this.context.setLineDash([]);
+      }
+      if (spawn.jitter)
+        this.circle(spawn.at, spawn.jitter, on ? BAND_COLOR : JITTER_DIM, on ? 2 : 1.2);
+    }
   }
 
   /** 怪群的距离：最近和最远各一个虚线圈，字写在外圈的右边 */
@@ -823,7 +894,8 @@ export class DungeonScene {
     }
   }
 
-  private paintThing(thing: Thing, x: number, y: number, size: number) {
+  /** `shared`：和别的东西在同一点的刷怪点，只画外面的圈 */
+  private paintThing(thing: Thing, x: number, y: number, shared: boolean) {
     const c = this.context;
     const { kind, id } = thing;
     const chosen = this.picked.has(id);
@@ -835,9 +907,10 @@ export class DungeonScene {
       c.strokeStyle = color;
       c.lineWidth = marked ? 2 : 1;
       c.beginPath();
-      c.arc(x, y, size, 0, Math.PI * 2);
+      c.arc(x, y, SPAWN_DOT, 0, Math.PI * 2);
       c.fill();
       c.stroke();
+      if (shared) return void (c.globalAlpha = 1);
     }
     const icon = this.icons.get(kind);
     if (icon) c.drawImage(icon, Math.round(x - 8), Math.round(y - 8), 16, 16);
@@ -867,7 +940,8 @@ export class DungeonScene {
     this.text(text, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8, '#35e0ff', 'center', '600 12px');
   }
 
-  private paintLabels({ landing }: Room, spot: Point | undefined) {
+  /** `spot` 是落点；`low` 是落点圈最低的地方，有时落点的名字写在圈下面 */
+  private paintLabels(spot: Point | undefined, low: number | undefined) {
     const taken: Box[] = [];
     const c = this.context;
     const write = (value: string, x: number, y: number, color: string, force: boolean) => {
@@ -883,25 +957,39 @@ export class DungeonScene {
       }
     };
     const rank = ({ thing }: Drawn) =>
-      this.picked.has(thing!.id) || thing!.id === this.hovered ? 0 : thing!.kind === 'gate' ? 1 : 2;
+      this.picked.has(thing!.id) || thing!.id === this.hovered
+        ? 0
+        : thing!.kind === 'gate'
+          ? 1
+          : thing!.kind === 'spawn'
+            ? 2
+            : 3;
     // 选中的先写，再写落点，其余的有空才写
-    let waiting = !!spot && !!landing;
+    let waiting = !!spot;
     const writeLanding = () => {
-      if (waiting) write(this.texts.landing, spot!.x, spot!.y, LANDING_COLOR, false);
+      if (waiting && low === undefined)
+        write(this.texts.landing, spot!.x, spot!.y, LANDING_COLOR, false);
+      else if (waiting) {
+        const y = Math.max(low!, spot!.y + SPAWN_DOT) + 10;
+        this.label(this.texts.landingNear, spot!.x, y, LANDING_COLOR, '11px', taken, false);
+      }
       waiting = false;
     };
     for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.order - b.order)) {
       if (rank(item)) writeLanding();
       const thing = item.thing!;
       const active = rank(item) === 0 && this.picked.size < 6;
+      const name = active ? this.texts.thing(thing) : undefined;
       const text =
         thing.kind === 'gate'
           ? this.texts.gate(thing as Gate)
-          : active
-            ? this.texts.thing(thing)
-            : undefined;
+          : [name, this.rats.waves.get(thing.id)].filter(Boolean).join(' · ');
       if (!text) continue;
-      const color = active ? '#ffffff' : KIND_LOOK[thing.kind].color;
+      const color = active
+        ? '#ffffff'
+        : thing.kind === 'spawn'
+          ? WAVE_COLOR
+          : KIND_LOOK[thing.kind].color;
       write(text, item.x, item.y, color, active);
     }
     writeLanding();

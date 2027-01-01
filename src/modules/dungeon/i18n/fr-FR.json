@@ -12,7 +12,7 @@
     "noKind": "Non précisé",
     "unknown": "Inconnue",
     "source": "Les sites, missions et récompenses viennent du SDE, les salles et objets du client du jeu. Les PNJ, vagues et butins viennent d’EVE University Wiki, qui ne couvre pas tous les sites.",
-    "fine": "Données des salles du client {client}. Les cercles rouges sont des points d’apparition possibles ; leur taille est indicative.",
+    "fine": "Données des salles du client {client}. Les points rouges sont des points d’apparition possibles ; les cercles rouges pleins montrent la dispersion, les cercles en pointillé la portée d’agression.",
     "filter": {
       "search": "Nom, aussi en anglais",
       "kind": "Type",
@@ -50,9 +50,21 @@
       "spawn": "Point d’apparition",
       "ore": "Minerai et glace",
       "structure": "Autres structures",
-      "cloud": "Nuage"
+      "cloud": "Nuage",
+      "beacon": "Balise",
+      "unseen": "Objets invisibles"
     },
-    "spawnNote": "Des PNJ peuvent apparaître aux points d’apparition ; le groupe et la vague sont inconnus. La position est déduite des déclencheurs du client et la taille du cercle est indicative.",
+    "spawnNote": "Des PNJ peuvent apparaître aux points d’apparition ; le groupe est inconnu. La position et la vague sont déduites des déclencheurs du client.",
+    "spawn": {
+      "initial": "Initiale",
+      "later": "Vagues ultérieures",
+      "unclear": "Moment incertain",
+      "unclearNote": "Dans le client, ce point n’apparaît qu’après un délai ou un déclencheur ; on ne sait pas s’il est présent à l’arrivée.",
+      "jitter": "Dispersion {distance}",
+      "aggression": "Portée d’agression {distance}",
+      "basis": "La dispersion et la portée d’agression sont déduites des noms de champs du client et n’ont pas été vérifiées en jeu."
+    },
+    "samePlace": "Au même endroit :",
     "room": {
       "name": "Salle {number}",
       "all": "Vue d’ensemble",
@@ -72,7 +84,9 @@
       "name": "Arrivée",
       "sure": "Vous arrivez à moins de 2,5 km de l’étoile verte.",
       "guess": "Le point d’arrivée est déduit ; les distances peuvent différer.",
-      "none": "Le client n’indique pas de point d’arrivée, donc aucune distance."
+      "none": "Le client n’indique pas de point d’arrivée, donc aucune distance.",
+      "near": "Vous arrivez près de la balise (déduit). Le cercle vert marque 2,5 km autour d’elle, et les distances sont mesurées depuis la balise.",
+      "nearName": "Arrivée à proximité (déduit)"
     },
     "item": {
       "likely": "Très probablement ici.",
@@ -92,7 +106,8 @@
     "options": {
       "title": "Options d’affichage",
       "kinds": "Objets",
-      "rings": "Cercles de distance"
+      "rings": "Cercles de distance",
+      "unseen": "Afficher les objets invisibles"
     },
     "view": {
       "label": "Vue",
@@ -102,7 +117,7 @@
     "sources": {
       "title": "Sources",
       "client": "Salles, objets, restrictions de vaisseaux et messages à l’entrée : client {client}. Noms et récompenses : SDE. © CCP hf.",
-      "guess": "Déduits, absents du client : les points d’apparition, l’arrivée derrière un portail, les destinations marquées comme déduites et l’affichage du message à l’entrée de la salle.",
+      "guess": "Déduits, absents du client : les points d’apparition, le sens de la dispersion et de la portée d’agression, la vague de chaque point, l’arrivée derrière un portail, les destinations marquées comme déduites et l’affichage du message à l’entrée de la salle.",
       "wiki": "PNJ, vagues et butin :"
     },
     "rats": {
@@ -246,7 +261,8 @@
         "medium": "{name} : modules intermédiaires ({count} types)",
         "large": "{name} : grands modules ({count} types)",
         "family": "{name} ({count} types)"
-      }
+      },
+      "renumbered": "Le wiki l’appelle vague initiale. D’après le client, la salle est vide à l’arrivée : elle compte donc comme vague 1, et les suivantes ont un numéro de plus que sur le wiki."
     },
     "check": {
       "fit": "Fit",
