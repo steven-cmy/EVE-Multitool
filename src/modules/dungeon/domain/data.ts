@@ -62,12 +62,27 @@ export interface RoomRow {
    * 所以怪只归到房间，距离只写 wiki 写的。配对脚本（scripts/dungeon-wiki/match.mjs）留着，等有准确的来源再用。
    */
   spawns?: number[][];
+  /**
+   * 和 spawns 一一对应：[警戒距离, 分散距离（米）, 一开始就在的几群, 触发后才刷的几群, 看不出来的几群,
+   * 客户端备注里写的第几波……]；旧文件没有
+   */
+  spawnInfo?: number[][];
   items: number[][];
 }
 /** 和 scripts/dungeons.mjs 的 SHARDS、UNIT、KINDS 一致，有测试对照 */
 export const SHARDS = 32;
 export const UNIT = 10;
-export const ITEM_KINDS = ['gate', 'sentry', 'box', 'boss', 'ore', 'structure', 'cloud'] as const;
+export const ITEM_KINDS = [
+  'gate',
+  'sentry',
+  'box',
+  'boss',
+  'ore',
+  'structure',
+  'cloud',
+  'beacon',
+  'unseen',
+] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** 图上能开关的种类，也是列表里的顺序 */
 export const KINDS = [
@@ -76,9 +91,11 @@ export const KINDS = [
   'box',
   'boss',
   'spawn',
+  'beacon',
   'ore',
   'structure',
   'cloud',
+  'unseen',
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -204,9 +221,16 @@ export interface Gate extends Item {
   /** 允许进入的舰船清单（SDE typeLists） */
   ships: number[];
 }
-/** 可能刷怪的位置；不知道是哪群怪 */
+/** 可能刷怪的位置；不知道是哪群怪。后面几样旧文件没有 */
 export interface Spawn extends Placed {
   kind: 'spawn';
+  /** 警戒距离、分散距离（米），按客户端的字段名推断；0 是没有写 */
+  aggression?: number;
+  jitter?: number;
+  /** 几群一开始就在、几群触发后才刷、几群看不出来 */
+  entries?: { initial: number; later: number; unclear: number };
+  /** 客户端备注里写的第几波 */
+  waves?: number[];
 }
 export type Thing = Gate | Item | Spawn;
 export interface Room {
@@ -217,7 +241,8 @@ export interface Room {
   message?: Message;
   /** 在格子上的位置 */
   spot: Vec3;
-  landing?: { at: Vec3; sure: boolean };
+  /** beacon：这一点上就是一个信标，真正的落点在它附近 */
+  landing?: { at: Vec3; sure: boolean; beacon: boolean };
   gates: Gate[];
   spawns: Spawn[];
   /** 其余的摆放物 */
@@ -235,6 +260,8 @@ const spotOf = (row: readonly number[], from: number): Vec3 => [
   row[from + 1]! * UNIT,
   row[from + 2]! * UNIT,
 ];
+/** 几样东西是不是摆在同一点 */
+export const samePlace = (a: Vec3, b: Vec3) => a.every((value, axis) => value === b[axis]);
 const byAway = (a: Placed, b: Placed) => (a.away ?? 0) - (b.away ?? 0) || a.id - b.id;
 
 /** 一个副本的全部房间；没有这个副本时是 undefined */
@@ -262,10 +289,13 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
         ships,
       };
     });
-    const spawns = (row.spawns ?? []).map((spawn): Spawn => ({
-      ...place(spotOf(spawn, 0)),
-      kind: 'spawn',
-    }));
+    const spawns = (row.spawns ?? []).map((spawn, i): Spawn => {
+      const placed = { ...place(spotOf(spawn, 0)), kind: 'spawn' as const };
+      const info = row.spawnInfo?.[i];
+      if (!info) return placed;
+      const [aggression, jitter, initial = 0, later = 0, unclear = 0, ...waves] = info;
+      return { ...placed, aggression, jitter, entries: { initial, later, unclear }, waves };
+    });
     const items = row.items.flatMap(([type, ...spots]) =>
       Array.from({ length: spots.length / 3 }, (_, i) => item(type!, spotOf(spots, i * 3))),
     );
@@ -274,7 +304,11 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
       name: row.name ?? '',
       message: row.message,
       spot: row.spot as unknown as Vec3,
-      landing: landing && { at: landing, sure: !row.guess },
+      landing: landing && {
+        at: landing,
+        sure: !row.guess,
+        beacon: items.some(({ kind, at }) => kind === 'beacon' && samePlace(at, landing)),
+      },
       gates: gates.sort(byAway),
       spawns: spawns.sort(byAway),
       items: items.sort(byAway),

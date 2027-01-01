@@ -76,6 +76,7 @@ const texts = {
   gate: ({ to }: { to?: number }) => `to ${to}`,
   thing: ({ id }: { id: number }) => `thing ${id}`,
   landing: 'landing',
+  landingNear: 'near',
   away: (meters: number) => `${meters / 1000} km`,
 };
 const setup = (index?: number, size: [number, number] = [900, 600]) => {
@@ -165,6 +166,51 @@ it('刷怪点画成圈，不写字；点圈里选中，写名称和距离；关�
   scene.setPicked([]);
   expect(draw({ hidden: new Set(['spawn']) }).sort()).toEqual(['landing', 'to 2']);
   expect(circles).toEqual([]);
+});
+
+it('刷怪点写第几波；分散距离是实线圈、警戒距离是虚线圈，平时暗，选中同一点的东西时变亮', () => {
+  const { scene } = setup(1);
+  const room = rooms[1]!;
+  const spawn = { ...room.spawns[0]!, aggression: 250000, jitter: 1500 };
+  scene.setRooms([{ ...room, index: 0, spawns: [spawn] }], 0);
+  const context = document.createElement('canvas').getContext('2d')! as unknown as {
+    strokeStyle: string;
+    stroke: unknown;
+    setLineDash: unknown;
+  };
+  let dash: number[] = [];
+  let lines: string[] = [];
+  context.setLineDash = (next: number[]) => (dash = next);
+  context.stroke = () => lines.push(`${context.strokeStyle} ${dash.length ? 'dashed' : 'solid'}`);
+  const draw = () => {
+    lines = [];
+    return settle();
+  };
+  scene.setOptions(options({ rings: false }));
+  scene.setRats({ marks: new Map(), bands: [], waves: new Map([[spawn.id, 'initial']]) });
+  expect(draw()).toContain('initial');
+  const { color } = KIND_LOOK.spawn;
+  const dim = lines.filter((line) => line.startsWith('rgba(255, 90, 79'));
+  expect(dim.map((line) => line.split(' ').pop()).sort()).toEqual(['dashed', 'solid']);
+  expect(lines).not.toContain(`${color} dashed`);
+  scene.setPicked([spawn.id]);
+  expect(draw()).toContain(`thing ${spawn.id} · initial`);
+  expect(lines).toContain(`${color} dashed`);
+});
+
+it('落点就是信标时不写星标的名字，写在圈下面；信标关掉后照旧', () => {
+  const { scene } = setup(1);
+  const room = rooms[1]!;
+  const { at } = room.landing!;
+  const beacon = { ...room.items[0]!, id: 99, kind: 'beacon' as const, at };
+  scene.setRooms(
+    [{ ...room, index: 0, landing: { at, sure: true, beacon: true }, items: [beacon] }],
+    0,
+  );
+  scene.setOptions(options({ rings: false }));
+  expect(settle()).toContain('near');
+  scene.setOptions(options({ rings: false, hidden: new Set(['beacon']) }));
+  expect(settle()).toContain('landing');
 });
 
 it('刷怪点和炮台在同一处时，点中心选中炮台', () => {
@@ -257,10 +303,11 @@ it('扰频画红圈、扰断画橙圈；正在看的那群怪的距离画成圈�
   scene.setRats({
     marks: new Map([[rooms[1]!.items[0]!.id, ['scram', 'disrupt', 'web']]]),
     bands: [{ room: 1, range: [80000, 90000], text: 'far group' }],
+    waves: new Map(),
   });
   expect(settle()).toContain('far group');
   expect(rings).toContain(ABILITY_LOOK.scram.color);
   expect(rings).toContain(ABILITY_LOOK.disrupt.color);
-  scene.setRats({ marks: new Map(), bands: [] });
+  scene.setRats({ marks: new Map(), bands: [], waves: new Map() });
   expect(settle()).not.toContain('far group');
 });

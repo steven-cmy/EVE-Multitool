@@ -38,7 +38,9 @@ const GATE = 0;
 const SENTRY = 1;
 const BOX = 2;
 const ROCK = 3;
-/** 101：三间；201：两间，第二间有两个箱子 */
+const BEACON = 4;
+const MARKER = 5;
+/** 101：三间；201：两间，第二间有两个箱子；202：信标、看不见的东西和刷怪点在同一处 */
 export const roomsFile = (): RoomsFile => ({
   client: 3857798,
   types: [
@@ -46,6 +48,8 @@ export const roomsFile = (): RoomsFile => ({
     [20, 1, 0, { en: 'Sentry', zh: '炮台甲' }],
     [30, 2, 0, { en: 'Cargo', zh: '货柜' }],
     [40, 5, 0, { en: 'Rock', zh: '石头' }],
+    [10124, 7, 0, { en: 'Beacon', zh: '信标灯塔' }],
+    [60, 8, 0, { en: 'Marker', zh: '标记' }],
   ],
   dungeons: {
     101: [
@@ -78,6 +82,18 @@ export const roomsFile = (): RoomsFile => ({
       { name: 'R2', spot: [1, 1, 0], items: [[BOX, 100, 0, 0]] },
     ],
     102: [{ spot: [0, 0, 0], landing: [0, 0, 0], items: [[SENTRY, 100, 0, 0]] }],
+    202: [
+      {
+        spot: [0, 0, 0],
+        landing: [0, 0, 0],
+        spawns: [[1000, 0, 0, 2, 900, 901]],
+        spawnInfo: [[250000, 1500, 1, 1, 0]],
+        items: [
+          [BEACON, 1000, 0, 0],
+          [MARKER, 1000, 0, 0],
+        ],
+      },
+    ],
     201: [
       { spot: [0, 0, 0], landing: [0, 0, 0], gates: [[GATE, 0, 0, 3000, -1, 0]], items: [] },
       { spot: [0, 0, 1], landing: [0, 0, 0], items: [[BOX, 100, 0, 0, 0, 0, 200]] },

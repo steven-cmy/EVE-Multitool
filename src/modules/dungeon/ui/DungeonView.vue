@@ -57,6 +57,7 @@
         v-if="optionsOpen"
         v-model:hidden="hidden"
         v-model:rings="rings"
+        v-model:unseen="unseenShown"
         :kinds="kinds"
       />
       <HudButton
@@ -102,6 +103,8 @@
         :place="place"
         :lit="lit"
         :failed="spawnsFailed"
+        :waves="waves"
+        :unseen="unseenShown"
         @room="openRoom"
         @pick="pickRow"
         @groups="showGroups"
@@ -163,6 +166,7 @@ import { useFullView } from '@/shared/hud/useFullView';
 import { itemPlace, type Kind, KINDS, type Room, thingsIn } from '../domain/data';
 import { loadRooms, loadSpawns, type SpawnData } from '../domain/load';
 import { buildPlan, type Group, marksOf } from '../domain/spawns';
+import { whenOf } from '../domain/waves';
 import { dungeonOf, type Version, versionsOf } from '../domain/versions';
 import DungeonOptions from './DungeonOptions.vue';
 import InfoPanel from './InfoPanel.vue';
@@ -172,6 +176,7 @@ import RoomPanel from './RoomPanel.vue';
 import WikiCredit from './WikiCredit.vue';
 import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
 import { RATS, type RatData, useRatText } from './useRatText';
+import { unseenShown } from './unseen';
 import { roomCounts, useDungeons, useDungeonText } from './useDungeons';
 import { keepOnBack } from '@/shared/back/pageMemory';
 
@@ -275,6 +280,15 @@ const marks = computed(() => {
     }),
   );
 });
+/** 刷怪点 → “初始”“第 1 到 6 波”；怪的数据没有读到时，客户端里有的照样写 */
+const waves = computed(() => {
+  const groups = rats.value?.plan.groups ?? [];
+  return new Map(
+    (rooms.value ?? []).flatMap((one) =>
+      one.spawns.map((spawn) => [spawn.id, ratText.whens(whenOf(spawn, one, groups))] as const),
+    ),
+  );
+});
 /** 正在看的那几群，把 wiki 写的距离画成圈 */
 const bands = computed((): Band[] => {
   const found = new Map<string, Band>();
@@ -367,7 +381,7 @@ const kinds = computed(() => {
   const counts = shown.map(roomCounts);
   return KINDS.map(
     (kind) => [kind, counts.reduce((sum, count) => sum + (count[kind] ?? 0), 0)] as const,
-  ).filter(([, count]) => count);
+  ).filter(([kind, count]) => count && kind !== 'unseen');
 });
 
 // ---------- 画面 ----------
@@ -382,6 +396,7 @@ const texts = computed<SceneTexts>(() => ({
       : `→ ${text.roomName(to)}${sure ? '' : ` ${t('dungeon.gate.guess')}`}`,
   thing: text.thingName,
   landing: t('dungeon.landing.name'),
+  landingNear: t('dungeon.landing.nearName'),
   away: text.away,
 }));
 /** 单间缩小到头后还要继续多少才回总览 */
@@ -422,13 +437,22 @@ onMounted(() => {
     if (next === before) scene.value?.show(nth);
     else scene.value?.setRooms(next, nth);
   });
-  watch([marks, bands], () => scene.value?.setRats({ marks: marks.value, bands: bands.value }), {
-    immediate: true,
-  });
+  watch(
+    [marks, bands, waves],
+    () => scene.value?.setRats({ marks: marks.value, bands: bands.value, waves: waves.value }),
+    { immediate: true },
+  );
   watch(texts, (next) => scene.value?.setTexts(next));
   watch(picked, (next) => scene.value?.setPicked(next));
-  watch([hidden, rings, top], () =>
-    scene.value?.setOptions({ hidden: hidden.value, rings: rings.value, top: top.value }),
+  watch(
+    [hidden, rings, top, unseenShown],
+    () =>
+      scene.value?.setOptions({
+        hidden: unseenShown.value ? hidden.value : new Set([...hidden.value, 'unseen' as const]),
+        rings: rings.value,
+        top: top.value,
+      }),
+    { immediate: true },
   );
 });
 onBeforeUnmount(() => {

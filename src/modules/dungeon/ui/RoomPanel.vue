@@ -24,6 +24,9 @@
       :name="thingName(selected)"
       :away="selected.away === undefined ? undefined : away(selected.away)"
       :note="noteOf(selected)"
+      :wave="waves.get(selected.id)"
+      :mates="mates"
+      @pick="(id) => emit('pick', id)"
       @close="emit('pick', undefined)"
       @room="(index) => emit('room', index)"
     />
@@ -39,7 +42,9 @@
       {{
         !room.landing
           ? $t('dungeon.landing.none')
-          : $t(room.landing.sure ? 'dungeon.landing.sure' : 'dungeon.landing.guess')
+          : $t(
+              `dungeon.landing.${room.landing.beacon ? 'near' : room.landing.sure ? 'sure' : 'guess'}`,
+            )
       }}
     </p>
     <details v-for="{ kind, count, lines } in groups" :key="kind" :open="!FOLDED.has(kind)">
@@ -55,6 +60,9 @@
           >
             <span>{{ line.name }}</span>
             <span v-if="line.count > 1" class="muted">× {{ line.count }}</span>
+            <span v-if="waves.get(line.thing.id)" class="muted">{{
+              waves.get(line.thing.id)
+            }}</span>
             <span class="far">{{ line.away }}</span>
           </button>
         </li>
@@ -66,7 +74,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { type ItemPlace, KINDS, type Room, type Thing, thingsIn } from '../domain/data';
+import { type ItemPlace, KINDS, type Room, samePlace, type Thing, thingsIn } from '../domain/data';
 import type { Group } from '../domain/spawns';
 import KindIcon from './KindIcon.vue';
 import RoomMessage from './RoomMessage.vue';
@@ -85,6 +93,10 @@ const props = defineProps<{
   lit: readonly Group[];
   /** 怪的数据没有读到 */
   failed: boolean;
+  /** 刷怪点 → 第几波刷 */
+  waves: ReadonlyMap<number, string>;
+  /** 列不列看不见的东西 */
+  unseen: boolean;
 }>();
 const emit = defineEmits<{
   room: [index: number];
@@ -111,15 +123,20 @@ const exits = ({ gates }: Room) => {
 const noteOf = ({ id }: Thing) =>
   props.place?.ids.includes(id) ? t(`dungeon.item.${props.place.kind}`) : undefined;
 /** 炮台、箱子等逐个列出；普通建筑、云、矿石很多，同样的合成一行，写最近的 */
-const MERGED: ReadonlySet<string> = new Set(['structure', 'cloud', 'ore']);
+const MERGED: ReadonlySet<string> = new Set(['structure', 'cloud', 'ore', 'unseen']);
 /** 先收起来的：上面几种，和只有距离可看的刷怪点 */
 const FOLDED: ReadonlySet<string> = new Set([...MERGED, 'spawn']);
+const things = computed(() =>
+  props.room ? thingsIn(props.room).filter(({ kind }) => props.unseen || kind !== 'unseen') : [],
+);
+const mates = computed(() => {
+  const { selected } = props;
+  if (!selected) return [];
+  return things.value.filter(({ id, at }) => id !== selected.id && samePlace(at, selected.at));
+});
 const groups = computed(() => {
-  const { room } = props;
-  if (!room) return [];
-  const things = thingsIn(room);
   return KINDS.flatMap((kind) => {
-    const mine = things.filter((thing) => thing.kind === kind);
+    const mine = things.value.filter((thing) => thing.kind === kind);
     if (!mine.length) return [];
     const lines = new Map<string, { thing: Thing; name: string; count: number; away: string }>();
     for (const thing of mine) {

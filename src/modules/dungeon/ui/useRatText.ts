@@ -13,6 +13,7 @@ import {
   type Rat,
   type Trigger,
 } from '../domain/spawns';
+import type { When } from '../domain/waves';
 import { useDungeonText } from './useDungeons';
 
 /** 一个副本的怪；页面读到以后给下面的组件用 */
@@ -64,6 +65,15 @@ export function useRatText(data: () => RatData | undefined) {
     if (until !== undefined) return t('dungeon.rats.wave.range', { from: nth, to: until });
     return nth ? t('dungeon.rats.wave.number', { number: nth }) : t('dungeon.rats.wave.arrival');
   };
+  const when = (one: When) => {
+    if (one.kind !== 'numbered') return t(`dungeon.spawn.${one.kind}`);
+    const { from, to } = one;
+    return from === to
+      ? t('dungeon.rats.wave.number', { number: from })
+      : t('dungeon.rats.wave.range', { from, to });
+  };
+  /** 一处刷怪点什么时候刷，例如：初始 + 后续波次 */
+  const whens = (all: readonly When[]) => all.map(when).join(' + ');
   const roomOf = ({ room, place }: { room?: number; place?: string }) =>
     room === undefined
       ? [t('dungeon.rats.roomUnknown'), place].filter(Boolean).join(' · ')
@@ -131,6 +141,7 @@ export function useRatText(data: () => RatData | undefined) {
     sizeName,
     trigger,
     wave,
+    whens,
     where,
     callsWave,
   };

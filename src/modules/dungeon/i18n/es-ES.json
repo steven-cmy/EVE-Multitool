@@ -12,7 +12,7 @@
     "noKind": "Sin especificar",
     "unknown": "Desconocida",
     "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Los PNJ, las oleadas y el botín proceden de EVE University Wiki, que no cubre todos los emplazamientos.",
-    "fine": "Datos de las salas del cliente {client}. Los círculos rojos son posibles puntos de aparición; su tamaño es solo orientativo.",
+    "fine": "Datos de las salas del cliente {client}. Los puntos rojos son posibles puntos de aparición; los anillos rojos continuos muestran la dispersión y los discontinuos, el alcance de agresión.",
     "filter": {
       "search": "Nombre, también en inglés",
       "kind": "Tipo",
@@ -50,9 +50,21 @@
       "spawn": "Punto de aparición",
       "ore": "Mineral y hielo",
       "structure": "Otras estructuras",
-      "cloud": "Nube"
+      "cloud": "Nube",
+      "beacon": "Baliza",
+      "unseen": "Objetos invisibles"
     },
-    "spawnNote": "En los puntos de aparición pueden aparecer PNJ; no se sabe qué grupo ni qué oleada. La posición se deduce de los activadores del cliente y el tamaño del círculo es solo orientativo.",
+    "spawnNote": "En los puntos de aparición pueden aparecer PNJ; no se sabe qué grupo. La posición y la oleada se deducen de los activadores del cliente.",
+    "spawn": {
+      "initial": "Inicial",
+      "later": "Oleadas posteriores",
+      "unclear": "Momento incierto",
+      "unclearNote": "En el cliente este punto solo aparece tras una espera o un activador; no se sabe si está al llegar.",
+      "jitter": "Dispersión {distance}",
+      "aggression": "Alcance de agresión {distance}",
+      "basis": "La dispersión y el alcance de agresión se deducen de los nombres de campo del cliente y no se han comprobado en el juego."
+    },
+    "samePlace": "En el mismo punto:",
     "room": {
       "name": "Sala {number}",
       "all": "Vista general",
@@ -72,7 +84,9 @@
       "name": "Llegada",
       "sure": "Llegas a menos de 2,5 km de la estrella verde.",
       "guess": "El punto de llegada es deducido; las distancias pueden variar.",
-      "none": "El cliente no indica el punto de llegada, por eso no hay distancias."
+      "none": "El cliente no indica el punto de llegada, por eso no hay distancias.",
+      "near": "Llegas cerca de la baliza (deducido). El anillo verde marca 2,5 km a su alrededor y las distancias se miden desde ella.",
+      "nearName": "Llegada cerca (deducido)"
     },
     "item": {
       "likely": "Muy probablemente aquí.",
@@ -92,7 +106,8 @@
     "options": {
       "title": "Opciones de vista",
       "kinds": "Objetos",
-      "rings": "Anillos de distancia"
+      "rings": "Anillos de distancia",
+      "unseen": "Mostrar objetos invisibles"
     },
     "view": {
       "label": "Vista",
@@ -102,7 +117,7 @@
     "sources": {
       "title": "Fuentes",
       "client": "Salas, objetos, restricciones de naves y mensajes al entrar: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
-      "guess": "Deducido, no figura en el cliente: los puntos de aparición, la llegada tras un portal, los destinos marcados como deducidos y que el mensaje aparece al entrar en la sala.",
+      "guess": "Deducido, no figura en el cliente: los puntos de aparición, el significado de la dispersión y del alcance de agresión, qué oleada aparece en cada punto, la llegada tras un portal, los destinos marcados como deducidos y que el mensaje aparece al entrar en la sala.",
       "wiki": "PNJ, oleadas y botín:"
     },
     "rats": {
@@ -246,7 +261,8 @@
         "medium": "{name}: módulos medianos ({count} tipos)",
         "large": "{name}: módulos grandes ({count} tipos)",
         "family": "{name} ({count} tipos)"
-      }
+      },
+      "renumbered": "La wiki la llama oleada inicial. Según el cliente, la sala está vacía al llegar, así que cuenta como oleada 1 y las siguientes llevan un número más que en la wiki."
     },
     "check": {
       "fit": "Ajuste",

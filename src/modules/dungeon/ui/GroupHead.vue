@@ -40,6 +40,7 @@ const lines = computed(() => [
       [
         where(group) ?? [],
         cause(group),
+        group.renumbered ? t('dungeon.rats.renumbered') : [],
         group.label ? t('dungeon.rats.wiki', { text: group.label }) : [],
       ].flat(),
     ),

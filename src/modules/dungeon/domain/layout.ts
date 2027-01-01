@@ -17,8 +17,6 @@ export const CELL = 100_000;
 export const RING = 34_000;
 /** 落点的圈：EVE 大学 wiki 写跃迁和过门会落在 2.5 公里内 */
 export const LANDING_RADIUS = 2500;
-/** 刷怪点统一画这么大，只是示意 */
-export const SPAWN_RADIUS = 2500;
 
 /** 取景时算数的；普通建筑和云常常摆得很远 */
 const FRAMED: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'spawn', 'ore']);
@@ -47,7 +45,7 @@ export function frameOf(points: readonly Vec3[], least: number): Frame {
 
 /** 打开一间时要放进画面的：落点和要紧的东西；这些都没有时才看建筑 */
 export function framed(room: Room): Vec3[] {
-  const things = thingsIn(room);
+  const things = thingsIn(room).filter(({ kind }) => kind !== 'unseen');
   const near = things.filter(({ kind }) => FRAMED.has(kind));
   const from = room.landing?.at ?? [0, 0, 0];
   const points = (near.length ? near : things)

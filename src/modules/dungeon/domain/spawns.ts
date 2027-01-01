@@ -1,5 +1,6 @@
 import type { Localized } from '@/core/sde/types';
 import type { DamageValues } from '@/shared/fit/resist';
+import { startsEmpty } from './waves';
 import type { Room } from './data';
 
 /** data/spawns.json，由 scripts/dungeon-wiki/build.mjs 从 wiki 页面整理 */
@@ -200,6 +201,8 @@ export interface Group {
   things: number[];
   /** 客户端摆着的炮台，不是 wiki 写的 */
   sentries: boolean;
+  /** wiki 写作初始波，按客户端改成了第 1 波；这一间后面的编号都加了 1 */
+  renumbered?: boolean;
   /** 从这个副本搬来的：两边用同一个怪群编号 */
   from?: number;
   rats: Rat[];
@@ -223,6 +226,12 @@ const countOf = (count: CountRow | undefined): Range | undefined => {
   if (count === undefined) return undefined;
   return typeof count === 'number' ? [count, count] : [count[0], count[1] ?? Infinity];
 };
+
+/** 触发的是第几波，编号加 1：wave:2:kill → wave:3:kill */
+const laterTrigger = (trigger: Trigger | undefined) =>
+  typeof trigger === 'string' && trigger.startsWith('wave')
+    ? trigger.replace(/\d+/, (number) => String(Number(number) + 1))
+    : trigger;
 
 export function buildPlan(
   file: SpawnsFile,
@@ -248,14 +257,23 @@ export function buildPlan(
     }));
   const found = file.dungeons[dungeonID];
   const several = file.several[dungeonID];
+  /** 客户端里进场时没有怪、wiki 却写了初始波的各间 */
+  const late = new Set(
+    rooms
+      .filter(startsEmpty)
+      .map(({ index }) => index)
+      .filter((index) => found?.groups.some(({ room, wave }) => room === index && wave === 0)),
+  );
   const groups = (found?.groups ?? []).map((row, id): Group => {
     const room = row.room === undefined ? undefined : rooms[row.room];
+    const shift = room && late.has(room.index) ? 1 : 0;
     return {
       id,
       room: room?.index,
       place: row.place,
-      wave: row.wave,
-      until: row.until === null ? Infinity : row.until,
+      wave: row.wave === undefined ? undefined : row.wave + shift,
+      until: row.until === null ? Infinity : row.until && row.until + shift,
+      ...(shift && row.wave === 0 && { renumbered: true }),
       later: !!row.later,
       auto: !!row.auto,
       maybe: !!row.maybe,
@@ -273,7 +291,7 @@ export function buildPlan(
         name: rat.name,
         more: !!rat.more,
         friend: !!rat.friend,
-        trigger: rat.trigger,
+        trigger: shift ? laterTrigger(rat.trigger) : rat.trigger,
         drops: dropsOf(rat.drops),
       })),
     };

@@ -12,7 +12,7 @@
     "noKind": "Nicht angegeben",
     "unknown": "Unbekannt",
     "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. NPCs, Wellen und Beute stammen aus dem EVE University Wiki, das nicht jeden Ort abdeckt.",
-    "fine": "Raumdaten aus dem Spielclient {client}. Rote Kreise sind mögliche Spawnpunkte, ihre Größe ist nur schematisch.",
+    "fine": "Raumdaten aus dem Spielclient {client}. Rote Punkte sind mögliche Spawnpunkte, durchgezogene rote Ringe zeigen die Streuung, gestrichelte die Aggressionsreichweite.",
     "filter": {
       "search": "Name, auch auf Englisch",
       "kind": "Art",
@@ -50,9 +50,21 @@
       "spawn": "Spawnpunkt",
       "ore": "Erz und Eis",
       "structure": "Andere Bauten",
-      "cloud": "Wolke"
+      "cloud": "Wolke",
+      "beacon": "Beacon",
+      "unseen": "Unsichtbare Objekte"
     },
-    "spawnNote": "An Spawnpunkten können NPCs erscheinen; welche Gruppe oder Welle, ist unbekannt. Die Position ist aus Auslösern im Client abgeleitet, die Kreisgröße ist nur schematisch.",
+    "spawnNote": "An Spawnpunkten können NPCs erscheinen; welche Gruppe, ist unbekannt. Position und Welle sind aus Auslösern im Client abgeleitet.",
+    "spawn": {
+      "initial": "Anfangs vorhanden",
+      "later": "Spätere Wellen",
+      "unclear": "Zeitpunkt unklar",
+      "unclearNote": "Laut Client erscheint diese Stelle erst nach einer Verzögerung oder einem Auslöser; ob sie bei Ankunft da ist, ist unbekannt.",
+      "jitter": "Streuung {distance}",
+      "aggression": "Aggressionsreichweite {distance}",
+      "basis": "Streuung und Aggressionsreichweite sind aus Feldnamen im Client abgeleitet und nicht im Spiel überprüft."
+    },
+    "samePlace": "An derselben Stelle:",
     "room": {
       "name": "Raum {number}",
       "all": "Übersicht",
@@ -72,7 +84,9 @@
       "name": "Ankunft",
       "sure": "Man kommt innerhalb von 2,5 km um den grünen Stern an.",
       "guess": "Ankunft vermutet: Entfernungen können abweichen.",
-      "none": "Der Client nennt keinen Ankunftspunkt, daher fehlen Entfernungen."
+      "none": "Der Client nennt keinen Ankunftspunkt, daher fehlen Entfernungen.",
+      "near": "Man kommt in der Nähe des Beacons an (vermutet). Der grüne Ring zeigt 2,5 km um das Beacon, Entfernungen werden von dort gemessen.",
+      "nearName": "Ankunft in der Nähe (vermutet)"
     },
     "item": {
       "likely": "Wahrscheinlich hier drin.",
@@ -92,7 +106,8 @@
     "options": {
       "title": "Anzeige",
       "kinds": "Objekte",
-      "rings": "Entfernungsringe"
+      "rings": "Entfernungsringe",
+      "unseen": "Unsichtbare Objekte anzeigen"
     },
     "view": {
       "label": "Ansicht",
@@ -102,7 +117,7 @@
     "sources": {
       "title": "Quellen",
       "client": "Räume, Objekte, Schiffsbeschränkungen und Meldungen beim Betreten: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
-      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Ankunft hinter Toren, jedes Torziel mit dem Zusatz „vermutet“ und dass die Meldung beim Betreten des Raums erscheint.",
+      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Bedeutung von Streuung und Aggressionsreichweite, welche Welle wo erscheint, die Ankunft hinter Toren, jedes Torziel mit dem Zusatz „vermutet“ und dass die Meldung beim Betreten des Raums erscheint.",
       "wiki": "NPCs, Wellen und Beute:"
     },
     "rats": {
@@ -246,7 +261,8 @@
         "medium": "{name}: mittelgroße Module ({count} Typen)",
         "large": "{name}: große Module ({count} Typen)",
         "family": "{name} ({count} Typen)"
-      }
+      },
+      "renumbered": "Im Wiki ist dies die Anfangswelle. Laut Client ist der Raum bei Ankunft leer, daher zählt sie als Welle 1 und alle späteren Nummern liegen um 1 über denen im Wiki."
     },
     "check": {
       "fit": "Fitting",
