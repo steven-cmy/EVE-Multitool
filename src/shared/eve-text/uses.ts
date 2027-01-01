@@ -1,5 +1,5 @@
 import { unwrapPython } from '@/shared/eve-html/python';
-import { parseEveText, serializeEveText, type EveText } from './format';
+import { DEFAULT_FONT, parseEveText, serializeEveText, type EveText } from './format';
 
 /**
  * 文字用在游戏的哪个地方：上限、预览的底色和宽度。测出新数字改这张表就行。
@@ -48,18 +48,16 @@ export const MOTD_PINK = '#ffa94a4a';
 /** 频道 MOTD 里没有指定颜色的字：默认白，或系统消息的粉色 */
 export type MotdDefault = 'white' | 'pink';
 
+/** 没有指定颜色的字写成什么颜色 */
+export const defaultColorFor = (use: UseId, motdDefault: MotdDefault): string =>
+  useSpec(use).motd && motdDefault === 'pink' ? MOTD_PINK : DEFAULT_FONT.color;
+
 /** 复制进游戏的原文；字数也按它算 */
-export const markupFor = (
-  text: EveText,
-  use: UseId,
-  motdDefault: MotdDefault = 'white',
-): string => {
-  const { motd } = useSpec(use);
-  return serializeEveText(text, {
-    plainWhenUnformatted: motd,
-    defaultColor: motd && motdDefault === 'pink' ? MOTD_PINK : undefined,
+export const markupFor = (text: EveText, use: UseId, motdDefault: MotdDefault = 'white'): string =>
+  serializeEveText(text, {
+    plainWhenUnformatted: useSpec(use).motd,
+    defaultColor: defaultColorFor(use, motdDefault),
   });
-};
 
 /** 改过的文字写回去：内容和读来时一样就原样返回，不改写原文 */
 export function markupUnlessSame(original: string, text: EveText, use: UseId): string {

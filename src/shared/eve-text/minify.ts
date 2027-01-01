@@ -9,15 +9,19 @@ import {
   type Line,
   type Run,
 } from './format';
-import { markupFor, useSpec, type MotdDefault, type UseId } from './uses';
+import { defaultColorFor, markupFor, useSpec, type MotdDefault, type UseId } from './uses';
 
 /**
- * 省字数：只动看不出来的颜色。
+ * 省字数：只动看不出来的格式。
  *
  * 客户端保存时会把文字重写成一段接一段、不嵌套的 `<font size color>`（抽查的公开介绍没有例外），
- * 所以嵌套、省略属性、缩短颜色都留不下来，能省的只有 `<font>` 的段数。空格和换行没有笔画，
- * 颜色跟着前后的字走，就不用单独成段。字号、粗体会改变空格的宽度和行高，斜体一并不动；
- * 带下划线或链接的空格看得见，也不动。
+ * 所以嵌套、省略属性、缩短颜色都留不下来，能省的只有标签的个数：
+ * - 空格和换行没有笔画，颜色跟着前后的字走，就不用单独成段。带下划线或链接的空格看得见，不动；
+ * - 中日韩文字、制表线和链接加不加粗画出来一样（依据游戏截图，预览也这样画），粗体跟着前面走。
+ *   这些字 EVE Sans 里没有，用的是只有一种粗细的字体。别处的空格加粗会变宽，不动；
+ * - 行尾的空格不显示，去掉；
+ * - 开头空的 `<font>` 里没有字，去掉。
+ * 字号会改变空格的宽度和行高，斜体看得出来，都不动。
  */
 
 interface Atom {
@@ -29,13 +33,36 @@ interface Atom {
   free: boolean;
 }
 
+/** 空格、只有一种粗细的字、其他字 */
+const PLAIN =
+  '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\u3001-\\u303f\\uff01-\\uffef\\u2500-\\u257f';
+const PIECES = new RegExp(`\\s+|[${PLAIN}]+|[^\\s${PLAIN}]+`, 'gu');
+const ONE_WEIGHT = new RegExp(`^[${PLAIN}]+$`, 'u');
+
 const sizeOf = ({ size }: Font) => size ?? DEFAULT_FONT.size;
+
+/** 去掉行尾看不见的空格；整行都是空格、或者空格的字号撑高了这一行时不动 */
+function trimEnd(runs: Run[]): Run[] {
+  const seen = runs.filter(({ text }) => text.trim());
+  const tallest = Math.max(0, ...seen.map(sizeOf));
+  const out = [...runs];
+  while (seen.length && out.length) {
+    const last = out.pop()!;
+    const text = last.text.trimEnd();
+    const hidden = !last.underline && !last.href && sizeOf(last) <= tallest;
+    if (text || !hidden) {
+      out.push(hidden ? { ...last, text } : last);
+      break;
+    }
+  }
+  return out;
+}
 
 function toAtoms(lines: Line[]): Atom[] {
   const atoms: Atom[] = [];
   lines.forEach(({ runs, end }, line) => {
-    for (const run of runs) {
-      for (const text of run.text.match(/\s+|\S+/g) ?? []) {
+    for (const run of trimEnd(runs)) {
+      for (const text of run.text.match(PIECES) ?? []) {
         const free = !run.underline && !run.href && !text.trim();
         atoms.push({ line, run: { ...run, text }, font: run, free });
       }
@@ -54,16 +81,31 @@ const withColor = <T extends Font>(font: T, color: string | undefined): T => {
   return next;
 };
 
-/** 看不出颜色的位置跟前面的字；中间字号变了、反正要换段的，从最后一次变的地方起跟后面的字 */
-function recolor(text: EveText): EveText {
+/** 看不出粗细的字跟前面的字 */
+function spreadBold(atoms: Atom[]) {
+  let bold = false;
+  for (const atom of atoms) {
+    const { run } = atom;
+    if (!run) continue;
+    if (run.href || ONE_WEIGHT.test(run.text)) atom.run = { ...run, bold };
+    else bold = !!run.bold;
+  }
+}
+
+/**
+ * 看不出颜色的位置跟前面的字；中间字号变了、反正要换段的，从最后一次变的地方起跟后面的字。
+ * 开头的跟后面第一个字。
+ */
+function simplify(text: EveText): EveText {
   const atoms = toAtoms(text.lines);
+  spreadBold(atoms);
   const colors = atoms.map(({ font }) => font.color);
   for (let start = 0; start < atoms.length; start++) {
     if (!atoms[start]!.free) continue;
     let stop = start;
     while (atoms[stop]?.free) stop++;
-    const before = atoms[start - 1]?.font ?? text.base;
     const after = atoms[stop]?.font;
+    const before = atoms[start - 1]?.font ?? after ?? atoms[start]!.font;
     let turn = stop;
     if (after) {
       const sizes = [before, ...atoms.slice(start, stop + 1).map(({ font }) => font)].map(sizeOf);
@@ -98,6 +140,16 @@ function recolor(text: EveText): EveText {
   return { ...text, lines };
 }
 
+/** 第一段写出来的字号和颜色：和它一样时不写开头空的 `<font>` */
+const firstFont = (text: EveText, use: UseId, motdDefault: MotdDefault): EveText['base'] => {
+  const [line] = text.lines;
+  const font = line?.runs[0] ?? line?.end ?? {};
+  return {
+    size: sizeOf(font),
+    color: font.color ?? defaultColorFor(use, motdDefault),
+  };
+};
+
 /** 压缩后的文字和省下的字符数；省不了时原样返回 */
 export function minifyText(
   text: EveText,
@@ -105,7 +157,8 @@ export function minifyText(
   motdDefault: MotdDefault = 'white',
 ): { text: EveText; saved: number } {
   const same = { text, saved: 0 };
-  const next = recolor(text);
+  const next = simplify(text);
+  next.base = firstFont(next, use, motdDefault);
   // MOTD 全文没有格式时会变成粉色，不能把仅有的格式省掉
   if (useSpec(use).motd && isUnformatted(next) !== isUnformatted(text)) return same;
   const length = (value: EveText) => markupLength(markupFor(value, use, motdDefault));

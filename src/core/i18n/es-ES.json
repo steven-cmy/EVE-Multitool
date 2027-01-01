@@ -234,8 +234,8 @@
     "minifySaves": "Comprimir: ahorra {count} caracteres, se ve igual",
     "minifyNone": "Comprimir: no hay nada que ahorrar",
     "minifyAbout": "Acerca de la compresión",
-    "minifyHelp": "El color de los espacios y los saltos de línea no se ve. Al comprimir, toman el color del texto contiguo y se eliminan las etiquetas de color innecesarias. El texto, los tamaños, los enlaces y los colores visibles no cambian, y se puede deshacer.",
-    "minifyWhy": "No se usan etiquetas anidadas ni más cortas: el juego las reescribe en su forma estándar al guardar, así que no ahorran nada.",
+    "minifyHelp": "Quita el formato que no se ve: el color de los espacios y saltos de línea, la negrita en texto chino, japonés y coreano, líneas de recuadro y enlaces (el juego los muestra igual), la etiqueta vacía del principio y los espacios al final de línea. El resto del texto, los tamaños, los enlaces y los colores visibles no cambian, y se puede deshacer.",
+    "minifyWhy": "Al guardar, el juego puede volver a añadir la etiqueta vacía del principio (unos 45 caracteres). No se usan etiquetas anidadas ni más cortas: el juego las reescribe en su forma estándar al guardar, así que no ahorran nada.",
     "use": {
       "bio": "Biografía del personaje",
       "corporation": "Descripción de la corporación",
