@@ -1,15 +1,16 @@
 /**
- * 打包系内地图用的模型，见 build.mjs。正式站由 sde-index 容器每天检查时跑；本机用 `npm run map:models`。
+ * 打包系内地图和副本地图用的模型，见 build.mjs。正式站由 sde-index 容器每天检查时跑；本机用 `npm run map:models`。
  *
- * 环境变量：`MAP_MODELS_DIR` 是输出目录，默认 public/map-models；`MODEL_CACHE_DIR` 是下载缓存，
+ * 环境变量：`MAP_MODELS_DIR` 是输出目录，默认 public/map-models；`SDE_INDEX_DIR` 是放着副本房间的目录，默认 public/sde；`MODEL_CACHE_DIR` 是下载缓存，
  * 不写就用系统临时目录，跑完删掉。`--check` 只看解码器能不能载入。
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generatorVersion } from '../../deploy/docker/sde-index/lib.mjs';
 import { createResources } from '../model-preview/resources.mjs';
+import { ROOM_FILES } from '../dungeons.mjs';
 import { loadTables } from '../model-preview/sde.mjs';
 import { buildPack, PACK_TABLES } from './build.mjs';
 
@@ -32,6 +33,22 @@ function limiter(most) {
       else running -= 1;
     }
   };
+}
+
+/** 副本里的摆放物用到的外观；读不到的文件跳过，以后有了再打包 */
+async function dungeonLooks(dir, log) {
+  const looks = new Set();
+  let missing = 0;
+  for (const name of ROOM_FILES) {
+    try {
+      const { types } = JSON.parse(await readFile(path.join(dir, name), 'utf8'));
+      for (const [, , , , graphicID] of types) if (graphicID) looks.add(graphicID);
+    } catch {
+      missing += 1;
+    }
+  }
+  if (missing) log(`${missing} dungeon room files are missing in ${dir}`);
+  return [...looks];
 }
 
 if (process.argv.includes('--check')) {
@@ -60,6 +77,10 @@ if (process.argv.includes('--check')) {
         }
         return tables;
       },
+      dungeons: await dungeonLooks(
+        path.resolve(process.env.SDE_INDEX_DIR || path.join('public', 'sde')),
+        log,
+      ),
       out,
       generator: generatorVersion(fileURLToPath(import.meta.url)),
       log,

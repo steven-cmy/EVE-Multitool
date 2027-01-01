@@ -563,7 +563,7 @@ import { gateBoards } from '../domain/gateBoards';
 import { gateView } from './gateView';
 import { lineColors } from './lineColors';
 import { otherSystems } from './otherSystems';
-import { mapQuality } from './mapQuality';
+import { mapQuality } from '@/shared/quality/mapQuality';
 import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
 import { SpaceAgents } from '@/modules/agents';

@@ -1,5 +1,6 @@
 import type { Localized } from '@/core/sde/types';
 import { distance, type Vec3 } from '@/shared/orbit/camera';
+import { type Turn, turnOf } from '@/shared/orbit/turn';
 
 /** public/sde/dungeons.json，由 scripts/dungeons.mjs 生成；每一列的意思写在那里，没有的是 0 */
 export interface DungeonsFile {
@@ -46,7 +47,8 @@ export type Message = [title: Localized, body: Localized];
 /** public/sde/dungeon-rooms-<n>.json */
 export interface RoomsFile {
   client: number;
-  types: [typeID: number, kind: number, radius: number, name: Localized][];
+  /** 有模型的多写一个外观 */
+  types: [typeID: number, kind: number, radius: number, name: Localized, graphicID?: number][];
   dungeons: Record<string, RoomRow[]>;
 }
 export interface RoomRow {
@@ -68,6 +70,8 @@ export interface RoomRow {
    */
   spawnInfo?: number[][];
   items: number[][];
+  /** 先是 gates，再依次是 items 的每一行：[偏航, 俯仰, 滚转, …]（度），都没有转的是 0；旧文件没有 */
+  turns?: (number[] | 0)[];
 }
 /** 和 scripts/dungeons.mjs 的 SHARDS、UNIT、KINDS 一致，有测试对照 */
 export const SHARDS = 32;
@@ -211,6 +215,8 @@ export interface Item extends Placed {
   kind: ItemKind;
   typeID: number;
   name: Localized;
+  /** 能画成模型的：外观、半径（米）和朝向 */
+  model?: { graphicID: number; radius: number; rotation: Turn };
 }
 export interface Gate extends Item {
   kind: 'gate';
@@ -275,14 +281,23 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
       at,
       away: landing && Math.max(0, distance(at, landing) - radius),
     });
-    const item = (type: number, at: Vec3): Item => {
-      const [typeID, kind, radius, name] = file.types[type]!;
-      return { ...place(at, radius), kind: ITEM_KINDS[kind]!, typeID, name };
+    /** `line`、`nth`：朝向写在 turns 的第几行、第几个 */
+    const item = (type: number, at: Vec3, line: number, nth: number): Item => {
+      const [typeID, kind, radius, name, graphicID] = file.types[type]!;
+      const turns = row.turns?.[line] || [];
+      const [yaw = 0, pitch = 0, roll = 0] = turns.slice(nth * 3);
+      return {
+        ...place(at, radius),
+        kind: ITEM_KINDS[kind]!,
+        typeID,
+        name,
+        ...(graphicID && { model: { graphicID, radius, rotation: turnOf(yaw, pitch, roll) } }),
+      };
     };
-    const gates = (row.gates ?? []).map((gate): Gate => {
+    const gates = (row.gates ?? []).map((gate, i): Gate => {
       const [type, , , , to, sure, ...ships] = gate;
       return {
-        ...item(type!, spotOf(gate, 1)),
+        ...item(type!, spotOf(gate, 1), 0, i),
         kind: 'gate',
         to: to! >= 0 ? to : undefined,
         sure: sure === 1,
@@ -296,8 +311,10 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
       const [aggression, jitter, initial = 0, later = 0, unclear = 0, ...waves] = info;
       return { ...placed, aggression, jitter, entries: { initial, later, unclear }, waves };
     });
-    const items = row.items.flatMap(([type, ...spots]) =>
-      Array.from({ length: spots.length / 3 }, (_, i) => item(type!, spotOf(spots, i * 3))),
+    const items = row.items.flatMap(([type, ...spots], line) =>
+      Array.from({ length: spots.length / 3 }, (_, i) =>
+        item(type!, spotOf(spots, i * 3), line + 1, i),
+      ),
     );
     return {
       index,

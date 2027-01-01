@@ -10,12 +10,16 @@
       {{ $t('dungeon.rats.hp') }} {{ range(totals.hp) }} · {{ $t('dungeon.rats.dps') }}
       {{ range(totals.dps) }} ·
       <RangePrice :value="totals.bounty" />
-      <small v-if="totals.partial" class="muted">{{ $t('dungeon.rats.partial') }}</small>
+      <small v-if="totals.partial" class="muted">
+        {{ $t('dungeon.rats.incomplete') }}
+        <HelpHint :label="$t('dungeon.help')">{{ $t('dungeon.rats.partial') }}</HelpHint>
+      </small>
     </template>
   </p>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import type { Totals } from '../domain/spawns';
 import RangePrice from './RangePrice.vue';
 import { useRatText } from './useRatText';

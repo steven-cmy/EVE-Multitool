@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import CrossHint from '@/shared/hud/CrossHint.vue';
 import type { SceneEvents, SceneOptions, SceneRats, SceneTexts } from '../dungeonScene';
 import DungeonView from '../DungeonView.vue';
+import type { SceneModels } from '../sceneModels';
+import { helpOf } from './help';
 import { mountAt } from './mount';
 
 const scene = vi.hoisted(() => ({
@@ -14,6 +16,11 @@ const scene = vi.hoisted(() => ({
   calls: [] as unknown[][],
   broken: false,
   noRats: false,
+  models: undefined as SceneModels | undefined,
+  created: vi.fn(),
+}));
+vi.mock('@/modules/items', () => ({
+  loadDungeonModels: async () => ({ tunable: true, create: scene.created }),
 }));
 vi.mock('../dungeonScene', () => ({
   DungeonScene: class {
@@ -21,6 +28,8 @@ vi.mock('../dungeonScene', () => ({
       Object.assign(scene, { events, texts });
     }
     setTexts() {}
+    refresh() {}
+    setModels = (models?: SceneModels) => (scene.models = models);
     setRooms = (rooms: unknown[], index?: number) =>
       scene.calls.push(['rooms', rooms.length, index]);
     show = (index?: number) => scene.calls.push(['show', index]);
@@ -67,7 +76,11 @@ vi.mock('@/core/sde/queries', async (original) => ({
 }));
 
 const calls = () => scene.calls.splice(0);
-beforeEach(() => void calls());
+beforeEach(() => {
+  calls();
+  localStorage.clear();
+  scene.created.mockReset().mockReturnValue({ dispose: vi.fn(), setQuality: vi.fn() });
+});
 afterEach(() => {
   vi.useRealTimers();
   scene.broken = scene.noRats = false;
@@ -177,12 +190,15 @@ it('刷怪点：图例写明只是可能的位置，可以关掉；选中只写�
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   await wrapper.get('[data-test="options"]').trigger('click');
   expect(wrapper.get('[data-test="kind-spawn"]').text()).toBe('Spawn point 2');
-  expect(wrapper.get('[data-test="spawn-note"]').text()).toContain('which group is unknown');
+  const note = await helpOf(wrapper.get('[data-test="dungeon-options"]'));
+  expect(note).toContain('which group is unknown');
+  expect(note).toContain('dashed red rings the aggression range');
   const row = wrapper.findAll('.things button').find((one) => one.text().includes('Spawn point'))!;
   await row.trigger('click');
   const card = wrapper.get('[data-test="thing"]');
   expect(card.text()).toContain('10 km from the landing point');
-  expect(card.text()).toContain('which group is unknown');
+  expect(card.text()).not.toContain('which group is unknown');
+  expect(await helpOf(card)).toContain('which group is unknown');
   expect(card.findAll('[data-test="rat"]')).toHaveLength(0);
   expect(scene.rats!.bands).toEqual([]);
   expect(wrapper.findAll('.rat.on')).toHaveLength(0);
@@ -215,9 +231,31 @@ it('看不见的实体默认不画也不列，打开后记住；同一点的东�
   expect(localStorage.getItem('dungeon.unseen')).toBeNull();
 });
 
+it('模型默认不画；打开后记住，画质在同一个菜单里，关掉就释放', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
+  await wrapper.get('[data-test="options"]').trigger('click');
+  expect(scene.models).toBeUndefined();
+  expect(scene.created).not.toHaveBeenCalled();
+  const quality = () => wrapper.findComponent({ name: 'QualityOptions' });
+  expect(quality().exists()).toBe(false);
+  await wrapper.get('[data-test="models"]').trigger('click');
+  await flushPromises();
+  expect(scene.models).toBeDefined();
+  expect(localStorage.getItem('dungeon.models')).toBe('1');
+  expect(quality().exists()).toBe(true);
+  const made = scene.created.mock.results[0]!.value as { dispose: () => void };
+  await wrapper.get('[data-test="models"]').trigger('click');
+  await flushPromises();
+  expect(scene.models).toBeUndefined();
+  expect(made.dispose).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem('dungeon.models')).toBeNull();
+});
+
 it('这一间没有写怪的说清楚；数据读不到可以重试', async () => {
   const several = await mountAt(DungeonView, '/dungeons/102');
-  expect(several.wrapper.get('[data-test="room-rats"]').text()).toContain('Several versions');
+  expect(await helpOf(several.wrapper.get('[data-test="room-rats"]'))).toContain(
+    'Several versions',
+  );
   scene.noRats = true;
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   scene.noRats = false;
@@ -342,7 +380,9 @@ it('总表：点一行去那一间，那一行亮；点图上的炮台，对应�
 it('没有配上的写原因，不列怪；页脚写页面、修订时间和授权；读不到可以重试', async () => {
   const several = await mountAt(DungeonView, '/dungeons/102');
   await several.wrapper.get('[data-test="panel-rats"]').trigger('click');
-  expect(several.wrapper.get('[data-test="rats-unknown"]').text()).toContain('Several versions');
+  expect(await helpOf(several.wrapper.get('[data-test="rats-unknown"]'))).toContain(
+    'Several versions',
+  );
   const fine = several.wrapper.get('[data-test="map-fine"]');
   expect(fine.text()).toContain('Den (revised 2024-05-06)');
   expect(fine.text()).toContain('CC BY-SA 4.0');
@@ -353,7 +393,7 @@ it('没有配上的写原因，不列怪；页脚写页面、修订时间和授�
   scene.noRats = false;
   await none.wrapper.get('[role="tabpanel"] [role="alert"] button').trigger('click');
   await flushPromises();
-  expect(none.wrapper.get('[data-test="rats-unknown"]').text()).toContain('unknown');
+  expect(none.wrapper.get('[data-test="rats-unknown"]').text()).toContain('Unknown');
   expect(none.wrapper.html()).toContain('eve-survival.org');
 });
 

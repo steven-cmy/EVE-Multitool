@@ -186,7 +186,7 @@ npm run sde:index
 
 `npm run dev` 和 `npm run build` 会自动生成缺失的索引文件，索引的 SDE release 比线上最新版旧、或生成脚本改过时也会重新生成；开发服务器运行期间更新了代码，也会自动重新生成并刷新页面（需要联网；离线时只提示索引可能过期，设置 `SDE_INDEX_NO_REFRESH=1` 可跳过过期检查）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。`public/sde/lists.json` 存放各工具从 SDE 挑选物品用的清单（采矿 / 采气舰船、采矿植入体、反应改装件、矿石 / 冰 / 月矿组分类），代码里写死的清单只在它缺失时作后备。
 
-系内地图的清晰模型要先打包：`npm run map:models` 从游戏客户端下载约 350 MB，输出到 `public/map-models/`（约 70 MB，不提交）。不跑也能开发，地图会改用低精度的模型。`MODEL_CACHE_DIR=.tmp-build/model-cache` 可以和模型预览共用下载过的文件。
+系内地图和副本地图的清晰模型要先打包：`npm run map:models` 从游戏客户端下载约 900 MB，输出到 `public/map-models/`（约 475 MB，不提交）。副本里有哪些摆放物读 `public/sde/` 里的房间文件，所以先生成索引。不跑也能开发，地图会改用低精度的模型。`MODEL_CACHE_DIR=.tmp-build/model-cache` 可以和模型预览共用下载过的文件。
 
 总览编辑器的 NEW 标记按大版本起算，基准清单提交在仓库里（`src/modules/overview/domain/knownGroups.json`）。游戏出新的大版本后，用上线前最后一个 SDE 的 build 更新一次：`node scripts/update-overview-known-groups.mjs <build> "<版本名>" <上线日期>`，旧 SDE 从 EVE Ref 的存档读取。
 

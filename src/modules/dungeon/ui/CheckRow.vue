@@ -108,8 +108,13 @@
           </dd>
         </template>
       </dl>
-      <p v-if="report.foes.partial" class="muted">{{ $t('dungeon.rats.partial') }}</p>
-      <p v-if="report.foes.farUnknown" class="muted">{{ $t('dungeon.check.farUnknown') }}</p>
+      <p v-if="report.foes.partial || report.foes.farUnknown" class="muted">
+        {{ $t('dungeon.rats.incomplete') }}
+        <HelpHint :label="$t('dungeon.help')">
+          <p v-if="report.foes.partial">{{ $t('dungeon.rats.partial') }}</p>
+          <p v-if="report.foes.farUnknown">{{ $t('dungeon.check.farUnknown') }}</p>
+        </HelpHint>
+      </p>
       <n-button size="small" data-test="check-send" @click="emit('send')">{{
         $t('dungeon.check.send')
       }}</n-button>
@@ -129,6 +134,7 @@ import {
   LAYERS,
   type Report,
 } from '../domain/check';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { ABILITY_LOOK, abilityIcon } from './abilityLook';
 import { useRatText } from './useRatText';
 

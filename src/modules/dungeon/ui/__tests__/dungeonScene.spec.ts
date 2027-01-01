@@ -5,6 +5,7 @@ import { buildRooms, thingsIn } from '../../domain/data';
 import { ABILITY_LOOK } from '../abilityLook';
 import { DungeonScene, type SceneOptions } from '../dungeonScene';
 import { KIND_LOOK } from '../kindLook';
+import type { SceneModels } from '../sceneModels';
 
 vi.mock('../kindLook', async (original) => ({
   ...(await original<object>()),
@@ -196,6 +197,50 @@ it('刷怪点写第几波；分散距离是实线圈、警戒距离是虚线圈�
   scene.setPicked([spawn.id]);
   expect(draw()).toContain(`thing ${spawn.id} · initial`);
   expect(lines).toContain(`${color} dashed`);
+});
+
+it('画成模型的：点中模型范围内就选中，名称写在圈外，关掉的种类不交给模型画；可以靠得更近', () => {
+  const { scene, canvas, events } = setup(1);
+  const room = rooms[1]!;
+  const sentry = room.items.find(({ kind }) => kind === 'sentry')!;
+  scene.setOptions(options({ rings: false }));
+  scene.setPicked([sentry.id]);
+  settle();
+  const label = () => written.find(({ text }) => text === `thing ${sentry.id}`)!;
+  const before = label();
+  const given: number[][] = [];
+  const nears: number[] = [];
+  const models = {
+    renew: vi.fn(),
+    paint: (_: unknown, camera: { distance: number }, __: unknown, things: { id: number }[]) => {
+      given.push(things.map(({ id }) => id));
+      nears.push(camera.distance);
+      return new Map([[sentry.id, 100]]);
+    },
+  };
+  scene.setModels(models as unknown as SceneModels);
+  settle();
+  expect(given.slice(-1)[0]).toContain(sentry.id);
+  expect(Math.abs(label().x - before.x)).toBeGreaterThan(80);
+  // 图标的范围只有十几像素
+  const center = before.x - 13;
+  click(canvas, { x: center, y: before.y + 50 });
+  expect(events.onPick).toHaveBeenLastCalledWith(sentry.id);
+
+  scene.setOptions(options({ rings: false, hidden: new Set(['sentry']) }));
+  settle();
+  expect(given.slice(-1)[0]).not.toContain(sentry.id);
+  for (let i = 0; i < 80; i++) {
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -500, cancelable: true }));
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 500, cancelable: true }));
+    settle();
+  }
+  const least = Math.min(...nears);
+  scene.setModels(undefined);
+  settle();
+  expect(least).toBeGreaterThanOrEqual(60);
+  scene.show(2);
+  settle();
 });
 
 it('落点就是信标时不写星标的名字，写在圈下面；信标关掉后照旧', () => {

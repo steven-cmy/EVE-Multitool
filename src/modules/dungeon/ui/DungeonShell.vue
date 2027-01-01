@@ -21,7 +21,10 @@
       </n-alert>
       <n-skeleton v-else-if="!list" text :repeat="6" />
       <slot v-else />
-      <p class="dungeon-source muted">{{ $t('dungeon.source') }}</p>
+      <p class="dungeon-source muted">
+        {{ $t('dungeon.sourceShort') }}
+        <HelpHint :label="$t('dungeon.help')">{{ $t('dungeon.source') }}</HelpHint>
+      </p>
     </div>
   </section>
 </template>
@@ -30,6 +33,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import type { DungeonList } from '../domain/data';
 import { filterQuery, filterRows, parseFilter } from '../domain/filter';
 

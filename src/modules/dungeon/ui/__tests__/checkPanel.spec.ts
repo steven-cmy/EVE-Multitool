@@ -12,6 +12,7 @@ import { roomsFile } from '../../domain/__tests__/fixture';
 import { npcsFile, spawnsFile } from '../../domain/__tests__/rats';
 import { buildPlan } from '../../domain/spawns';
 import en from '../../i18n/en-US.json';
+import { helpOf } from './help';
 import CheckPanel from '../CheckPanel.vue';
 import { RATS, type RatData } from '../useRatText';
 
@@ -128,10 +129,11 @@ beforeEach(() => {
 it('没选装配时说明要选；选了以后逐波写结论，记住选的', async () => {
   const { wrapper, rows, select } = await mounted();
   expect(wrapper.get('[data-test="check-empty"]').text()).toContain('Choose a fit');
-  expect(wrapper.text()).toContain('This is an upper limit');
+  expect(wrapper.text()).toContain('Calculated as an upper limit');
+  expect(wrapper.text()).not.toContain('This is an upper limit');
   await select('check-fit', 'a');
   expect(wrapper.get('[data-test="check-ship"]').text()).toContain('Tank ship');
-  expect(wrapper.get('[data-test="check-ship"]').text()).toContain('Skills: All V');
+  expect(await helpOf(wrapper.get('[data-test="check-ship"]'))).toContain('Skills: All V');
   const [first, second] = rows();
   expect(first![1]).toBe('Holds');
   expect(first![0]).toContain('On arrival');

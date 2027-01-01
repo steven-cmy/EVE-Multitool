@@ -12,7 +12,7 @@
     "noKind": "Sin especificar",
     "unknown": "Desconocida",
     "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Los PNJ, las oleadas y el botín proceden de EVE University Wiki, que no cubre todos los emplazamientos.",
-    "fine": "Datos de las salas del cliente {client}. Los puntos rojos son posibles puntos de aparición; los anillos rojos continuos muestran la dispersión y los discontinuos, el alcance de agresión.",
+    "fine": "Datos de las salas: cliente {client}",
     "filter": {
       "search": "Nombre, también en inglés",
       "kind": "Tipo",
@@ -107,7 +107,9 @@
       "title": "Opciones de vista",
       "kinds": "Objetos",
       "rings": "Anillos de distancia",
-      "unseen": "Mostrar objetos invisibles"
+      "unseen": "Mostrar objetos invisibles",
+      "models": "Mostrar modelos",
+      "modelsNote": "Solo tienen modelo las puertas, torretas, contenedores, estructuras y balizas; los pequeños siguen como iconos. La dirección de la luz es supuesta y no hay sombras."
     },
     "view": {
       "label": "Vista",
@@ -262,7 +264,9 @@
         "large": "{name}: módulos grandes ({count} tipos)",
         "family": "{name} ({count} tipos)"
       },
-      "renumbered": "La wiki la llama oleada inicial. Según el cliente, la sala está vacía al llegar, así que cuenta como oleada 1 y las siguientes llevan un número más que en la wiki."
+      "renumbered": "La wiki la llama oleada inicial. Según el cliente, la sala está vacía al llegar, así que cuenta como oleada 1 y las siguientes llevan un número más que en la wiki.",
+      "sharedFrom": "De un sitio con el mismo ID de grupo",
+      "incomplete": "Incompleto"
     },
     "check": {
       "fit": "Ajuste",
@@ -360,7 +364,8 @@
       "farUnknown": "Algunas distancias de aparición son desconocidas; en el punto de llegada esos PNJ se cuentan a tiro.",
       "send": "Abrir la herramienta de ajuste con este daño",
       "sendFailed": "El almacenamiento del navegador está lleno; no se guardó el perfil de daño.",
-      "elsewhere": "{room} no tiene PNJ con nombre y valores conocidos, así que no se puede comprobar. Abajo se muestra otra sala."
+      "elsewhere": "{room} no tiene PNJ con nombre y valores conocidos, así que no se puede comprobar. Abajo se muestra otra sala.",
+      "upper": "Calculado como límite superior"
     },
     "message": {
       "title": "Mensaje al entrar",
@@ -368,6 +373,10 @@
       "less": "Ver menos"
     },
     "anomaly": "Nivel de la anomalía",
-    "versionID": "ID de emplazamiento {id}"
+    "versionID": "ID de emplazamiento {id}",
+    "help": "Explicación",
+    "sourceShort": "Fuentes: SDE, cliente del juego, EVE University Wiki",
+    "legend": "Los anillos rojos continuos muestran la dispersión; los rojos discontinuos, el alcance de agresión; los verdes, la distancia al punto de llegada.",
+    "loadingModels": "Cargando modelos…"
   }
 }

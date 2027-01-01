@@ -39,6 +39,7 @@
         {{ $t('dungeon.failed') }}
         <n-button size="tiny" @click="retry">{{ $t('dungeon.retry') }}</n-button>
       </p>
+      <LoadingNote :now="loadingNote" />
     </template>
     <template #top>
       <div class="map-header header">
@@ -58,7 +59,12 @@
         v-model:hidden="hidden"
         v-model:rings="rings"
         v-model:unseen="unseenShown"
+        v-model:models="modelsShown"
+        v-model:quality="mapQuality"
         :kinds="kinds"
+        :has-models="modelsAvailable()"
+        :tunable="tunable"
+        :still="still"
       />
       <HudButton
         :icon="AdjustmentsHorizontal"
@@ -161,6 +167,9 @@ import { useRoute, useRouter } from 'vue-router';
 import CrossHint from '@/shared/hud/CrossHint.vue';
 import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
+import { modelsAvailable } from '@/core/backend/models';
+import { loadDungeonModels } from '@/modules/items';
+import LoadingNote from '@/shared/hud/LoadingNote.vue';
 import MapShell from '@/shared/hud/MapShell.vue';
 import { useFullView } from '@/shared/hud/useFullView';
 import { itemPlace, type Kind, KINDS, type Room, thingsIn } from '../domain/data';
@@ -176,9 +185,12 @@ import RoomPanel from './RoomPanel.vue';
 import WikiCredit from './WikiCredit.vue';
 import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
 import { RATS, type RatData, useRatText } from './useRatText';
-import { unseenShown } from './unseen';
+import { SceneModels } from './sceneModels';
+import { modelsShown, unseenShown } from './switches';
 import { roomCounts, useDungeons, useDungeonText } from './useDungeons';
 import { keepOnBack } from '@/shared/back/pageMemory';
+import { mapQuality } from '@/shared/quality/mapQuality';
+import { mayLower, slowQuality } from '@/shared/quality/quality';
 
 /** 连着装配引擎，点开这一栏才加载 */
 const CheckPanel = defineAsyncComponent(() => import('./CheckPanel.vue'));
@@ -412,6 +424,51 @@ const onEdge = (share: number | undefined) => {
   edge.value = share;
   if (share !== undefined) fading = setTimeout(() => (edge.value = undefined), HINT_MS);
 };
+// ---------- 模型 ----------
+const still = ref(!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const progress = shallowRef<{ done: number; total: number }>();
+const loadingNote = computed(
+  () =>
+    progress.value && {
+      text: t('dungeon.loadingModels'),
+      count: `${progress.value.done} / ${progress.value.total}`,
+    },
+);
+/** 有打包好的数据才有画质可选 */
+const tunable = ref(false);
+const quality = () => {
+  const { items } = mapQuality.value;
+  return { ...items, motion: items.motion && !still.value };
+};
+const mayMeasure = () => mayLower(mapQuality.value, 'medium');
+let models: SceneModels | undefined;
+let modelsTicket = 0;
+const dropModels = () => {
+  modelsTicket++;
+  scene.value?.setModels(undefined);
+  models?.dispose();
+  models = undefined;
+};
+const putModels = async () => {
+  dropModels();
+  if (!modelsShown.value) return;
+  const mine = modelsTicket;
+  try {
+    const found = await loadDungeonModels();
+    if (!found || mine !== modelsTicket) return;
+    tunable.value = found.tunable;
+    models = new SceneModels(found.create, quality(), mayMeasure(), {
+      onChange: () => scene.value?.refresh(),
+      onLoading: (next) => (progress.value = next),
+      onSlow: () => (mapQuality.value = slowQuality('medium')),
+    });
+    scene.value?.setModels(models);
+  } catch (error) {
+    // 显卡不支持，或者没有下载成：只画图标
+    console.warn('[dungeon] no models:', error);
+  }
+};
+watch(mapQuality, () => models?.setQuality(quality(), mayMeasure()));
 onMounted(() => {
   scene.value = new DungeonScene(
     box.value!,
@@ -442,6 +499,7 @@ onMounted(() => {
     () => scene.value?.setRats({ marks: marks.value, bands: bands.value, waves: waves.value }),
     { immediate: true },
   );
+  watch([modelsShown, modelsAvailable], () => void putModels(), { immediate: true });
   watch(texts, (next) => scene.value?.setTexts(next));
   watch(picked, (next) => scene.value?.setPicked(next));
   watch(
@@ -458,6 +516,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ticket++;
   clearTimeout(fading);
+  dropModels();
   scene.value?.dispose();
 });
 </script>

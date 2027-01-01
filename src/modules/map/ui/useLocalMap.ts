@@ -22,7 +22,7 @@ import type { GateBoards } from '../domain/gateBoards';
 import { mayLower, slowQuality } from '@/shared/quality/quality';
 import { agentNotes, tintedMarks } from './agentNotes';
 import { lineColors } from './lineColors';
-import { mapQuality } from './mapQuality';
+import { mapQuality } from '@/shared/quality/mapQuality';
 import { otherSystems } from './otherSystems';
 import { SystemMap, type BodyNote, type ModelProgress, type Stack } from './systemMap';
 

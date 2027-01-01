@@ -38,6 +38,7 @@ const ROOM = { size: 104, objects: 40, name: 64, message: [76, 80], grid: [84, 8
  * 刷怪的参数（推断：按客户端读取程序里的字段名和数值分布对上的）：
  * aggression 警戒距离（aggressionRange），jitter 分散距离（jitterRadius，HAS_JITTER 说明有没有写），
  * waits 是 entityDelaySpawn、objectTriggerSpawn：摆放物自己要等或要触发才出现。
+ * turn 是偏航、俯仰、滚转（度），转法和星系内地图的空间站一样：成排的同一种建筑这样转过去正好首尾相接。
  */
 const OBJECT = {
   size: 160,
@@ -47,6 +48,7 @@ const OBJECT = {
   waits: [100, 103],
   guard: 104,
   at: [124, 128, 132],
+  turn: [152, 120, 140],
   type: 148,
 };
 const HAS_JITTER = 1;
@@ -85,6 +87,8 @@ const UNSEEN_NAMES = /^invisible |boombox|\bmusic\b/i;
 /** 客户端里的一个空模型，什么也不画 */
 const EMPTY_MODEL = /\/trigbeacon01\./i;
 const BEACON_HULL = 'beacon';
+/** 能画成模型的种类：不会动、样子确定的摆放物 */
+export const MODELLED = new Set(['gate', 'sentry', 'box', 'boss', 'structure', 'beacon']);
 /** 加速门送到这种信标旁边 */
 const BEACON = 10124;
 /** 离落点超过 1,000 公里的（多半是布景，个别是摆错的）不要 */
@@ -122,6 +126,7 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
         id: int(spot),
         type: int(spot + OBJECT.type),
         at: OBJECT.at.map((column) => data.readFloatLE(spot + column)),
+        turn: OBJECT.turn.map((column) => data.readFloatLE(spot + column)),
         aggression: Math.round(data.readFloatLE(spot + OBJECT.aggression)),
         jitter: data[spot + OBJECT.guard] & HAS_JITTER ? int(spot + OBJECT.jitter) : 0,
         waits: OBJECT.waits.some((column) => data[spot + column] !== 0),
@@ -371,7 +376,11 @@ const withKinds = (types, graphics) =>
   new Map(
     [...types].map(([id, type]) => [
       id,
-      { ...type, kind: kindWith(type, graphics.get(type.graphicID)) },
+      {
+        ...type,
+        kind: kindWith(type, graphics.get(type.graphicID)),
+        shaped: !!graphics.get(type.graphicID)?.sofHullName,
+      },
     ]),
   );
 
@@ -469,6 +478,8 @@ function build({ types, sites, missions, archetypes, parsed, texts, titles }) {
           KINDS.indexOf(type.kind),
           Math.round(type.radius),
           cleanName(type.name),
+          // 有船体配方的才有模型
+          ...(MODELLED.has(type.kind) && type.shaped ? [type.graphicID] : []),
         ];
         known.set(typeID, shard.types.push(row) - 1);
       }
@@ -598,6 +609,9 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
     );
     const items = new Map();
     const gates = [];
+    /** 物品序号 → 依次几个的朝向；加速门单独放 */
+    const turns = new Map();
+    const gateTurns = [];
     const spawns = new Map();
     for (const object of near.sort((a, b) => a.id - b.id)) {
       const at = units(object.at);
@@ -618,14 +632,19 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
           link?.sure ? 1 : 0,
           ...(ships.get(object.id) ?? []),
         ]);
+        gateTurns.push(...turnOf(object));
         tally[1] += 1;
         continue;
       }
       if (kind === 'sentry') tally[2] += 1;
       if (kind === 'box') tally[3] += 1;
       const index = typeIndex(object.type);
-      if (!items.has(index)) items.set(index, [index]);
+      if (!items.has(index)) {
+        items.set(index, [index]);
+        turns.set(index, []);
+      }
       items.get(index).push(...at);
+      turns.get(index).push(...(MODELLED.has(kind) ? turnOf(object) : []));
     }
     tally[4] += spawns.size;
     return {
@@ -650,12 +669,17 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
       }),
       /** [物品序号, x, y, z, x, y, z, …] */
       items: [...items.values()],
+      /** 先是 gates，再依次是 items 的每一行：[偏航, 俯仰, 滚转, …]（度）；都没有转的写 0 */
+      turns: [gateTurns, ...turns.values()].map((row) => (row.some(Boolean) ? row : 0)),
     };
   });
   return { rooms: out, tally };
 }
 
 const kindOfType = (types, id) => types.get(id)?.kind;
+/** 一圈以内，留一位小数；个别写的是好几圈 */
+const turnOf = ({ turn = [0, 0, 0] }) =>
+  turn.map((value) => (Number.isFinite(value) ? Math.round((value % 360) * 10) / 10 + 0 : 0));
 
 /** 一处刷怪点的参数；有几个摆放物在同一处时距离取最大的 */
 function spawnInfo(hosts) {

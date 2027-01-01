@@ -9,10 +9,10 @@
     "retry": "重试",
     "loading": "正在加载房间…",
     "noRooms": "还没有这个副本的房间数据",
-    "noKind": "没有写明",
+    "noKind": "未写明",
     "unknown": "未知",
-    "source": "站点、任务和奖励来自 SDE，房间和摆放物来自游戏客户端，怪、波次和掉落来自 EVE University Wiki，不是每个副本都有。",
-    "fine": "房间数据来自游戏客户端 {client}。红点是可能的刷怪位置，红色实线圈是分散距离，虚线圈是警戒距离。",
+    "source": "站点、任务和奖励来自 SDE，房间和摆放物来自游戏客户端，怪、波次和掉落来自 EVE University Wiki（未覆盖全部副本）。",
+    "fine": "房间数据：游戏客户端 {client}",
     "filter": {
       "search": "名称，中文或英文",
       "kind": "种类",
@@ -37,7 +37,7 @@
       "level": "难度（1–5）"
     },
     "minutes": "{minutes} 分钟内",
-    "noReward": "由代理人决定，数据里没有写",
+    "noReward": "由代理人决定",
     "level": "难度 {level}",
     "tier": "{level} 级",
     "rooms": "{count} 间",
@@ -54,15 +54,15 @@
       "beacon": "信标",
       "unseen": "看不见的实体"
     },
-    "spawnNote": "刷怪点是可能刷怪的位置，不知道是哪群怪。位置和哪一波刷，按客户端里的触发器推断。",
+    "spawnNote": "刷怪点是可能刷怪的位置，具体怪群未知。位置和波次按客户端的触发器推断。",
     "spawn": {
       "initial": "初始",
       "later": "后续波次",
       "unclear": "时机不明",
-      "unclearNote": "客户端里这处要等一段时间或触发后才出现，不知道进场时在不在。",
+      "unclearNote": "客户端中此处需等待或触发后出现，进场时是否存在未知。",
       "jitter": "分散距离 {distance}",
       "aggression": "警戒距离 {distance}",
-      "basis": "分散距离和警戒距离按客户端的字段名推断，没有在游戏里验证。"
+      "basis": "分散距离和警戒距离按客户端字段名推断，未经游戏内验证。"
     },
     "samePlace": "同一处还有：",
     "room": {
@@ -74,24 +74,24 @@
     "gate": {
       "to": "去{room}",
       "guess": "（推测）",
-      "unknown": "不知道通向哪间",
-      "anyShip": "客户端里没有写限制哪些船。",
-      "ships": "能进的船型：{count} 种",
+      "unknown": "去向未知",
+      "anyShip": "客户端未写明舰船限制",
+      "ships": "可进入的船型：{count} 种",
       "except": "除了：{names}",
-      "shipsFailed": "能进的船没有读到。"
+      "shipsFailed": "舰船限制加载失败"
     },
     "landing": {
       "name": "落点",
-      "sure": "绿色星标是落点，会落在它 2.5 公里内。",
-      "guess": "落点是推测的，距离可能不准。",
-      "none": "客户端里没有写落点，不显示距离。",
-      "near": "落点在信标附近（推测），绿圈是信标周围 2.5 公里。距离从信标算起。",
+      "sure": "绿色星标是落点，实际落在其 2.5 公里内。",
+      "guess": "落点为推测，距离可能有偏差。",
+      "none": "客户端未写明落点，不显示距离。",
+      "near": "落点在信标附近（推测）。绿圈是信标周围 2.5 公里，距离从信标算起。",
       "nearName": "落点在附近（推测）"
     },
     "item": {
-      "likely": "很可能在这里。",
-      "candidates": "有几个箱子都可能装着它。",
-      "drop": "没有箱子，应该是摧毁目标后掉落（推断）。",
+      "likely": "很可能在此处",
+      "candidates": "可能在其中一个箱子里",
+      "drop": "没有箱子，推断为击毁目标后掉落",
       "show": "在{room}标出 · {count} 个"
     },
     "away": "离落点 {distance}",
@@ -107,7 +107,9 @@
       "title": "显示选项",
       "kinds": "显示哪些",
       "rings": "距离圈",
-      "unseen": "显示看不见的实体"
+      "unseen": "显示看不见的实体",
+      "models": "显示模型",
+      "modelsNote": "只画加速门、炮台、箱子、建筑和信标，较小时仍显示图标。光照方向为假定，不含影子。"
     },
     "view": {
       "label": "视角",
@@ -117,19 +119,19 @@
     "sources": {
       "title": "来源和可信度",
       "client": "房间、摆放物、限船、进场提示：游戏客户端 {client}。名称、奖励：SDE。© CCP hf.",
-      "guess": "客户端没有写、推断的：刷怪点、分散距离和警戒距离的含义、第几波刷、过门后的落点、带“推测”的门的去向、进场提示在进这一间时弹出。",
+      "guess": "以下为推断，客户端未写明：刷怪点、分散距离和警戒距离的含义、刷新波次、过门后的落点、标“推测”的门的去向、进场提示的弹出时机。",
       "wiki": "怪、波次和掉落："
     },
     "rats": {
       "loading": "正在加载怪的数据…",
       "failed": "怪的数据加载失败",
       "state": {
-        "none": "EVE University Wiki 没有写这个副本的怪，波次和怪都未知。",
-        "several": "同名的副本有几个版本，不知道 wiki 写的是哪一个，所以不列出怪。",
-        "elsewhere": "wiki 没有写这里刷什么怪，未知。"
+        "none": "EVE University Wiki 未记录此副本的怪和波次。",
+        "several": "同名副本有多个版本，wiki 未说明对应哪一个，因此不列出怪。",
+        "elsewhere": "wiki 未记录这一间的怪。"
       },
-      "shared": "wiki 没有写这个副本。这里的怪来自别的副本：两边在游戏客户端里用同一个怪群编号。没有列出的怪未知。",
-      "unplaced": "wiki 还写了一些怪，对不上是哪一间。",
+      "shared": "wiki 未记录此副本。所列的怪来自另一个副本，两者在游戏客户端中使用同一怪群编号，可能不完整。",
+      "unplaced": "另有无法对应房间的怪",
       "showTable": "看总表",
       "survival": "EVE-Survival 的任务报告",
       "wave": {
@@ -138,7 +140,7 @@
         "range": "第 {from} 到 {to} 波",
         "onward": "第 {from} 波起",
         "later": "后来的增援",
-        "unknown": "没有写第几波"
+        "unknown": "波次未知"
       },
       "group": {
         "by": "分组",
@@ -157,12 +159,12 @@
       "subtotal": "小计",
       "roomTotal": "{room}合计",
       "count": "{count} 只",
-      "partial": "有些怪的数量或数值未知，没有算进去。",
-      "roomUnknown": "对不上是哪一间",
+      "partial": "部分怪的数量或数值未知，未计入。",
+      "roomUnknown": "房间未知",
       "auto": "进场就开火",
       "maybe": "不一定刷",
       "unchecked": "未核对",
-      "uncheckedNote": "和游戏客户端的数据对上不到两项（距离、数量、炮台），可能过时，也可能对错了房间。",
+      "uncheckedNote": "距离、数量、炮台三项中，与游戏客户端相符的不足两项，可能已过时或对应了错误的房间。",
       "wiki": "wiki 原文：{text}",
       "revised": "{date} 修订",
       "cause": {
@@ -181,10 +183,10 @@
         "end": "击毁它后站点结束"
       },
       "oneOf": "（{count} 种之一）",
-      "more": "wiki 没有把种类写全。",
-      "sameName": "同名的有 {count} 种，数值不同，不知道是哪一种。",
+      "more": "wiki 未列全种类。",
+      "sameName": "同名的有 {count} 种，数值不同，无法确定是哪一种。",
       "friend": "友方",
-      "nameUnknown": "有的名字在游戏数据里找不到。",
+      "nameUnknown": "部分名称在游戏数据中不存在。",
       "countUnknown": "数量未知",
       "statsUnknown": "数值未知",
       "hp": "血量",
@@ -219,10 +221,10 @@
         "track": "跟踪干扰",
         "guide": "制导干扰",
         "ecm": "ECM",
-        "armor": "给同伴修装甲",
-        "shield": "给同伴修护盾"
+        "armor": "为同伴修复装甲",
+        "shield": "为同伴修复护盾"
       },
-      "some": "几种里只有一部分有",
+      "some": "仅部分种类具有",
       "strength": "强度 {value}",
       "chance": "几率 {chance}%",
       "lasts": "持续 {seconds} 秒",
@@ -248,8 +250,8 @@
         "maybe": "可能"
       },
       "boxes": "箱子里的东西",
-      "boxUnknown": "里面有什么未知。",
-      "boxOthers": "wiki 写了这一间的箱子，但对不上是哪一个：",
+      "boxUnknown": "内容未知",
+      "boxOthers": "wiki 记录了这一间的箱子，但无法对应到具体哪一个：",
       "gear": {
         "dreadGuristas": "@.official:{'official.dreadGuristas'}",
         "domination": "@.official:{'official.domination'}",
@@ -262,7 +264,9 @@
         "large": "{name}大型装备（{count} 种）",
         "family": "{name}（{count} 种）"
       },
-      "renumbered": "wiki 写作初始波。按客户端数据，进场时这一间还没有怪，所以从第 1 波数起，后面的编号都比 wiki 多 1。"
+      "renumbered": "wiki 称为初始波。客户端数据中进场时此间没有怪，因此从第 1 波计，后续编号均比 wiki 大 1。",
+      "sharedFrom": "来自使用同一怪群编号的副本",
+      "incomplete": "数据不全"
     },
     "check": {
       "fit": "装配",
@@ -271,16 +275,16 @@
       "paste": "粘贴装配",
       "pasteHint": "粘贴 EFT、XML、DNA 或分享链接",
       "read": "检查这套装配",
-      "skipped": "认不出、已跳过：{names}",
-      "basis": "技能：{skills}。开着的装备和其他条件同装配工具，不含无人机。",
-      "failed": "算不出来：{reason}",
-      "empty": "选一套装配，看每一波扛不扛得住。",
+      "skipped": "无法识别，已跳过：{names}",
+      "basis": "技能：{skills}。启用的装备和其他条件与装配工具相同，不含无人机。",
+      "failed": "计算失败：{reason}",
+      "empty": "选择一套装配，检查能否承受每一波的伤害。",
       "calculating": "正在计算…",
-      "nothing": "没有怪的数据，不能检查。",
-      "sentriesOnly": "只能检查客户端里已经摆着的炮台。",
-      "noNames": "wiki 写的怪没有名字，或者在游戏数据里查不到数值，不能检查。",
-      "noWaves": "这一间没有写第几波，只能按全部同时在场算。",
-      "limits": "这是上限：所有怪都在射程内、全部打中、一只都没打掉。没有算命中、走位、速度和信号半径。",
+      "nothing": "没有怪的数据，无法检查。",
+      "sentriesOnly": "仅能检查客户端中已摆放的炮台。",
+      "noNames": "wiki 记录的怪没有名称或查不到数值，无法检查。",
+      "noWaves": "这一间没有波次数据，按全部同时在场计算。",
+      "limits": "假定所有怪都在射程内、全部命中且未被击毁。未计入命中率、走位、速度和信号半径。",
       "mode": {
         "label": "同时在场",
         "each": "逐波",
@@ -288,59 +292,59 @@
         "all": "整间全部叠加",
         "pick": "自选"
       },
-      "delay": "隔几秒刷下一波",
+      "delay": "波次间隔（秒）",
       "most": {
-        "all": "所有波次叠在一起也扛得住。",
-        "upTo": "从头开始叠，最多能叠到：{wave}",
-        "none": "第一批就扛不住，不能叠。"
+        "all": "全部波次叠加仍可承受。",
+        "upTo": "从第一批起，最多可叠加到：{wave}",
+        "none": "第一批即无法承受。"
       },
       "verdict": {
-        "hold": "扛得住",
+        "hold": "可承受",
         "thin": "有风险",
-        "fail": "扛不住",
-        "partial": "已知的怪扛得住",
+        "fail": "无法承受",
+        "partial": "已知的怪可承受",
         "unknown": "未知"
       },
       "harmless": "这些怪不造成伤害。",
       "reason": {
         "dps": "伤害超过有效维修",
-        "volley": "炮的第一轮就会击毁",
-        "margin": "余量不到 20%",
-        "pierce": "炮的第一轮会打穿主要防御层",
-        "missile": "有一批导弹会打穿主要防御层",
-        "capacitor": "没电以后扛不住"
+        "volley": "炮的第一轮即可击毁",
+        "margin": "余量低于 20%",
+        "pierce": "炮的第一轮会击穿主要防御层",
+        "missile": "有一批导弹会击穿主要防御层",
+        "capacitor": "电容耗尽后无法承受"
       },
       "perSecond": "每秒",
-      "incoming": "挨的伤害",
-      "aimed": "正好打你最弱的抗性：{damage}",
+      "incoming": "承受伤害",
+      "aimed": "命中最弱抗性：{damage}",
       "repair": "有效维修",
       "raw": "{layer}，抗性前 {value}",
-      "margin": "扛得住，余量 {value}",
-      "dies": "扛不住，{time}后会爆",
+      "margin": "可承受，余量 {value}",
+      "dies": "无法承受，{time}后被击毁",
       "ehp": "有效血量 {value}",
       "minutes": "{minutes} 分 {seconds} 秒",
       "seconds": "{seconds} 秒",
       "volley": "炮的第一轮",
-      "close": "贴脸：",
+      "close": "近距离：",
       "landing": "在落点：",
-      "tooFar": "够不到你",
-      "waited": "先到的几波已经打了一阵，再加最后一波的第一轮。",
-      "dead": "会被秒",
+      "tooFar": "超出射程",
+      "waited": "先到的几波已持续开火，再计入最后一波的第一轮。",
+      "dead": "一轮击毁",
       "left": "{layer}剩 {value}",
-      "pierced": "打穿{layer}",
+      "pierced": "击穿{layer}",
       "arrives": "{seconds} 秒后到，伤害 {damage}",
       "arrivesUnknown": "伤害 {damage}，到达时间未知",
       "more": "另有 {count} 批",
       "fewer": "收起",
       "capacitor": "电容",
       "stable": "稳定，剩 {value}",
-      "empties": "{time}后没电",
-      "calm": "不被毁电时：{state}",
-      "powerless": "没电后要用电的装备都停，有效维修 {value}。",
-      "ewar": "网子和电子战",
-      "stuck": "跳不走",
-      "free": "还能跳",
-      "microwarp": "微型跃迁推进器会被关",
+      "empties": "{time}后耗尽",
+      "calm": "未被中和电容时：{state}",
+      "powerless": "电容耗尽后耗电装备停止运行，有效维修 {value}。",
+      "ewar": "停滞缠绕和电子战",
+      "stuck": "无法跃迁",
+      "free": "可以跃迁",
+      "microwarp": "微型跃迁推进器被关闭",
       "change": "{what} {from} → {to}",
       "jammed": "每轮被干扰的几率 {value}",
       "worst": "按全部命中算，实际几率 {chance}%",
@@ -357,10 +361,11 @@
         "missileVelocity": "导弹速度",
         "flightTime": "导弹飞行时间"
       },
-      "farUnknown": "有的怪刷在多远未知，落点的数按够得到算。",
-      "send": "用这个伤害打开装配工具",
-      "sendFailed": "浏览器的存储空间不足，没有存下伤害预设。",
-      "elsewhere": "{room}没有名字和数值都已知的怪，不能检查。下面是别的房间。"
+      "farUnknown": "部分怪的刷新距离未知，落点处按射程内计算。",
+      "send": "用此伤害打开装配工具",
+      "sendFailed": "浏览器存储空间不足，伤害预设未保存。",
+      "elsewhere": "{room}没有名称和数值均已知的怪，无法检查。以下为其他房间。",
+      "upper": "按伤害上限计算"
     },
     "message": {
       "title": "进场提示",
@@ -368,6 +373,10 @@
       "less": "收起"
     },
     "anomaly": "异常等级",
-    "versionID": "副本编号 {id}"
+    "versionID": "副本编号 {id}",
+    "help": "说明",
+    "sourceShort": "数据来源：SDE、游戏客户端、EVE University Wiki",
+    "legend": "红色实线圈是分散距离，红色虚线圈是警戒距离，绿色圈是离落点的距离。",
+    "loadingModels": "正在加载模型…"
   }
 }

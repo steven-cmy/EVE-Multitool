@@ -23,6 +23,8 @@ export interface MapHull {
   high: string;
   mid: string;
   motion?: string;
+  /** 最远的一点离原点多远（米） */
+  reach: number;
   source: string;
 }
 export interface MapLook {
@@ -51,6 +53,8 @@ export interface MapPackIndex {
   /** 每座空间站自己的外观，只有和物品类型不同的 */
   stations: { source: string; looks: Record<number, number> };
 }
+/** dungeons.json：只有副本地图用的；星系内地图也用的在 index.json 里 */
+export type DungeonPackIndex = Pick<MapPackIndex, 'client' | 'generator' | 'hulls' | 'looks'>;
 /** 网格文件的头 */
 export interface MeshHead extends PackedHead {
   areas: { start: number; count: number }[];
@@ -78,6 +82,8 @@ export function buildPack(tools: {
     read(name: string): Promise<Uint8Array | undefined>;
   };
   tables(): Promise<Record<string, unknown[]>>;
+  /** 副本里的摆放物用到的外观 */
+  dungeons?: readonly number[];
   out: string;
   generator: string;
   log(message: string): void;

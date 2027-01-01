@@ -6,10 +6,16 @@
   <p v-else-if="!data" role="status">{{ $t('dungeon.rats.loading') }}</p>
   <template v-else>
     <p v-if="data.plan.state !== 'known'" class="state" data-test="rats-unknown">
-      {{ $t(`dungeon.rats.state.${data.plan.state}`) }}
+      {{ $t('dungeon.unknown') }}
+      <HelpHint :label="$t('dungeon.help')">{{
+        $t(`dungeon.rats.state.${data.plan.state}`)
+      }}</HelpHint>
       <WikiCredit v-if="data.plan.page" :page="data.plan.page" />
     </p>
-    <p v-else-if="data.plan.shared" class="state">{{ $t('dungeon.rats.shared') }}</p>
+    <p v-else-if="data.plan.shared" class="state">
+      {{ $t('dungeon.rats.sharedFrom') }}
+      <HelpHint :label="$t('dungeon.help')">{{ $t('dungeon.rats.shared') }}</HelpHint>
+    </p>
     <p v-if="mission">
       <a :href="EVE_SURVIVAL" target="_blank" rel="noopener">{{ $t('dungeon.rats.survival') }}</a>
     </p>
@@ -83,6 +89,7 @@ import DropList from './DropList.vue';
 import GroupHead from './GroupHead.vue';
 import RatRow from './RatRow.vue';
 import TotalLine from './TotalLine.vue';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import WikiCredit from './WikiCredit.vue';
 import { RATS, useRatText } from './useRatText';
 import { keepOnBack } from '@/shared/back/pageMemory';

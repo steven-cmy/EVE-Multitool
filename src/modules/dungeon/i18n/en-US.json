@@ -12,7 +12,7 @@
     "noKind": "Not stated",
     "unknown": "Unknown",
     "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. NPCs, waves and drops come from the EVE University Wiki, which does not cover every site.",
-    "fine": "Room data from game client {client}. Red dots are possible spawn points, solid red rings show the spread, dashed rings the aggression range.",
+    "fine": "Room data: game client {client}",
     "filter": {
       "search": "Name, in your language or English",
       "kind": "Type",
@@ -107,7 +107,9 @@
       "title": "Display options",
       "kinds": "Objects",
       "rings": "Distance rings",
-      "unseen": "Show invisible objects"
+      "unseen": "Show invisible objects",
+      "models": "Show models",
+      "modelsNote": "Only gates, sentries, containers, structures and beacons have models; small ones stay icons. The light direction is assumed and there are no shadows."
     },
     "view": {
       "label": "View",
@@ -262,7 +264,9 @@
         "large": "{name} large modules ({count} types)",
         "family": "{name} ({count} types)"
       },
-      "renumbered": "The wiki calls this the initial wave. In the client this room is empty on arrival, so it counts as wave 1 and later waves are numbered one higher than on the wiki."
+      "renumbered": "The wiki calls this the initial wave. In the client this room is empty on arrival, so it counts as wave 1 and later waves are numbered one higher than on the wiki.",
+      "sharedFrom": "From a site with the same spawn group ID",
+      "incomplete": "Incomplete"
     },
     "check": {
       "fit": "Fit",
@@ -360,7 +364,8 @@
       "farUnknown": "Some spawn distances are unknown; at the warp-in those NPCs are counted as in range.",
       "send": "Open the fitting tool with this damage",
       "sendFailed": "The browser storage is full, so the damage profile was not saved.",
-      "elsewhere": "{room} has no NPCs with known names and stats, so it cannot be checked. Another room is shown below."
+      "elsewhere": "{room} has no NPCs with known names and stats, so it cannot be checked. Another room is shown below.",
+      "upper": "Calculated as an upper limit"
     },
     "message": {
       "title": "Message on entry",
@@ -368,6 +373,10 @@
       "less": "Show less"
     },
     "anomaly": "Anomaly level",
-    "versionID": "Site ID {id}"
+    "versionID": "Site ID {id}",
+    "help": "Explanation",
+    "sourceShort": "Sources: SDE, game client, EVE University Wiki",
+    "legend": "Solid red rings show the spread, dashed red rings the aggression range, green rings the distance from the landing point.",
+    "loadingModels": "Loading models…"
   }
 }

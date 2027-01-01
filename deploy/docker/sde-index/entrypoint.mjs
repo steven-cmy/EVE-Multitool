@@ -35,7 +35,7 @@ const ctx = {
   log,
   latest: () => fetchLatestRelease(base),
   run: ({ outDir }) => runGenerator({ script, base, outDir, previousDir: currentDir(volume) }),
-  pack: ({ outDir }) => runPacker({ script: packer, outDir }),
+  pack: ({ outDir }) => runPacker({ script: packer, outDir, indexDir: path.join(volume, 'current') }),
 };
 
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
