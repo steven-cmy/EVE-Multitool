@@ -476,6 +476,9 @@
     "enter": "Fullscreen",
     "exit": "Exit fullscreen"
   },
+  "mapView": {
+    "north": "Click: north up. Double-click: look straight down (Shift+Enter)"
+  },
   "sidePanel": {
     "hide": "Collapse panel",
     "show": "Expand panel"

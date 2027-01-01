@@ -476,6 +476,9 @@
     "enter": "Vollbild",
     "exit": "Vollbild beenden"
   },
+  "mapView": {
+    "north": "Klick: Norden nach oben. Doppelklick: Blick senkrecht von oben (Umschalt+Eingabe)"
+  },
   "sidePanel": {
     "hide": "Bereich einklappen",
     "show": "Bereich ausklappen"

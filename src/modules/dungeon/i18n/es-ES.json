@@ -92,7 +92,8 @@
       "likely": "Muy probablemente aquí.",
       "candidates": "Hay varios contenedores posibles.",
       "drop": "No hay contenedor; probablemente lo suelta el objetivo al destruirlo.",
-      "show": "Ver en {room} · {count}"
+      "show": "Ver en {room} · {count}",
+      "showHere": "Ver en el mapa · {count}"
     },
     "away": "A {distance} del punto de llegada",
     "deselect": "Quitar la selección",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "Vista",
-      "top": "Vista superior",
       "reset": "Restablecer la vista"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "Todo el emplazamiento",
       "subtotal": "Subtotal",
       "roomTotal": "Total de {room}",
+      "worth": {
+        "hp": "Recompensa dividida entre HP, sin contar resistencias. Tras calcular un ajuste en «{tab}», pasa a ISK/EHP según su daño.",
+        "ehp": "Recompensa dividida entre HP efectivos: las resistencias de los PNJ se aplican al daño de las armas de «{fit}» ({damage}), o al de sus drones si no tiene armas."
+      },
       "count": "{count} PNJ",
       "partial": "Algunas cantidades o valores son desconocidos y no se incluyen.",
       "roomUnknown": "Sala sin identificar",
@@ -373,7 +377,7 @@
       "less": "Ver menos"
     },
     "anomaly": "Nivel de la anomalía",
-    "versionID": "ID de emplazamiento {id}",
+    "version": "Versión {number}",
     "help": "Explicación",
     "sourceShort": "Fuentes: SDE, cliente del juego, EVE University Wiki",
     "legend": "Los anillos rojos continuos muestran la dispersión; los rojos discontinuos, el alcance de agresión; los verdes, la distancia al punto de llegada.",

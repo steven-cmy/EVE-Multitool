@@ -88,7 +88,7 @@ const setup = (index?: number, size: [number, number] = [900, 600]) => {
       clientHeight: { configurable: true, value: height },
     });
   grow(size);
-  const events = { onPick: vi.fn(), onRoom: vi.fn(), onEdge: vi.fn() };
+  const events = { onPick: vi.fn(), onRoom: vi.fn(), onEdge: vi.fn(), onTurn: vi.fn() };
   const scene = new DungeonScene(box, events, texts);
   scene.setRooms(rooms, index);
   settle();
@@ -97,7 +97,7 @@ const setup = (index?: number, size: [number, number] = [900, 600]) => {
 const options = (part: Partial<SceneOptions> = {}): SceneOptions => ({
   hidden: new Set(),
   rings: true,
-  top: false,
+  mode: '3d',
   ...part,
 });
 const at = (canvas: HTMLElement, type: string, x: number, y: number) =>
@@ -305,7 +305,7 @@ it('单间缩小到头后停一下再缩小，报给页面回总览；总览里�
 
 it('俯视时东南西北和真实坐标一样，拖动是平移；换大小后还放得下', () => {
   const { scene, canvas, grow } = setup(1);
-  scene.setOptions(options({ top: true, rings: false }));
+  scene.setOptions(options({ mode: '2d', rings: false }));
   settle();
   const find = (text: string) => written.find((item) => item.text === text)!;
   // 炮台等都比落点靠西（+X），画在左边；门在北（+Z），画在上面
@@ -355,4 +355,79 @@ it('扰频画红圈、扰断画橙圈；正在看的那群怪的距离画成圈�
   expect(rings).toContain(ABILITY_LOOK.disrupt.color);
   scene.setRats({ marks: new Map(), bands: [], waves: new Map() });
   expect(settle()).not.toContain('far group');
+});
+
+it('换 2D、3D 只转角度，焦点和远近不变；罗盘转回北朝上、转到俯视，并报出转了多少', () => {
+  const { scene, canvas, events } = setup(1);
+  const camera = () => scene['camera'];
+  at(canvas, 'pointerdown', 400, 300);
+  at(canvas, 'pointermove', 460, 300);
+  at(canvas, 'pointerup', 460, 300);
+  canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -200, cancelable: true }));
+  settle();
+  const { target, distance, yaw } = camera();
+  expect(yaw).not.toBe(0);
+  expect(events.onTurn.mock.lastCall![0]).not.toBe(0);
+  scene.faceNorth();
+  settle();
+  expect(camera()).toMatchObject({ yaw: 0, target, distance });
+  expect(events.onTurn).toHaveBeenLastCalledWith(0);
+  scene.lookDown();
+  settle();
+  expect(camera()).toMatchObject({ pitch: Math.PI / 2, flat: 0, target, distance });
+  scene.setOptions(options({ mode: '2d' }));
+  settle();
+  expect(camera()).toMatchObject({ yaw: 0, flat: 1, target, distance });
+  scene.setOptions(options());
+  settle();
+  expect(camera()).toMatchObject({ yaw: 0, flat: 0, target, distance });
+  expect(camera().pitch).toBeLessThan(1);
+});
+
+it('总览为了不挡住转过的角度不带进房间；自己转过的照旧', () => {
+  const { scene, canvas } = setup();
+  scene['camera'] = { ...scene['camera'], ...scene['level'] };
+  scene.show(1);
+  settle();
+  expect(scene['camera'].yaw).toBe(0);
+  at(canvas, 'pointerdown', 400, 300);
+  at(canvas, 'pointermove', 460, 300);
+  at(canvas, 'pointerup', 460, 300);
+  const { yaw } = scene['camera'];
+  scene.show(2);
+  expect(scene['camera'].yaw).toBe(yaw);
+});
+
+it('正在进一间时换 2D：照样进去', () => {
+  const { scene } = setup();
+  scene.show(1);
+  now += 50;
+  scene.setOptions(options({ mode: '2d' }));
+  expect(settle()).toContain('landing');
+  expect(scene['camera'].flat).toBe(1);
+});
+
+it('从一间到另一间：新的马上可用，画面从那个方向滑进来；途中再换接着滑；减少动态效果时直接到', () => {
+  const { scene } = setup(1);
+  settle();
+  scene.show(2);
+  expect(scene['index']).toBe(2);
+  const first = scene['sliding']!;
+  const resting = scene['camera'];
+  // 总览里第 3 间在第 2 间的哪一边，就从哪一边进来
+  const [x] = first.slide.from;
+  expect(Math.hypot(...first.slide.from)).toBeGreaterThan(500);
+  expect(first.slide.out[0]).toBeCloseTo(-x);
+  now += 100;
+  for (const run of frames.splice(0)) run(now);
+  // 只是画的时候挪开
+  expect(scene['camera']).toBe(resting);
+  scene.show(1);
+  expect(scene['sliding']).not.toBe(first);
+  expect(settle()).toContain('landing');
+  expect(scene['sliding']).toBeUndefined();
+  still = true;
+  const quick = setup(1);
+  quick.scene.show(2);
+  expect(quick.scene['sliding']).toBeUndefined();
 });

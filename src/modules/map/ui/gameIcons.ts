@@ -12,7 +12,6 @@ export type GameIconName =
   | 'destination'
   | 'focus'
   | 'more'
-  | 'north'
   | 'person'
   | 'search'
   | 'solar-system'

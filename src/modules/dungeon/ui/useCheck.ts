@@ -56,6 +56,8 @@ export function useCheck(
   const chosen = shallowRef<CheckedFit>();
   const prepared = shallowRef<FitCheck>();
   const results = shallowRef<Results>();
+  /** 打出去的四种伤害各占几成 */
+  const mix = shallowRef<Four>();
   const busy = ref(false);
   const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
   let gone = false;
@@ -167,6 +169,8 @@ export function useCheck(
       if (gone || chosen.value !== one) return;
       known = new Map();
       prepared.value = fit;
+      const shares = await fit.mix().catch(() => undefined);
+      if (!gone && chosen.value === one) mix.value = shares && [...shares];
     } catch (error) {
       if (chosen.value !== one) return;
       busy.value = false;
@@ -185,6 +189,7 @@ export function useCheck(
     choose,
     chosen,
     failed,
+    mix,
     paste,
     prepared,
     results,

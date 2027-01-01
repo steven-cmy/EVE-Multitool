@@ -268,7 +268,7 @@ npm run test:e2e
 
 ## 图标
 
-界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`，手动更新。代理人的种类图标取自同一版客户端，放在 `src/modules/agents/ui/marks/`，手动更新。首页和导航的工具图标也取自同一版客户端，放在 `src/core/modules/toolIcons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`（罗盘的箭头在 `src/shared/hud/north.png`），手动更新。代理人的种类图标取自同一版客户端，放在 `src/modules/agents/ui/marks/`，手动更新。首页和导航的工具图标也取自同一版客户端，放在 `src/core/modules/toolIcons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。
 
 更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 

@@ -92,7 +92,8 @@
       "likely": "Wahrscheinlich hier drin.",
       "candidates": "Mehrere Behälter kommen infrage.",
       "drop": "Kein Behälter gefunden; vermutlich Beute aus dem zerstörten Ziel.",
-      "show": "{room} · {count} zeigen"
+      "show": "{room} · {count} zeigen",
+      "showHere": "Auf der Karte zeigen · {count}"
     },
     "away": "{distance} vom Ankunftspunkt",
     "deselect": "Auswahl aufheben",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "Ansicht",
-      "top": "Von oben",
       "reset": "Ansicht zurücksetzen"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "Gesamter Ort",
       "subtotal": "Zwischensumme",
       "roomTotal": "{room} gesamt",
+      "worth": {
+        "hp": "Kopfgeld geteilt durch HP, ohne Resistenzen. Sobald unter „{tab}“ ein Fitting berechnet wurde, steht hier ISK/EHP für dessen Schaden.",
+        "ehp": "Kopfgeld geteilt durch effektive HP: Die NPC-Resistenzen gelten gegen den Waffenschaden von „{fit}“ ({damage}), ohne Waffen gegen den der Drohnen."
+      },
       "count": "{count} NPCs",
       "partial": "Einige Anzahlen oder Werte sind unbekannt und nicht enthalten.",
       "roomUnknown": "Raum nicht zugeordnet",
@@ -373,7 +377,7 @@
       "less": "Weniger anzeigen"
     },
     "anomaly": "Anomaliestufe",
-    "versionID": "Einsatzort-ID {id}",
+    "version": "Version {number}",
     "help": "Erklärung",
     "sourceShort": "Quellen: SDE, Spielclient, EVE University Wiki",
     "legend": "Durchgezogene rote Ringe zeigen die Streuung, gestrichelte rote die Aggressionsreichweite, grüne die Entfernung vom Ankunftspunkt.",

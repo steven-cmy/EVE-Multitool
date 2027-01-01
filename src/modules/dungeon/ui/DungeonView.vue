@@ -5,7 +5,7 @@
     :title="title || $t('dungeon.title')"
     :kicker="$t('dungeon.title')"
     :fine="$t('dungeon.fine', { client: list?.client || '—' })"
-    :name="index === undefined ? undefined : text.roomName(index)"
+    :name="shownRoom"
     :tabs="[
       { id: 'room', label: $t('dungeon.panel.room') },
       { id: 'rats', label: $t('dungeon.panel.rats') },
@@ -47,9 +47,7 @@
           $t(mission ? 'dungeon.tab.missions' : 'dungeon.tab.sites')
         }}</router-link>
         <strong>{{ title }}</strong>
-        <span v-if="index !== undefined && rooms && rooms.length > 1">{{
-          text.roomName(index)
-        }}</span>
+        <span v-if="shownRoom">{{ shownRoom }}</span>
         <small v-if="feature" data-test="feature">{{ feature }}</small>
       </div>
     </template>
@@ -81,23 +79,23 @@
         :index="index"
         @update:index="openRoom"
       />
-      <div class="view-bar bar" role="toolbar" :aria-label="$t('dungeon.view.label')">
-        <HudButton
-          class="flat"
-          :label="$t('dungeon.view.top')"
-          toggle
-          :on="top"
-          data-test="top"
-          @click="top = !top"
-          >{{ top ? '2D' : '3D' }}</HudButton
-        >
-        <HudButton
-          :icon="Focus2"
-          :label="$t('dungeon.view.reset')"
-          data-test="reset"
-          @click="scene?.reset()"
+      <div class="view-bar bar">
+        <MapCompass
+          v-if="mode === '3d'"
+          :turn="turn"
+          @north="scene?.faceNorth()"
+          @top="scene?.lookDown()"
         />
-        <FullButton v-model="full" />
+        <div class="row" role="toolbar" :aria-label="$t('dungeon.view.label')">
+          <HudButton
+            :icon="Focus2"
+            :label="$t('dungeon.view.reset')"
+            data-test="reset"
+            @click="scene?.reset()"
+          />
+          <ModeButton v-model="mode" data-test="mode" />
+          <FullButton v-model="full" />
+        </div>
       </div>
     </template>
     <template v-if="list && rooms" #default>
@@ -169,6 +167,9 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import { modelsAvailable } from '@/core/backend/models';
 import { loadDungeonModels } from '@/modules/items';
+import MapCompass from '@/shared/hud/MapCompass.vue';
+import { useMapMode } from '@/shared/hud/mapMode';
+import ModeButton from '@/shared/hud/ModeButton.vue';
 import LoadingNote from '@/shared/hud/LoadingNote.vue';
 import MapShell from '@/shared/hud/MapShell.vue';
 import { useFullView } from '@/shared/hud/useFullView';
@@ -184,6 +185,7 @@ import RoomBar from './RoomBar.vue';
 import RoomPanel from './RoomPanel.vue';
 import WikiCredit from './WikiCredit.vue';
 import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
+import { FIT_MIX, type FitMix } from './fitMix';
 import { RATS, type RatData, useRatText } from './useRatText';
 import { SceneModels } from './sceneModels';
 import { modelsShown, unseenShown } from './switches';
@@ -217,7 +219,7 @@ const versions = computed((): Version[] => {
 });
 const feature = computed(() => {
   const mine = versions.value.find(({ row }) => dungeonOf(row) === id.value);
-  return mine && text.featureText(mine);
+  return mine && mine.feature?.kind !== 'same' ? text.featureText(mine) : undefined;
 });
 
 // ---------- 房间 ----------
@@ -272,6 +274,7 @@ const rats = computed((): RatData | undefined => {
     : undefined;
 });
 provide(RATS, rats);
+provide(FIT_MIX, shallowRef<FitMix>());
 const page = computed(() => rats.value?.plan.page);
 const ratText = useRatText(() => rats.value);
 /** 正在看的几群怪：点了哪一行，或者点了图上的哪座炮台 */
@@ -320,6 +323,10 @@ const index = computed(() => {
   const number = Number(route.query.room);
   return Number.isInteger(number) && number >= 1 && number <= count ? number - 1 : undefined;
 });
+/** 只有一间的不写第几间 */
+const shownRoom = computed(() =>
+  index.value === undefined || rooms.value?.length === 1 ? undefined : text.roomName(index.value),
+);
 const room = computed(() => (index.value === undefined ? undefined : rooms.value?.[index.value]));
 const openRoom = (next: number | undefined) => {
   if (next === index.value) return;
@@ -376,12 +383,14 @@ const sideOpen = ref(true);
 const optionsOpen = ref(false);
 const hidden = ref<ReadonlySet<Kind>>(new Set());
 const rings = ref(true);
-const top = ref(false);
+/** 和星图记的是同一个 */
+const { chosen: mode } = useMapMode();
+/** 罗盘转了多少度 */
+const turn = ref(0);
 keepOnBack('dungeon.panel', panel);
 keepOnBack('dungeon.sideOpen', sideOpen);
 keepOnBack('dungeon.hidden', hidden);
 keepOnBack('dungeon.rings', rings);
-keepOnBack('dungeon.top', top);
 const full = useFullView(() => {
   const { value: open } = optionsOpen;
   optionsOpen.value = false;
@@ -481,6 +490,7 @@ onMounted(() => {
       },
       onRoom: openRoom,
       onEdge,
+      onTurn: (degrees) => (turn.value = degrees),
     },
     texts.value,
   );
@@ -503,12 +513,12 @@ onMounted(() => {
   watch(texts, (next) => scene.value?.setTexts(next));
   watch(picked, (next) => scene.value?.setPicked(next));
   watch(
-    [hidden, rings, top, unseenShown],
+    [hidden, rings, mode, unseenShown],
     () =>
       scene.value?.setOptions({
         hidden: unseenShown.value ? hidden.value : new Set([...hidden.value, 'unseen' as const]),
         rings: rings.value,
-        top: top.value,
+        mode: mode.value,
       }),
     { immediate: true },
   );
@@ -539,9 +549,12 @@ onBeforeUnmount(() => {
 }
 .bar {
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--s1);
 }
-.flat {
-  font-weight: 700;
+.row {
+  display: flex;
+  gap: var(--s1);
 }
 </style>

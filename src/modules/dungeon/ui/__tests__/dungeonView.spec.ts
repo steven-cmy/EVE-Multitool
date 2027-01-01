@@ -38,6 +38,8 @@ vi.mock('../dungeonScene', () => ({
     setPicked = (ids: number[]) => scene.calls.push(['picked', ...ids]);
     focus = (id: number) => scene.calls.push(['focus', id]);
     reset = () => scene.calls.push(['reset']);
+    faceNorth = () => scene.calls.push(['north']);
+    lookDown = () => scene.calls.push(['down']);
     dispose = () => scene.calls.push(['dispose']);
   },
 }));
@@ -269,6 +271,12 @@ it('只有一间的直接进去，没有总览，写错的房间号不管', asyn
   const { wrapper } = await mountAt(DungeonView, '/dungeons/102?room=9');
   expect(calls()).toEqual([['rooms', 1, 0], ['picked']]);
   expect(wrapper.find('.modes').exists()).toBe(false);
+  // 只有一间的哪里都不写第几间
+  for (const tab of ['room', 'rats', 'check', 'info']) {
+    await wrapper.get(`[data-test="panel-${tab}"]`).trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).not.toMatch(/Room \d/);
+  }
 });
 
 it('缩小到头再继续缩小回总览；提示过一会儿自己收起', async () => {
@@ -320,13 +328,30 @@ it('同名的其他版本写副本名和特征，自己的标题下面也写；�
   expect(invasion.wrapper.get('[role="tabpanel"]').text()).not.toMatch(/9 \/ 5|Anomaly level/);
 });
 
-it('开关种类、距离圈和俯视都交给画布', async () => {
+it('开关种类、距离圈和 2D 都交给画布；2D、3D 和星图记的是同一个，罗盘只在 3D 有', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
-  await wrapper.get('[data-test="top"]').trigger('click');
+  // 没选过时和星图一样从 2D 开始
+  expect(scene.options!.mode).toBe('2d');
+  expect(wrapper.find('[data-test="map-compass"]').exists()).toBe(false);
+  await wrapper.get('[data-test="mode"]').trigger('click');
+  expect(localStorage.getItem('map.view')).toBe('3d');
+  scene.events.onTurn(30);
+  await flushPromises();
+  calls();
+  const compass = wrapper.get('[data-test="map-compass"]');
+  expect(compass.html()).toContain('rotate(30 22 22)');
+  await compass.trigger('click');
+  await compass.trigger('click');
+  expect(calls()).toEqual([['north'], ['down']]);
   await wrapper.get('[data-test="options"]').trigger('click');
   await wrapper.get('[data-test="kind-sentry"]').trigger('click');
   await wrapper.get('[data-test="rings"]').trigger('click');
-  expect(scene.options).toEqual({ hidden: new Set(['sentry', 'unseen']), rings: false, top: true });
+  expect(scene.options).toEqual({
+    hidden: new Set(['sentry', 'unseen']),
+    rings: false,
+    mode: '3d',
+  });
+  localStorage.removeItem('map.view');
 });
 
 it('没有这个副本、读不到时说清楚；离开时拆掉画布', async () => {
@@ -351,6 +376,9 @@ it('总表：点一行去那一间，那一行亮；点图上的炮台，对应�
   expect(panel().get('[data-test="site-total"]').text()).toContain('9–12 NPCs');
   expect(panel().text()).toContain('Spawns when the last Boss is destroyed');
   expect(panel().findAll('[data-test="unchecked"]')).toHaveLength(1);
+  expect(panel().get('[data-test="site-total"] [data-test="worth"]').text()).toMatch(/\d/);
+  expect(panel().html()).toContain('data-cur="ISK/HP"');
+  expect(await helpOf(panel().get('[data-test="site-total"]'))).toContain('“Fit check”');
   // 一种也查不到数值的小计不写 0
   expect(panel().text()).toMatch(/0 NPCs · Stats unknown/i);
   expect(panel().get('[data-test="mark-scram"]').attributes('style')).toContain('background');

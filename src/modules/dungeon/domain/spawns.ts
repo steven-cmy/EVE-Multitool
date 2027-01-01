@@ -145,7 +145,7 @@ export const reach = ({ gun, missile }: NpcStats) =>
   Math.max(gun ? gun.range[0] + gun.range[1] : 0, missile?.range ?? 0);
 
 const DAMAGE = ['em', 'thermal', 'kinetic', 'explosive'] as const;
-export const byDamage = (values: Four, unit = 1): DamageValues =>
+export const byDamage = (values: Readonly<Four>, unit = 1): DamageValues =>
   Object.fromEntries(DAMAGE.map((key, i) => [key, values[i]! / unit])) as unknown as DamageValues;
 /** 三层加起来最不耐哪种伤害；差不到百分之一的算一样，四种都一样时没有 */
 export function weakest({ hp, resists }: NpcStats): (typeof DAMAGE)[number][] {
@@ -413,6 +413,60 @@ export function totals(groups: readonly Group[]): Totals {
   return out as unknown as Totals;
 }
 
+/** 换算成有效血量：各层的血量除以按伤害占比平均的承伤；不给占比就是血量 */
+export const effectiveHp = (stats: NpcStats, mix?: Readonly<Four>) =>
+  mix
+    ? sum(
+        stats.hp.map(
+          (points, layer) =>
+            points /
+            Math.max(
+              0.001,
+              sum(mix.map((part, i) => part * (1 - stats.resists[layer]![i]! / 100))),
+            ),
+        ),
+      )
+    : totalHp(stats);
+
+/** 没有写上限的当作这么多只 */
+const MANY = 1e6;
+/**
+ * 每一点血量值多少赏金，最低到最高。几种之一、数量不定时，血量和赏金要取同一种、同样多只，
+ * 所以不能拿两头的合计相除。一只都没有赏金时没有
+ */
+export function worth(groups: readonly Group[], mix?: Readonly<Four>): Range | undefined {
+  const terms = groups.flatMap(({ maybe, rats }) =>
+    rats.flatMap((rat) => {
+      const each = forms(rat).map((stats) => [stats.bounty, effectiveHp(stats, mix)] as const);
+      if (rat.friend || !rat.count || !each.length) return [];
+      const [least, most] = rat.count;
+      return [{ each, counts: [maybe ? 0 : least, Math.min(most, MANY)] }];
+    }),
+  );
+  /** 反复按现在的比值挑：每种怪取让合计最大（或最小）的那一种和只数，比值不变时就是最大（最小） */
+  const extreme = (sign: 1 | -1, start: number): number | undefined => {
+    let ratio = start;
+    for (let i = 0; i < 50; i++) {
+      let [isk, hp] = [0, 0];
+      for (const { each, counts } of terms) {
+        const picks = each.flatMap(([b, h]) => counts.map((n) => [b * n, h * n] as const));
+        const gain = ([b, h]: readonly [number, number]) => sign * (b - ratio * h);
+        const best = picks.reduce((a, b) => (gain(b) > gain(a) ? b : a));
+        isk += best[0];
+        hp += best[1];
+      }
+      if (!hp) return i ? ratio : undefined;
+      const next = isk / hp;
+      if (Math.abs(next - ratio) <= ratio * 1e-9) return next;
+      ratio = next;
+    }
+    return ratio;
+  };
+  const high = extreme(1, 0);
+  if (!high) return undefined;
+  return [extreme(-1, high)!, high];
+}
+
 export const GROUPINGS = ['wave', 'room', 'size'] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 export const SORTS = ['page', 'dps', 'hp', 'bounty'] as const;
@@ -432,7 +486,8 @@ export interface Section {
   /** 标题按第一群写：同一段里的波次都一样 */
   groups: Group[];
   lines: Line[];
-  totals: Totals;
+  /** 小计算哪些；按船级分时每一群只剩这一级的怪 */
+  counted: Group[];
 }
 
 /** 按船级分时从小到大 */
@@ -501,7 +556,7 @@ export function sections(groups: readonly Group[], by: Grouping, sort: Sort): Se
         size,
         groups: [...new Set(entries.map(({ group }) => group))],
         lines: linesOf(entries, sort),
-        totals: totals(entries.map(({ rat, group }) => ({ ...group, rats: [rat] }))),
+        counted: entries.map(({ rat, group }) => ({ ...group, rats: [rat] })),
       }));
   }
   const found = new Map<string, Group[]>();
@@ -525,7 +580,7 @@ export function sections(groups: readonly Group[], by: Grouping, sort: Sort): Se
       mine.flatMap((group) => group.rats.map((rat) => ({ rat, group }))),
       sort,
     ),
-    totals: totals(mine),
+    counted: mine,
   }));
 }
 

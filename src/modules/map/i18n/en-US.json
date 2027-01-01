@@ -666,7 +666,6 @@
       "label": "View",
       "selected": "Center on the selection and reset the view",
       "here": "Center on your character’s system",
-      "north": "Click: north up. Double-click: look straight down (Shift+Enter)",
       "busy": "Loading…",
       "failed": "Loading failed. Try again later."
     },

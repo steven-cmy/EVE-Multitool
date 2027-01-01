@@ -2,8 +2,8 @@
   <button
     type="button"
     class="compass"
-    :title="$t('map.where.north')"
-    :aria-label="$t('map.where.north')"
+    :title="$t('mapView.north')"
+    :aria-label="$t('mapView.north')"
     data-test="map-compass"
     @click="press"
     @keydown.shift.enter.prevent="emit('top')"
@@ -17,16 +17,16 @@
           d="M22 2v4"
           :transform="`rotate(${angle} 22 22)`"
         />
-        <image :href="gameIconUrl('north')" x="17" y="0" width="10" height="10" />
+        <image :href="north" x="17" y="0" width="10" height="10" />
       </g>
     </svg>
   </button>
 </template>
 
 <script setup lang="ts">
-import { gameIconUrl } from './gameIcons';
+import north from './north.png';
 
-/** 罗盘：箭头指北，单击转回北朝上，双击转到正上方俯视。星图和星系内地图共用 */
+/** 罗盘：箭头指北，单击转回北朝上，双击转到正上方俯视。星图、星系内地图和副本地图共用 */
 defineProps<{
   /** 视角转了多少度；北朝上时为 0 */
   turn: number;

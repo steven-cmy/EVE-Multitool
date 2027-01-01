@@ -92,7 +92,8 @@
       "likely": "很可能在此处",
       "candidates": "可能在其中一个箱子里",
       "drop": "没有箱子，推断为击毁目标后掉落",
-      "show": "在{room}标出 · {count} 个"
+      "show": "在{room}标出 · {count} 个",
+      "showHere": "在图上标出 · {count} 个"
     },
     "away": "离落点 {distance}",
     "deselect": "取消选中",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "视角",
-      "top": "俯视",
       "reset": "恢复视角"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "整个副本",
       "subtotal": "小计",
       "roomTotal": "{room}合计",
+      "worth": {
+        "hp": "赏金除以血量，不计抗性。在“{tab}”里算过一套装配后，改为按它的伤害计算 ISK/EHP。",
+        "ehp": "赏金除以有效血量，按装配“{fit}”的武器伤害占比（{damage}）计入怪的抗性；没有武器时按无人机。"
+      },
       "count": "{count} 只",
       "partial": "部分怪的数量或数值未知，未计入。",
       "roomUnknown": "房间未知",
@@ -373,7 +377,7 @@
       "less": "收起"
     },
     "anomaly": "异常等级",
-    "versionID": "副本编号 {id}",
+    "version": "版本 {number}",
     "help": "说明",
     "sourceShort": "数据来源：SDE、游戏客户端、EVE University Wiki",
     "legend": "红色实线圈是分散距离，红色虚线圈是警戒距离，绿色圈是离落点的距离。",

@@ -2,6 +2,7 @@ import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { getType, loadFittingIndexRows } from '@/core/sde';
 import type { Localized } from '@/core/sde/types';
 import { useSkillStore } from '@/modules/character';
+import { damageMix } from '@/modules/fitting/domain/damageMix';
 import { type DamageShares, SINGLE_DAMAGE } from '@/modules/fitting/domain/damageProfiles';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
@@ -37,6 +38,8 @@ export interface FitCheck {
   launchers: boolean;
   microwarp: boolean;
   run: (damage: DamageShares, neuts: readonly Neut[]) => Promise<FitCheckResult>;
+  /** 打出去的四种伤害各占几成；没有武器时按舱里的无人机，都没有时没有 */
+  mix: () => Promise<DamageShares | undefined>;
 }
 
 /** 选装配、读装配文字、准备计算；口径和装配窗口一样，不含放出的无人机 */
@@ -80,8 +83,8 @@ export async function openFitCheck(t: FitReading['t']) {
       fit.items.find(({ slot, type_id }) => slot.type === 'booster' && type_id === typeID)
         ?.booster_side_effects ??
       [];
-    const run: FitCheck['run'] = async (damage, neuts) => {
-      const request = await calcRequest(fit, {
+    const requestFor = (damage: DamageShares) =>
+      calcRequest(fit, {
         skillStore,
         skills: skillStore.skills,
         conditions,
@@ -90,6 +93,8 @@ export async function openFitCheck(t: FitReading['t']) {
         isStructureType,
         boosterSideEffects: sideEffects,
       });
+    const run: FitCheck['run'] = async (damage, neuts) => {
+      const request = await requestFor(damage);
       const { stats, threat } = await engine.calculate({
         ...request,
         validate: false,
@@ -97,12 +102,28 @@ export async function openFitCheck(t: FitReading['t']) {
       });
       return { stats, threat: threat! };
     };
+    /** 舱里有的都请求放出，超过限制的由引擎裁掉 */
+    const inBay = (bay: string) =>
+      fit.items
+        .filter(({ slot }) => slot.type === bay)
+        .map(({ type_id, quantity }) => ({ typeID: type_id, count: quantity ?? 1 }));
+    const mix: FitCheck['mix'] = async () => {
+      const { combat } = await engine.calculate({
+        ...(await requestFor([0.25, 0.25, 0.25, 0.25])),
+        drones: inBay('drone_bay'),
+        fighters: inBay('fighter_bay'),
+        validate: false,
+        combat: true,
+      });
+      return damageMix(combat?.weapons ?? []);
+    };
     return {
       ship: { typeID: fit.ship.type_id, name: ship?.name },
       turrets: high(TURRET_FITTED).length > 0,
       launchers: high(LAUNCHER_FITTED).length > 0,
       microwarp: medium(MICROWARPDRIVE).length > 0,
       run,
+      mix,
     };
   };
 

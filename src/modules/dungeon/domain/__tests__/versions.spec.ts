@@ -28,9 +28,9 @@ it('先用标题或建筑，再用数量；势力、等级分得出来就不写�
     versionsOf({ marks }, rows, self).map(({ row, feature }) => [row.id, feature?.kind]);
   const all = [
     [1, 'mark'],
-    [2, 'id'],
+    [2, 'same'],
     [3, 'counts'],
-    [4, 'id'],
+    [4, 'same'],
     [5, undefined],
   ];
   // 从哪一版看都是同一个写法

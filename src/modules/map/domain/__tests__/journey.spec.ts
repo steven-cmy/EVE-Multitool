@@ -1,6 +1,7 @@
 /** 从一个星系移到另一个：两边一起滑，途中不断开，连线转过去不跳 */
 import { expect, it } from 'vitest';
-import { journeyMs, planSlide, skyOnWay, slidePose, swing } from '../journey';
+import { planSlide, slidePose } from '@/shared/orbit/slide';
+import { journeyMs, skyOnWay, swing } from '../journey';
 
 const view = { width: 800, height: 600 };
 const steps = Array.from({ length: 101 }, (_, i) => i / 100);

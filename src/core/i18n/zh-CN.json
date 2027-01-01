@@ -476,6 +476,9 @@
     "enter": "全屏",
     "exit": "退出全屏"
   },
+  "mapView": {
+    "north": "单击转回北朝上，双击转到正上方俯视（Shift+Enter）"
+  },
   "sidePanel": {
     "hide": "收起面板",
     "show": "展开面板"

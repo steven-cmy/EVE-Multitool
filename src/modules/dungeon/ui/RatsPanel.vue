@@ -32,12 +32,19 @@
           />
         </label>
       </div>
-      <TotalLine :totals="all" :title="$t('dungeon.rats.total')" data-test="site-total" />
+      <TotalLine
+        :groups="groups"
+        :title="$t('dungeon.rats.total')"
+        explain
+        data-test="site-total"
+      />
       <template v-for="(section, i) in list" :key="section.key">
-        <h3 v-if="by !== 'size' && opens(i)">{{ roomOf(section) }}</h3>
-        <section class="section" data-test="section">
-          <strong v-if="by === 'size'">{{ sizeName(section.size) }}</strong>
-          <GroupHead v-else-if="by !== 'room'" :groups="section.groups" />
+        <h3 v-if="by !== 'size' && opens(i) && roomOf(section)">{{ roomOf(section) }}</h3>
+        <section class="wave" data-test="section">
+          <div v-if="by === 'size'" class="wave-head">
+            <strong>{{ sizeName(section.size) }}</strong>
+          </div>
+          <GroupHead v-else-if="by !== 'room'" class="wave-head" :groups="section.groups" />
           <ul>
             <RatRow
               v-for="line in section.lines"
@@ -48,12 +55,12 @@
               @pick="emit('pick', line.groups)"
             />
           </ul>
-          <TotalLine :totals="section.totals" :title="$t('dungeon.rats.subtotal')" />
+          <TotalLine :groups="section.counted" :title="$t('dungeon.rats.subtotal')" />
         </section>
         <TotalLine
-          v-if="by === 'wave' && closes(i)"
+          v-if="by === 'wave' && closes(i) && roomOf(section)"
           class="room-total"
-          :totals="roomTotals.get(place(section))!"
+          :groups="byRoom.get(place(section))!"
           :title="$t('dungeon.rats.roomTotal', { room: roomOf(section) })"
           data-test="room-total"
         />
@@ -61,8 +68,8 @@
     </template>
     <template v-if="data.plan.boxes.length">
       <h3>{{ $t('dungeon.rats.boxes') }}</h3>
-      <div v-for="(box, i) in data.plan.boxes" :key="i" class="section">
-        <p>
+      <div v-for="(box, i) in data.plan.boxes" :key="i" class="wave">
+        <p class="wave-head">
           <strong>{{ box.name }}</strong> <span class="muted">{{ roomOf(box) }}</span>
         </p>
         <DropList :drops="box.drops" />
@@ -83,7 +90,6 @@ import {
   sections,
   type Sort,
   SORTS,
-  totals,
 } from '../domain/spawns';
 import DropList from './DropList.vue';
 import GroupHead from './GroupHead.vue';
@@ -92,6 +98,7 @@ import TotalLine from './TotalLine.vue';
 import HelpHint from '@/shared/ui/HelpHint.vue';
 import WikiCredit from './WikiCredit.vue';
 import { RATS, useRatText } from './useRatText';
+import './waves.css';
 import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 总表：这个副本会刷的所有怪，按波次、房间或船级分组 */
@@ -129,13 +136,12 @@ const controls = computed(() => [
 ]);
 const groups = computed(() => data.value?.plan.groups ?? []);
 const list = computed(() => sections(groups.value, by.value, sort.value));
-const all = computed(() => totals(groups.value));
 const place = ({ room, place: name }: Pick<Section, 'room' | 'place'>) => `${room ?? name ?? '?'}`;
-const roomTotals = computed(() => {
+const byRoom = computed(() => {
   const rooms = new Map<string, Group[]>();
   for (const group of groups.value)
     rooms.set(place(group), [...(rooms.get(place(group)) ?? []), group]);
-  return new Map([...rooms].map(([key, mine]) => [key, totals(mine)]));
+  return rooms;
 });
 const at = (i: number) => (list.value[i] ? place(list.value[i]) : undefined);
 /** 这一段是不是这间的第一段、最后一段；整间只有一段时不用再写一遍合计 */
@@ -166,11 +172,6 @@ ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s2);
   margin-bottom: var(--s2);
-}
-.section {
-  margin-bottom: var(--s4);
-  padding-left: var(--s2);
-  border-left: 2px solid var(--line);
 }
 .room-total {
   border-top: 1px solid var(--line);

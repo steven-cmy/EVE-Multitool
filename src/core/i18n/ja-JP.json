@@ -476,6 +476,9 @@
     "enter": "全画面",
     "exit": "全画面を終了"
   },
+  "mapView": {
+    "north": "クリックで北を上に、ダブルクリックで真上から見る（Shift+Enter）"
+  },
   "sidePanel": {
     "hide": "パネルを閉じる",
     "show": "パネルを開く"

@@ -7,8 +7,10 @@ import {
   type Camera,
   cameraAxes,
   clipNear,
+  compassTurn,
   depthIn,
   distance,
+  dot,
   focalLength,
   scale,
   subtract,
@@ -20,6 +22,17 @@ import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { MapZoom } from '@/shared/orbit/mapZoom';
 import { attachMapPointer } from '@/shared/orbit/pointer';
+import {
+  drawGhost,
+  type Ghost,
+  ghostOf,
+  planSlide,
+  slidCamera,
+  type Slide,
+  type SlidePose,
+  slidePose,
+} from '@/shared/orbit/slide';
+import type { MapMode } from '@/shared/route/types';
 import type { Gate, Kind, Room, Thing } from '../domain/data';
 import { thingsIn } from '../domain/data';
 import {
@@ -47,6 +60,8 @@ export interface SceneEvents {
   onRoom: (index: number) => void;
   /** 单间缩小到头后还在缩小：0 到 1，1 是该回总览了；离开这一头时没有 */
   onEdge: (share: number | undefined) => void;
+  /** 视角转了多少度，给罗盘；北朝上时为 0 */
+  onTurn: (degrees: number) => void;
 }
 /** 画面上写的字；换语言时整套换掉 */
 export interface SceneTexts {
@@ -78,8 +93,8 @@ export interface SceneOptions {
   hidden: ReadonlySet<Kind>;
   /** 距离圈 */
   rings: boolean;
-  /** 从正上方看，不能旋转 */
-  top: boolean;
+  /** 2D 从正上方看，拖动是平移，不能旋转 */
+  mode: MapMode;
 }
 
 interface Drawn {
@@ -106,7 +121,7 @@ const SPAWN_DOT = 13;
 /** 图上的能力图标（像素） */
 const MARK = 14;
 const BACKGROUND = '#0b0f16';
-const OPEN: Angle = { yaw: 0.5, pitch: 0.62, flat: 0 };
+const OPEN: Angle = { yaw: 0, pitch: 0.62, flat: 0 };
 const ABOVE: Angle = { yaw: 0, pitch: Math.PI / 2, flat: 1 };
 const NEAREST = 1500;
 /** 画模型时可以靠得更近：信标只有二十多米 */
@@ -116,6 +131,8 @@ const MARK_SHARE = 0.4;
 /** 最远拉到刚好放下时的几倍 */
 const FARTHEST = 1.7;
 const FLY_MS = 380;
+/** 从一间滑到另一间 */
+const SLIDE_MS = 700;
 const PICK_RADIUS = 13;
 const CIRCLE = 72;
 /** 淡显的种类 */
@@ -145,6 +162,9 @@ export class DungeonScene {
   private view = { width: 1, height: 1 };
   private camera: Camera = { target: [0, 0, 0], ...OPEN, distance: 1e5 };
   private flight?: { from: Camera; to: Camera; start: number; then?: () => void };
+  /** 正在从上一间滑过来；镜头已经是这一间的，只是画的时候挪开 */
+  private sliding?: { slide: Slide; ghost: Ghost; start: number };
+  private turned?: number;
   private rooms: Room[] = [];
   private places: Vec3[] = [];
   private frames: Frame[] = [];
@@ -152,7 +172,7 @@ export class DungeonScene {
   private home: Camera = this.camera;
   /** 正在看第几间；没有就是总览 */
   private index?: number;
-  private options: SceneOptions = { hidden: new Set(), rings: true, top: false };
+  private options: SceneOptions = { hidden: new Set(), rings: true, mode: '3d' };
   private models?: SceneModels;
   /** 这一帧画成模型的：编号 → 画面上的半径 */
   private sizes: ReadonlyMap<number, number> = new Map();
@@ -237,22 +257,30 @@ export class DungeonScene {
     this.places = roomPlaces(rooms);
     this.frames = rooms.map(roomFrame);
     this.index = index;
+    this.sliding = undefined;
     this.models?.renew();
     this.jump(this.settle());
   }
 
   /** 进一间，或回总览（不给） */
   show(index: number | undefined) {
-    if (index === this.index) return;
+    const entering = !!this.flight?.then;
+    if (index === this.index && !entering) return;
     const from = this.index;
+    const slide = this.slideTo(from, index);
+    const ghost = slide && ghostOf(this.canvas, slide);
+    this.sliding = undefined;
     this.models?.renew();
     this.hovered = this.hoveredRoom = undefined;
     if (this.motion?.matches) {
       this.index = index;
       return this.jump(this.settle());
     }
+    // 没转过的换成那边自己的角度，转过的照旧
+    const untouched = this.angle.yaw === this.level.yaw && this.angle.pitch === this.level.pitch;
+    const angle = untouched ? this.levelOf(index) : this.angle;
     const near = (room: number): Camera =>
-      fitCamera([this.places[room]!], this.angle, this.view, { margin: RING * 0.8, least: 0 });
+      fitCamera([this.places[room]!], angle, this.view, { margin: RING * 0.8, least: 0 });
     if (index !== undefined && from === undefined) {
       // 靠近这一间，圈正好放满画面时换成真实坐标
       this.fly(near(index), () => {
@@ -263,16 +291,60 @@ export class DungeonScene {
     }
     if (index === undefined && from !== undefined) this.camera = near(from);
     this.index = index;
-    const next = this.settle(this.angle);
-    if (index === undefined) this.fly(next);
-    else this.jump(next);
+    const next = this.settle(angle);
+    if (index === undefined) return this.fly(next);
+    this.jump(next);
+    if (slide && ghost) this.sliding = { slide, ghost, start: performance.now() };
+  }
+
+  /** 从一间到另一间往哪边滑：按总览里两间的方向 */
+  private slideTo(from: number | undefined, to: number | undefined): Slide | undefined {
+    if (from === undefined || to === undefined || this.motion?.matches) return undefined;
+    const way = subtract(this.places[to]!, this.places[from]!);
+    const toward = (camera: Camera): Spot => {
+      const { right, up } = cameraAxes(camera);
+      return [dot(way, right), -dot(way, up)];
+    };
+    const seen = toward(this.camera);
+    // 正对着看过去时没有左右上下，按俯视的方向
+    const level = Math.hypot(...seen) > Math.hypot(...way) * 1e-3;
+    return planSlide(level ? seen : toward({ ...this.camera, ...ABOVE }), this.view);
+  }
+
+  /** 到了就结束；没到，这一帧挪到哪里 */
+  private stepSlide(): SlidePose | undefined {
+    const { sliding } = this;
+    if (!sliding) return undefined;
+    const t = (performance.now() - sliding.start) / SLIDE_MS;
+    if (t < 1) return slidePose(sliding.slide, t);
+    this.sliding = undefined;
+    return undefined;
   }
 
   setOptions(options: SceneOptions) {
-    const turned = options.top !== this.options.top;
+    const turned = options.mode !== this.options.mode;
     this.options = options;
-    if (turned) this.fly(this.settle());
+    if (turned) this.turn(this.level);
     this.draw();
+  }
+
+  /** 只转角度，焦点和远近不变 */
+  private turn(angle: Partial<Angle>) {
+    const { flight } = this;
+    // 正在进一间：先进去
+    if (flight?.then) {
+      this.flight = undefined;
+      flight.then();
+    } else this.finishFlight();
+    this.fly({ ...this.camera, ...angle });
+  }
+  /** 转回北朝上 */
+  faceNorth() {
+    this.turn({ yaw: 0 });
+  }
+  /** 转到正上方，北朝上 */
+  lookDown() {
+    this.turn({ yaw: 0, pitch: Math.PI / 2 });
   }
 
   /** 不给就只画图标；换掉的由调用的一方释放 */
@@ -292,7 +364,8 @@ export class DungeonScene {
     // 还没动过镜头的，重新取景把圈放进来
     const untouched = (this.flight?.to ?? this.camera) === this.home;
     this.rats = rats;
-    if (untouched && this.index !== undefined && this.rooms.length) this.jump(this.settle());
+    if (untouched && this.index !== undefined && this.rooms.length)
+      this.jump(this.settle(this.angle));
     for (const code of new Set([...rats.marks.values()].flat())) {
       if (this.abilityIcons.has(code)) continue;
       void abilityImage(code)
@@ -332,12 +405,18 @@ export class DungeonScene {
     return { yaw, pitch, flat };
   }
 
+  /** 刚打开时的角度 */
+  private get level(): Angle {
+    return this.levelOf(this.index);
+  }
+  private levelOf(index: number | undefined): Angle {
+    if (this.options.mode === '2d') return ABOVE;
+    return index === undefined ? { ...OPEN, yaw: clearYaw(this.places, OPEN) } : OPEN;
+  }
+
   /** 重算刚打开时的镜头；不给角度就用默认的 */
-  private settle(angle?: Angle): Camera {
-    const { index, places, rooms, options, view } = this;
-    const from: Angle =
-      angle ??
-      (options.top ? ABOVE : index === undefined ? { ...OPEN, yaw: clearYaw(places, OPEN) } : OPEN);
+  private settle(from: Angle = this.level): Camera {
+    const { index, places, rooms, view } = this;
     this.home =
       index === undefined
         ? fitCamera(places, from, view, { margin: RING * 1.3, least: RING * 2 })
@@ -396,6 +475,19 @@ export class DungeonScene {
     this.flight = undefined;
     this.zooming.stop();
     this.zooming.release();
+  }
+
+  /** 移动途中又有操作：直接到位；只是在转角度的停在转到的地方，不跳 */
+  private finishFlight() {
+    const { flight } = this;
+    this.flight = undefined;
+    if (!flight) return;
+    const { from, to } = flight;
+    const turning =
+      from.distance === to.distance &&
+      from.flat === to.flat &&
+      from.target.every((value, i) => value === to.target[i]);
+    if (!turning) this.camera = to;
   }
 
   private fly(to: Camera, then?: () => void) {
@@ -463,7 +555,9 @@ export class DungeonScene {
     this.pointers.set(event.pointerId, this.local(event));
     this.pinchBegins = this.pointers.size === 2;
     // 正在进一间时不打断
-    if (!this.flight?.then) this.land();
+    if (this.flight?.then) return;
+    this.finishFlight();
+    this.land();
   };
 
   private pointerMove = (event: PointerEvent) => {
@@ -483,7 +577,7 @@ export class DungeonScene {
         this.pinchBegins = false;
         this.zoomBy(was / is);
       }
-    } else if (this.options.top || event.buttons & 6 || event.shiftKey) this.pan(dx, dy);
+    } else if (this.options.mode === '2d' || event.buttons & 6 || event.shiftKey) this.pan(dx, dy);
     else this.rotate(dx, dy);
     this.draw();
   };
@@ -504,7 +598,8 @@ export class DungeonScene {
 
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
-    if (this.flight) return;
+    if (this.flight?.then) return;
+    this.finishFlight();
     this.zooming.wheel(event);
   };
 
@@ -512,12 +607,13 @@ export class DungeonScene {
     const key = mapKey(event);
     if (!key) return;
     event.preventDefault();
-    if (this.flight) return;
+    if (this.flight?.then) return;
+    this.finishFlight();
     if ('zoom' in key) return this.zooming.key(key.zoom, event.repeat);
     this.zooming.stop();
     this.zooming.release();
     const [dx, dy] = key.move;
-    if (this.options.top) this.pan(-dx * KEY_PAN, -dy * KEY_PAN);
+    if (this.options.mode === '2d') this.pan(-dx * KEY_PAN, -dy * KEY_PAN);
     else this.rotate(dx * KEY_TURN, dy * KEY_TURN);
     this.draw();
   };
@@ -583,8 +679,18 @@ export class DungeonScene {
     c.fillRect(0, 0, this.view.width, this.view.height);
     this.drawn = [];
     if (!this.rooms.length) return;
-    if (this.index === undefined) this.paintAll();
-    else this.paintRoom(this.rooms[this.index]!);
+    const turned = Math.round(compassTurn(this.camera));
+    if (turned !== this.turned) this.events.onTurn((this.turned = turned));
+    if (this.index === undefined) return this.paintAll();
+    const room = this.rooms[this.index]!;
+    const step = this.stepSlide();
+    if (!step) return this.paintRoom(room);
+    const { camera } = this;
+    drawGhost(c, this.sliding!.ghost, step.old, this.view);
+    this.camera = slidCamera(camera, step.next, this.view);
+    this.paintRoom(room);
+    this.camera = camera;
+    this.draw();
   }
 
   private get near(): number {
@@ -930,7 +1036,7 @@ export class DungeonScene {
 
   /** 从要紧的东西垂到落点那个高度，看得出高低 */
   private paintStems([, height]: Vec3) {
-    if (this.options.top) return;
+    if (this.options.mode === '2d') return;
     for (const { thing } of this.drawn) {
       const { at, kind, id } = thing!;
       if (FAINT[kind] || kind === 'ore' || Math.abs(at[1] - height) < LEVEL) continue;

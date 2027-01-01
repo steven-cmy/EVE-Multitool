@@ -38,7 +38,13 @@ vi.mock('@/modules/fitting/domain/engine/client', () => ({
     init: async () => undefined,
     calculate: async (request: CalcRequest) => {
       state.asked.push(request);
-      return { stats: {}, threat: { warpStatus: 0, resistances: {} } };
+      return {
+        stats: {},
+        threat: { warpStatus: 0, resistances: {} },
+        ...(request.combat && {
+          combat: { weapons: [{ kind: 'drone', volley: [0, 30, 10, 0], cycle: 1000, delay: 0 }] },
+        }),
+      };
     },
   }),
 }));
@@ -83,4 +89,14 @@ it('已保存的里不列建筑', async () => {
   library.save('Citadel', fitOf(35832));
   const tool = await openFitCheck((key) => key);
   expect(tool.saved().map(({ name }) => name)).toEqual(['Ship']);
+});
+
+it('四种伤害的占比：舱里的无人机都请求放出', async () => {
+  const tool = await openFitCheck((key) => key);
+  const check = await tool.prepare({
+    name: '',
+    fit: fitOf(626, [{ ...item(2446, 'drone_bay'), quantity: 5 }]),
+  });
+  expect(await check.mix()).toEqual([0, 0.75, 0.25, 0]);
+  expect((state.asked as CalcRequest[])[0]!.drones).toEqual([{ typeID: 2446, count: 5 }]);
 });

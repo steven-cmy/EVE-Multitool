@@ -92,7 +92,8 @@
       "likely": "Very likely in here.",
       "candidates": "Several containers are possible.",
       "drop": "No container found; it probably drops from the destroyed target.",
-      "show": "Show in {room} · {count}"
+      "show": "Show in {room} · {count}",
+      "showHere": "Show on the map · {count}"
     },
     "away": "{distance} from the landing point",
     "deselect": "Deselect",
@@ -113,7 +114,6 @@
     },
     "view": {
       "label": "View",
-      "top": "Top view",
       "reset": "Reset view"
     },
     "sources": {
@@ -158,6 +158,10 @@
       "total": "Whole site",
       "subtotal": "Subtotal",
       "roomTotal": "{room} total",
+      "worth": {
+        "hp": "Bounty divided by HP, resistances not counted. After you run a fit in “{tab}”, this becomes ISK/EHP for its damage.",
+        "ehp": "Bounty divided by effective HP: NPC resistances are applied against the weapon damage of “{fit}” ({damage}), or its drones if it has no weapons."
+      },
       "count": "{count} NPCs",
       "partial": "Some counts or stats are unknown and not included.",
       "roomUnknown": "Room not matched",
@@ -373,7 +377,7 @@
       "less": "Show less"
     },
     "anomaly": "Anomaly level",
-    "versionID": "Site ID {id}",
+    "version": "Version {number}",
     "help": "Explanation",
     "sourceShort": "Sources: SDE, game client, EVE University Wiki",
     "legend": "Solid red rings show the spread, dashed red rings the aggression range, green rings the distance from the landing point.",
