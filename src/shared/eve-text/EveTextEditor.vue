@@ -154,19 +154,18 @@
       <span class="minify">
         <ToolButton
           :label="
-            small.saved
-              ? $t('eveText.minifySaves', { count: number(small.saved) })
-              : $t('eveText.minifyNone')
+            saved ? $t('eveText.minifySaves', { count: number(saved) }) : $t('eveText.minifyNone')
           "
-          :disabled="!small.saved"
+          :on="short"
+          :disabled="!saved && !short"
           data-test="minify"
-          @click="minify"
+          @click="short = !short"
           >{{ $t('eveText.minify')
-          }}<span v-if="small.saved" class="saves">−{{ number(small.saved) }}</span></ToolButton
+          }}<span v-if="saved" class="saves">−{{ number(saved) }}</span></ToolButton
         >
         <HelpHint :label="$t('eveText.minifyAbout')">
           <p>{{ $t('eveText.minifyHelp') }}</p>
-          <p>{{ $t('eveText.minifyWhy') }}</p>
+          <p>{{ $t(spec.nested ? 'eveText.minifyNested' : 'eveText.minifyFlat') }}</p>
         </HelpHint>
       </span>
     </div>
@@ -237,7 +236,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { closeHistory, redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
+import { redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
 import { TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { outboundHref } from '@/shared/link/outbound';
@@ -270,7 +269,7 @@ import {
 import { linkColor, type EveLink } from './links';
 import { FONT_FAMILY, loadFonts, measureText } from './measure';
 import { URL_COLOR, cssColor, rememberColor } from './palette';
-import { minifyText } from './minify';
+import { minifyMarkup, outputFor } from './minify';
 import { alignColumns, gradientLines } from './shape';
 import { MOTD_PINK, markupFor, useSpec, type MotdDefault, type UseId } from './uses';
 import { createEditor, extraKey, readMarkup } from './view';
@@ -290,6 +289,8 @@ const props = withDefaults(
   }>(),
   { motdDefault: 'white', mode: 'full' },
 );
+/** 复制出去的原文压缩；画面和编辑的内容不变 */
+const short = defineModel<boolean>('short', { default: false });
 const emit = defineEmits<{ change: [text: EveText]; dropped: [formats: DroppedFormat[]] }>();
 
 const { t, locale } = useI18n();
@@ -306,7 +307,12 @@ const place = ref<HTMLElement>();
 let view: EditorView | undefined;
 const state = shallowRef<EditorState>();
 const text = shallowRef(props.initial);
-const markup = computed(() => markupFor(text.value, props.use, props.motdDefault));
+const markup = computed(() => outputFor(text.value, props.use, props.motdDefault, short.value));
+const saved = computed(
+  () =>
+    markupLength(markupFor(text.value, props.use, props.motdDefault)) -
+    markupLength(minifyMarkup(text.value, props.use, props.motdDefault)),
+);
 const unformatted = computed(() => isUnformatted(text.value));
 const hasSelection = computed(() => !!state.value && !state.value.selection.empty);
 const current = computed(() =>
@@ -439,10 +445,11 @@ const gradientChange = (s: EditorState) =>
   rewriteLines(s, (lines) => gradientLines(lines, gradient.from, gradient.to));
 const gradientCost = computed(() => {
   if (!open.gradient || !state.value || !hasSelection.value) return 0;
-  const after = markupFor(
+  const after = outputFor(
     fromDocument(gradientChange(state.value).doc),
     props.use,
     props.motdDefault,
+    short.value,
   );
   return markupLength(after) - markupLength(markup.value);
 });
@@ -458,20 +465,6 @@ async function applyAlign() {
   open.align = false;
   await loadFonts();
   run((s) => rewriteLines(s, (lines) => alignColumns(lines, measureText, rightFirst.value), true));
-}
-
-// ---------- 压缩 ----------
-
-const small = computed(() => minifyText(text.value, props.use, props.motdDefault));
-/** 只少了行尾的空格，光标和选中的位置大致照旧 */
-function minify() {
-  const { text: next } = small.value;
-  run((s) => {
-    // 单独算一步撤销，不和刚打的字并在一起
-    const tr = closeHistory(replaceDocument(s, next));
-    const at = (pos: number) => tr.doc.resolve(Math.min(pos, tr.doc.content.size));
-    return tr.setSelection(TextSelection.between(at(s.selection.anchor), at(s.selection.head)));
-  });
 }
 
 // ---------- 查找替换 ----------

@@ -100,6 +100,7 @@
       <EveTextEditor
         :key="editorKey"
         ref="editor"
+        v-model:short="draft.short"
         :initial="draft.text"
         :use="draft.use"
         :width="width ?? spec.width"
@@ -209,7 +210,8 @@ import {
 import ToolButton from '@/shared/eve-text/ToolButton.vue';
 import { returnText, takeTextForEditor } from '@/shared/eve-text/handoff';
 import { loadFonts, measureText } from '@/shared/eve-text/measure';
-import { markupFor, markupUnlessSame, useIds, useSpec, type UseId } from '@/shared/eve-text/uses';
+import { outputFor } from '@/shared/eve-text/minify';
+import { markupUnlessSame, useIds, useSpec, type UseId } from '@/shared/eve-text/uses';
 import { readMarkup } from '@/shared/eve-text/view';
 import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import {
@@ -296,7 +298,7 @@ function save() {
   if (result.kind === 'copied') notice.value = t('textEditor.copiedDraft');
 }
 watch(
-  () => [draft.text, draft.name, draft.use, draft.motdDefault],
+  () => [draft.text, draft.name, draft.use, draft.motdDefault, draft.short],
   () => {
     if (switching) return;
     dirty = true;
@@ -368,7 +370,7 @@ watch(
 );
 const asViewed = ref(false);
 
-const markup = computed(() => markupFor(draft.text, draft.use, draft.motdDefault));
+const markup = computed(() => outputFor(draft.text, draft.use, draft.motdDefault, draft.short));
 const used = computed(() => (empty.value ? 0 : markupLength(markup.value)));
 const visible = computed(() => visibleLength(draft.text));
 const over = computed(() => used.value > spec.value.limit);
@@ -414,7 +416,11 @@ function bringBack() {
   if (!from) return;
   save();
   keepOrigin(undefined);
-  void returnText(router, from.back, markupUnlessSame(from.markup, draft.text, from.use));
+  void returnText(
+    router,
+    from.back,
+    draft.short ? markup.value : markupUnlessSame(from.markup, draft.text, from.use),
+  );
 }
 onMounted(() => {
   const arrived = takeTextForEditor();

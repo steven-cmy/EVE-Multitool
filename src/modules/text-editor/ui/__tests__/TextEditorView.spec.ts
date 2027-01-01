@@ -132,7 +132,7 @@ describe('文本编辑器页面', () => {
   });
 });
 
-it('压缩按钮写出能省多少，按了字数变少，还能撤销', async () => {
+it('压缩按钮写出能省多少，按下后字数变少、文字不变，再按恢复，草稿记住', async () => {
   const page = open();
   const editor = page.findComponent(EveTextEditor);
   const green = { text: '乙', color: '#ff00ff00' };
@@ -148,8 +148,10 @@ it('压缩按钮写出能省多少，按了字数变少，还能撤销', async (
   await button.trigger('click');
   await flushPromises();
   expect(used()).toBe(before - saved);
-  expect(button.attributes('disabled')).toBeDefined();
-  await page.find('[aria-label="撤销"]').trigger('click');
+  expect(page.find('.et-content').text()).toBe('乙 乙');
+  await new Promise((done) => setTimeout(done, 450));
+  expect(listDrafts()[0]!.short).toBe(true);
+  await button.trigger('click');
   await flushPromises();
   expect(used()).toBe(before);
   page.unmount();

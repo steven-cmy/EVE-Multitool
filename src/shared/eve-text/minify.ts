@@ -14,14 +14,17 @@ import { defaultColorFor, markupFor, useSpec, type MotdDefault, type UseId } fro
 /**
  * 省字数：只动看不出来的格式。
  *
- * 客户端保存时会把文字重写成一段接一段、不嵌套的 `<font size color>`（抽查的公开介绍没有例外），
- * 所以嵌套、省略属性、缩短颜色都留不下来，能省的只有标签的个数：
+ * 先去掉看不出来的格式，减少标签的个数：
  * - 空格和换行没有笔画，颜色跟着前后的字走，就不用单独成段。带下划线或链接的空格看得见，不动；
  * - 中日韩文字、制表线和链接加不加粗画出来一样（依据游戏截图，预览也这样画），粗体跟着前面走。
  *   这些字 EVE Sans 里没有，用的是只有一种粗细的字体。别处的空格加粗会变宽，不动；
  * - 行尾的空格不显示，去掉；
  * - 开头空的 `<font>` 里没有字，去掉。
  * 字号会改变空格的宽度和行高，斜体看得出来，都不动。
+ *
+ * 再用嵌套的 `<font>`（`UseSpec.nested`）：客户端保存后会改写成一段接一段、不嵌套的写法，
+ * 但频道 MOTD 的上限在提交时按原文检查，改写后变长不受影响。实测改写前后每个字的字号、颜色、
+ * 粗体和链接都一致。别的用途没有试过。网址里的 %XX 不能换成汉字：客户端会把那个链接改成红色。
  */
 
 interface Atom {
@@ -150,18 +153,100 @@ const firstFont = (text: EveText, use: UseId, motdDefault: MotdDefault): EveText
   };
 };
 
-/** 压缩后的文字和省下的字符数；省不了时原样返回 */
-export function minifyText(
+const SEGMENT = /<font size="(\d+)" color="(#[0-9a-f]{8})">(.*?)<\/font>/gs;
+
+interface Segment {
+  size: string;
+  color: string;
+  body: string;
+}
+const openFont = ({ size, color }: Omit<Segment, 'body'>) =>
+  `<font size="${size}" color="${color}">`;
+const inner = (color: string, body: string) => `<font color="${color}">${body}</font>`;
+
+/**
+ * 字号相同的几段放进同一个 `<font>`，颜色不同的在里面另写颜色。逐段往后算：到这一段为止、
+ * 外层是某种颜色时最短多长，这一段要么留在原来的外层里，要么另开一个。
+ */
+function nest(flat: string): string {
+  const segments: Segment[] = [...flat.matchAll(SEGMENT)].map(([, size, color, body]) => ({
+    size: size!,
+    color: color!,
+    body: body!,
+  }));
+  // 有字不在标签里就不动
+  const covered = segments.reduce((sum, s) => sum + `${openFont(s)}${s.body}</font>`.length, 0);
+  if (!segments.length || covered !== flat.length) return flat;
+  interface Step {
+    cost: number;
+    /** 外层从这一段开始 */
+    opened: boolean;
+  }
+  const steps: Map<string, Step>[] = [];
+  /** 到每一段为止最短时的外层颜色 */
+  const best: string[] = [];
+  const INNER = inner('#00000000', '').length;
+  for (let start = 0; start < segments.length;) {
+    const { size } = segments[start]!;
+    let stop = start;
+    while (segments[stop]?.size === size) stop++;
+    const colors = new Set(segments.slice(start, stop).map(({ color }) => color));
+    const outer = openFont({ size, color: '#00000000' }).length + '</font>'.length;
+    for (let i = start; i < stop; i++) {
+      const before = i ? steps[i - 1]!.get(best[i - 1]!)!.cost : 0;
+      const step = new Map<string, Step>();
+      let least = Infinity;
+      for (const color of colors) {
+        const stay = i > start ? steps[i - 1]!.get(color)!.cost : Infinity;
+        const opened = before + outer < stay;
+        const cost = (opened ? before + outer : stay) + (segments[i]!.color === color ? 0 : INNER);
+        step.set(color, { cost, opened });
+        if (cost < least) {
+          least = cost;
+          best[i] = color;
+        }
+      }
+      steps.push(step);
+    }
+    start = stop;
+  }
+
+  const parts: string[] = [];
+  let color = lastOf(best)!;
+  let closing = true;
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const { size, color: own, body } = segments[i]!;
+    const { opened } = steps[i]!.get(color)!;
+    if (closing) parts.push('</font>');
+    parts.push(own === color ? body : inner(own, body));
+    if (opened) parts.push(openFont({ size, color }));
+    if (opened && i) color = best[i - 1]!;
+    closing = opened;
+  }
+  return parts.reverse().join('');
+}
+
+/** 压缩后的原文；省不了时和 `markupFor` 一样 */
+export function minifyMarkup(
   text: EveText,
   use: UseId,
   motdDefault: MotdDefault = 'white',
-): { text: EveText; saved: number } {
-  const same = { text, saved: 0 };
+): string {
+  const plain = markupFor(text, use, motdDefault);
+  const { motd, nested } = useSpec(use);
   const next = simplify(text);
   next.base = firstFont(next, use, motdDefault);
   // MOTD 全文没有格式时会变成粉色，不能把仅有的格式省掉
-  if (useSpec(use).motd && isUnformatted(next) !== isUnformatted(text)) return same;
-  const length = (value: EveText) => markupLength(markupFor(value, use, motdDefault));
-  const saved = length(text) - length(next);
-  return saved > 0 ? { text: next, saved } : same;
+  const keeps = !motd || isUnformatted(next) === isUnformatted(text);
+  const flat = keeps ? markupFor(next, use, motdDefault) : plain;
+  const short = nested ? nest(flat) : flat;
+  return markupLength(short) < markupLength(plain) ? short : plain;
 }
+
+/** 复制或写进游戏的原文，按用户选的压不压缩 */
+export const outputFor = (
+  text: EveText,
+  use: UseId,
+  motdDefault: MotdDefault,
+  short: boolean,
+): string => (short ? minifyMarkup : markupFor)(text, use, motdDefault);

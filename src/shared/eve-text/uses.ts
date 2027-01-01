@@ -17,6 +17,8 @@ export interface UseSpec {
   width: number;
   /** 全文没有格式时游戏显示成系统消息的粉色；有一处格式，其余就变成白色 */
   motd?: boolean;
+  /** 上限在提交时按原文检查，可以用嵌套的标签省字数；实测过的才写 */
+  nested?: boolean;
   /** 查看页把 showinfo 链接画成正文的颜色 */
   viewPage?: boolean;
 }
@@ -28,7 +30,7 @@ export const USES = {
   bio: { ...BIO, limit: 2500, limitKind: 'exact', viewPage: true },
   corporation: { ...BIO, limit: 4000, limitKind: 'about' },
   bulletin: { ...BIO, limit: 4000, limitKind: 'exact' },
-  channelMotd: { ...MOTD, limit: 4000, limitKind: 'about' },
+  channelMotd: { ...MOTD, nested: true, limit: 4000, limitKind: 'about' },
   fleetMotd: { ...MOTD, limit: 4000, limitKind: 'unknown' },
   mail: { ...BIO, limit: 10000, limitKind: 'exact' },
   fitting: { ...BIO, limit: 500, limitKind: 'exact', background: '#040505', width: 376 },

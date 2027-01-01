@@ -11,6 +11,8 @@ export interface Draft {
   name: string;
   use: UseId;
   motdDefault: MotdDefault;
+  /** 复制出去的原文压缩 */
+  short: boolean;
   text: EveText;
   updated: number;
   /** 每存一次换一个，用来发现别的标签页改过 */
@@ -55,6 +57,7 @@ export function readDraft(id: string): Draft | undefined {
       name: typeof value.name === 'string' ? value.name : '',
       use: value.use,
       motdDefault: value.motdDefault === 'pink' ? 'pink' : 'white',
+      short: value.short === true,
       text: value.text,
       updated: Number(value.updated) || 0,
       rev: String(value.rev),
@@ -86,6 +89,7 @@ export const newDraft = (use: UseId, text: EveText): Draft => ({
   name: '',
   use,
   motdDefault: 'white',
+  short: false,
   text,
   updated: 0,
   rev: '',
