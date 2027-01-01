@@ -230,6 +230,12 @@
     "source": "Quelltext",
     "sourceDiffers": "Kopiert wird die Schreibweise, die das Spiel speichert. Sie weicht leicht von der hier ab.",
     "sourceTidy": "In die Schreibweise des Spiels umwandeln",
+    "minify": "Komprimieren",
+    "minifySaves": "Komprimieren: spart {count} Zeichen, sieht gleich aus",
+    "minifyNone": "Komprimieren: nichts einzusparen",
+    "minifyAbout": "Hinweise zum Komprimieren",
+    "minifyHelp": "Die Farbe von Leerzeichen und Zeilenumbrüchen ist nicht sichtbar. Beim Komprimieren übernehmen sie die Farbe des angrenzenden Textes, sodass überflüssige Farb-Tags entfallen. Text, Schriftgrößen, Links und sichtbare Farben bleiben gleich; der Schritt lässt sich rückgängig machen.",
+    "minifyWhy": "Verschachtelte oder kürzere Tags werden nicht verwendet: Das Spiel schreibt sie beim Speichern in seine Standardform um, sie sparen also nichts.",
     "use": {
       "bio": "Charakter-Biografie",
       "corporation": "Corporation-Beschreibung",

@@ -151,6 +151,24 @@
         @click="showSource = !showSource"
         >{{ $t('eveText.source') }}</ToolButton
       >
+      <span class="minify">
+        <ToolButton
+          :label="
+            small.saved
+              ? $t('eveText.minifySaves', { count: number(small.saved) })
+              : $t('eveText.minifyNone')
+          "
+          :disabled="!small.saved"
+          data-test="minify"
+          @click="minify"
+          >{{ $t('eveText.minify')
+          }}<span v-if="small.saved" class="saves">−{{ number(small.saved) }}</span></ToolButton
+        >
+        <HelpHint :label="$t('eveText.minifyAbout')">
+          <p>{{ $t('eveText.minifyHelp') }}</p>
+          <p>{{ $t('eveText.minifyWhy') }}</p>
+        </HelpHint>
+      </span>
     </div>
 
     <form v-if="finding" class="find" role="search" @submit.prevent="step(1)">
@@ -219,10 +237,11 @@
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
+import { closeHistory, redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
 import { TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { outboundHref } from '@/shared/link/outbound';
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import ColorPanel from './ColorPanel.vue';
 import ToolButton from './ToolButton.vue';
 import {
@@ -251,6 +270,7 @@ import {
 import { linkColor, type EveLink } from './links';
 import { FONT_FAMILY, loadFonts, measureText } from './measure';
 import { URL_COLOR, cssColor, rememberColor } from './palette';
+import { minifyText } from './minify';
 import { alignColumns, gradientLines } from './shape';
 import { MOTD_PINK, markupFor, useSpec, type MotdDefault, type UseId } from './uses';
 import { createEditor, extraKey, readMarkup } from './view';
@@ -440,6 +460,20 @@ async function applyAlign() {
   run((s) => rewriteLines(s, (lines) => alignColumns(lines, measureText, rightFirst.value), true));
 }
 
+// ---------- 压缩 ----------
+
+const small = computed(() => minifyText(text.value, props.use, props.motdDefault));
+/** 文字一个不变，所以光标和选中的位置也照旧 */
+function minify() {
+  const { text: next } = small.value;
+  run((s) => {
+    // 单独算一步撤销，不和刚打的字并在一起
+    const tr = closeHistory(replaceDocument(s, next));
+    const { anchor, head } = s.selection;
+    return tr.setSelection(TextSelection.between(tr.doc.resolve(anchor), tr.doc.resolve(head)));
+  });
+}
+
 // ---------- 查找替换 ----------
 
 const finding = ref(false);
@@ -598,6 +632,14 @@ function onSource(event: Event) {
 }
 .size {
   width: 78px;
+}
+.minify {
+  display: inline-flex;
+  align-items: center;
+}
+.saves {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 .find .n-input {
   width: 160px;

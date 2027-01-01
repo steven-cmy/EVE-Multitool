@@ -230,6 +230,12 @@
     "source": "Código",
     "sourceDiffers": "Al copiar se usa la forma que guarda el juego, algo distinta de lo escrito aquí.",
     "sourceTidy": "Convertir a la forma del juego",
+    "minify": "Comprimir",
+    "minifySaves": "Comprimir: ahorra {count} caracteres, se ve igual",
+    "minifyNone": "Comprimir: no hay nada que ahorrar",
+    "minifyAbout": "Acerca de la compresión",
+    "minifyHelp": "El color de los espacios y los saltos de línea no se ve. Al comprimir, toman el color del texto contiguo y se eliminan las etiquetas de color innecesarias. El texto, los tamaños, los enlaces y los colores visibles no cambian, y se puede deshacer.",
+    "minifyWhy": "No se usan etiquetas anidadas ni más cortas: el juego las reescribe en su forma estándar al guardar, así que no ahorran nada.",
     "use": {
       "bio": "Biografía del personaje",
       "corporation": "Descripción de la corporación",
