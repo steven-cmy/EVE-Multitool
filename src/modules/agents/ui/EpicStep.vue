@@ -6,7 +6,7 @@
     </div>
     <template v-if="agent">
       <span class="epic-agent">
-        <AgentMark v-for="mark in agent.marks" :key="mark" :mark="mark" />{{ agent.name }}
+        {{ agent.name }}<AgentMark v-for="mark in agent.marks" :key="mark" :mark="mark" />
         <span class="muted">{{ $t('agents.level', { level: agent.level }) }}</span>
       </span>
       <AgentPlace :system-id="agent.systemID" :station-id="agent.stationID" :site="agent.site" />

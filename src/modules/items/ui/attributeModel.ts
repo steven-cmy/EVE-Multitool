@@ -18,6 +18,14 @@ import type { DamageValues } from '@/shared/fit/resist';
 
 export const OTHER_CATEGORY = -1;
 
+/** SDE 的分类名只有英文，译名在文案里（types.attributes.category.<id>）；不在这里的新分类显示 SDE 原名 */
+export const TRANSLATED_CATEGORIES: ReadonlySet<number> = new Set([
+  1, 2, 3, 4, 5, 6, 8, 10, 12, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+  36, 37, 38, 39, 40, 41, 42, 51, 52,
+]);
+/** Miscellaneous 和 NULL 并进“其他” */
+const OTHER_CATEGORIES = new Set([7, 9]);
+
 export type ResistLayer = 'shield' | 'armor' | 'hull';
 
 /** 各层四种伤害的共振属性（顺序同 DAMAGE_KEYS，见 shared/fit/resist）；抗性 = 1 - 共振 */
@@ -234,7 +242,8 @@ export const buildAttributeGroups = (
     if (!attribute || !(attribute.published || ctx.showUnpublished)) {
       continue;
     }
-    const categoryID = attribute.attributeCategoryID ?? OTHER_CATEGORY;
+    const category = attribute.attributeCategoryID ?? OTHER_CATEGORY;
+    const categoryID = OTHER_CATEGORIES.has(category) ? OTHER_CATEGORY : category;
 
     if (
       HULL_DUPLICATE_IDS.has(attribute.attributeID) &&
@@ -300,7 +309,9 @@ export const buildAttributeGroups = (
       title:
         categoryID === OTHER_CATEGORY
           ? ctx.t('types.attributes.other')
-          : (ctx.categoryNames.get(categoryID) ?? String(categoryID)),
+          : TRANSLATED_CATEGORIES.has(categoryID)
+            ? ctx.t(`types.attributes.category.${categoryID}`)
+            : (ctx.categoryNames.get(categoryID) ?? String(categoryID)),
       rows,
     }));
 };
