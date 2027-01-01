@@ -258,9 +258,11 @@ describe('一次画很多个', () => {
     await settle();
     show(models, [spot(1)]);
     models.trim();
+    await settle();
     expect(made.some(({ dispose }) => dispose.mock.calls.length)).toBe(false);
     show(models, []);
     models.trim();
+    await settle();
     expect(made.every(({ dispose }) => dispose.mock.calls.length === 1)).toBe(true);
   });
 });

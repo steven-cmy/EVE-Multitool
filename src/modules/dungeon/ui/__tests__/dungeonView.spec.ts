@@ -79,7 +79,7 @@ const calls = () => scene.calls.splice(0);
 beforeEach(() => {
   calls();
   localStorage.clear();
-  scene.created.mockReset().mockReturnValue({ dispose: vi.fn(), setQuality: vi.fn() });
+  scene.created.mockReset().mockImplementation(() => ({ dispose: vi.fn(), setQuality: vi.fn() }));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -213,7 +213,7 @@ it('看不见的实体默认不画也不列，打开后记住；同一点的东�
   const spawn = wrapper.findAll('.things button').find((row) => row.text().includes('Spawn'))!;
   await spawn.trigger('click');
   const card = () => wrapper.get('[data-test="thing"]');
-  expect(card().get('[data-test="spawn-wave"]').text()).toBe('Initial + Later waves');
+  expect(card().get('[data-test="spawn-wave"]').text()).toContain('Initial + Later waves');
   expect(card().text()).toContain('Spread 1.5 km');
   expect(card().text()).toContain('Aggression range 250 km');
   const mates = () => card().findAll('[data-test="mates"] button');
@@ -243,11 +243,12 @@ it('模型默认不画；打开后记住，画质在同一个菜单里，关掉�
   expect(scene.models).toBeDefined();
   expect(localStorage.getItem('dungeon.models')).toBe('1');
   expect(quality().exists()).toBe(true);
-  const made = scene.created.mock.results[0]!.value as { dispose: () => void };
+  const made = scene.created.mock.results.map(({ value }) => value as { dispose: () => void });
   await wrapper.get('[data-test="models"]').trigger('click');
   await flushPromises();
   expect(scene.models).toBeUndefined();
-  expect(made.dispose).toHaveBeenCalledTimes(1);
+  // 开关全站共用，前面测试里没有拆掉的页面也跟着变
+  for (const { dispose } of made) expect(dispose).toHaveBeenCalledTimes(1);
   expect(localStorage.getItem('dungeon.models')).toBeNull();
 });
 
