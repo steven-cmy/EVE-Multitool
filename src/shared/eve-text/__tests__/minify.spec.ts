@@ -1,31 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_FONT,
-  lastOf,
-  markupLength,
-  parseEveText,
-  type EveText,
-  type Line,
-  type Run,
-} from '../format';
+import { lastOf, markupLength, parseEveText, type EveText, type Line, type Run } from '../format';
 import { minifyText } from '../minify';
-import { MOTD_PINK, markupFor, type MotdDefault, type UseId } from '../uses';
+import { defaultColorFor, markupFor, type MotdDefault, type UseId } from '../uses';
 
-/** 游戏里看得出来的全部：每个字的样式和链接，空格的宽度，每行的高度 */
+const ONE_WEIGHT = /[一-鿿━─]/;
+
+/** 游戏里看得出来的全部：每个字的样式和链接，空格的宽度，每行的高度；行尾的空格看不见 */
 const looks = (markup: string, use: UseId, motdDefault: MotdDefault) => {
   const { text } = parseEveText(markup);
-  const fallback = use === 'channelMotd' && motdDefault === 'pink' ? MOTD_PINK : DEFAULT_FONT.color;
-  return text.lines.map(({ runs, end }, index) => ({
-    chars: runs.flatMap(({ text: value, color = fallback, size = 15, ...style }) =>
-      [...value].map((char) => ({
-        char,
-        size,
-        ...style,
-        color: char.trim() || style.underline || style.href ? color : undefined,
-      })),
-    ),
-    end: index < text.lines.length - 1 ? ((end ?? lastOf(runs))?.size ?? 15) : undefined,
-  }));
+  const fallback = defaultColorFor(use, motdDefault);
+  return text.lines.map(({ runs, end }, index) => {
+    const chars = runs.flatMap(({ text: value, color = fallback, size = 15, bold, ...style }) =>
+      [...value].map((char) => {
+        const seen = !!(char.trim() || style.underline || style.href);
+        const thick = !!(style.href || ONE_WEIGHT.test(char)) || !!bold;
+        return { char, size, ...style, bold: thick, color: seen ? color : undefined };
+      }),
+    );
+    const height = Math.max(0, ...chars.map(({ size }) => size));
+    if (chars.some(({ char }) => char.trim())) {
+      while (!lastOf(chars)!.color) chars.pop();
+    }
+    const last = index === text.lines.length - 1;
+    return { chars, height, end: last ? undefined : ((end ?? lastOf(runs))?.size ?? 15) };
+  });
 };
 
 const check = (text: EveText, use: UseId = 'bio', motdDefault: MotdDefault = 'white') => {
@@ -82,6 +80,21 @@ describe('压缩', () => {
     expect(minifyText(text, 'bio').saved).toBeGreaterThan(0);
   });
 
+  it('中日韩文字、制表线和链接的粗体看不出来，不单独开关；西文和空格的不动', () => {
+    const link = '<a href="showinfo:587">Rifter</a>';
+    expect(minify(font(WHITE, `<b>标题</b><br>a <b>b</b>${link}<b>c ──</b>──<b>──</b>`))).toBe(
+      font(WHITE, `标题<br>a <b>b${link}c ──────</b>`),
+    );
+    expect(minify(font(WHITE, '<b>a</b> <b>b</b>'))).toBe(font(WHITE, '<b>a</b> <b>b</b>'));
+  });
+
+  it('去掉开头的空标签和行尾的空格；只有空格的行、撑高一行的空格不动', () => {
+    const source = font(WHITE, '') + font(GREEN, '甲  <br>   <br>乙 ', 14);
+    expect(minify(source)).toBe(font(GREEN, '甲<br>   <br>乙', 14));
+    const tall = font(WHITE, '甲') + font(WHITE, ' ', 30);
+    expect(minify(tall)).toBe(tall);
+  });
+
   it('随机文字：压缩前后看起来相同，且不能再短', () => {
     let seed = 7;
     const random = (n: number) => {
@@ -107,7 +120,7 @@ describe('压缩', () => {
         const runs = Array.from({ length: random(4) }, () => ({
           ...look(),
           ...style(),
-          text: pick([' ', '  ', '甲', 'a b', ' <b>&', '乙 ']),
+          text: pick([' ', '  ', '甲', 'a b', ' <b>&', '乙 ', '━b']),
         }));
         return random(2) ? { runs, end: look() } : { runs };
       });

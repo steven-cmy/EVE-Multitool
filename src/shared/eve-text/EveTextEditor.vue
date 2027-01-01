@@ -463,14 +463,14 @@ async function applyAlign() {
 // ---------- 压缩 ----------
 
 const small = computed(() => minifyText(text.value, props.use, props.motdDefault));
-/** 文字一个不变，所以光标和选中的位置也照旧 */
+/** 只少了行尾的空格，光标和选中的位置大致照旧 */
 function minify() {
   const { text: next } = small.value;
   run((s) => {
     // 单独算一步撤销，不和刚打的字并在一起
     const tr = closeHistory(replaceDocument(s, next));
-    const { anchor, head } = s.selection;
-    return tr.setSelection(TextSelection.between(tr.doc.resolve(anchor), tr.doc.resolve(head)));
+    const at = (pos: number) => tr.doc.resolve(Math.min(pos, tr.doc.content.size));
+    return tr.setSelection(TextSelection.between(at(s.selection.anchor), at(s.selection.head)));
   });
 }
 

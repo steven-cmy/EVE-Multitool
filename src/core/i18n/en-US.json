@@ -234,8 +234,8 @@
     "minifySaves": "Compress: saves {count} characters, looks the same",
     "minifyNone": "Compress: nothing to save",
     "minifyAbout": "About compressing",
-    "minifyHelp": "The color of spaces and line breaks is invisible. Compressing gives them the color of the text next to them, which removes unneeded color tags. Text, font sizes, links and visible colors stay the same, and you can undo it.",
-    "minifyWhy": "Nested or shorter tags are not used: the game rewrites them to its standard form on saving, so they save nothing.",
+    "minifyHelp": "Removes formatting that cannot be seen: the color of spaces and line breaks, bold on Chinese, Japanese and Korean text, box-drawing lines and links (the game draws them the same either way), the empty tag at the start, and spaces at line ends. All other text, font sizes, links and visible colors stay the same, and you can undo it.",
+    "minifyWhy": "The game may add the empty tag at the start again when saving (about 45 characters). Nested or shorter tags are not used: the game rewrites them to its standard form on saving, so they save nothing.",
     "use": {
       "bio": "Character bio",
       "corporation": "Corporation description",

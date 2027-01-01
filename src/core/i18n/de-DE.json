@@ -234,8 +234,8 @@
     "minifySaves": "Komprimieren: spart {count} Zeichen, sieht gleich aus",
     "minifyNone": "Komprimieren: nichts einzusparen",
     "minifyAbout": "Hinweise zum Komprimieren",
-    "minifyHelp": "Die Farbe von Leerzeichen und Zeilenumbrüchen ist nicht sichtbar. Beim Komprimieren übernehmen sie die Farbe des angrenzenden Textes, sodass überflüssige Farb-Tags entfallen. Text, Schriftgrößen, Links und sichtbare Farben bleiben gleich; der Schritt lässt sich rückgängig machen.",
-    "minifyWhy": "Verschachtelte oder kürzere Tags werden nicht verwendet: Das Spiel schreibt sie beim Speichern in seine Standardform um, sie sparen also nichts.",
+    "minifyHelp": "Entfernt Formatierung, die nicht sichtbar ist: die Farbe von Leerzeichen und Zeilenumbrüchen, Fettdruck bei chinesischem, japanischem und koreanischem Text, Rahmenlinien und Links (das Spiel zeigt sie mit und ohne gleich an), das leere Tag am Anfang und Leerzeichen am Zeilenende. Der übrige Text, Schriftgrößen, Links und sichtbare Farben bleiben gleich; der Schritt lässt sich rückgängig machen.",
+    "minifyWhy": "Das leere Tag am Anfang kann das Spiel beim Speichern wieder einfügen (etwa 45 Zeichen). Verschachtelte oder kürzere Tags werden nicht verwendet: Das Spiel schreibt sie beim Speichern in seine Standardform um, sie sparen also nichts.",
     "use": {
       "bio": "Charakter-Biografie",
       "corporation": "Corporation-Beschreibung",
