@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './virtualScrollEnv';
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,6 +111,12 @@ const router = createRouter({
   routes: [{ path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } }],
 });
 
+/** 点开页面上所有问号，返回弹出说明里的文字 */
+async function helpText(wrapper: VueWrapper) {
+  for (const button of wrapper.findAll('[data-test="help"]')) await button.trigger('click');
+  return [...document.querySelectorAll('[data-test="help-text"]')].map((el) => el.textContent).join(' ');
+}
+
 describe('估价页：只在合同里流通的物品', () => {
   it('任何未发布的物品都不估价：不进合计，也不请求价格', async () => {
     sessionStorage.setItem(
@@ -168,7 +174,7 @@ describe('估价页：只在合同里流通的物品', () => {
     expect(text).toContain('Copy · 1 runs · faction / special blueprint');
     expect(text).toContain('Abyssal · not priced');
     expect(text).toContain('Estimate (low – high)');
-    expect(text).toContain('only prices taken from the market');
+    expect(await helpText(wrapper)).toContain('only prices taken from the market');
 
     // 准确价格的合计只含 Tritanium：买 3×100，卖 4×100，不含任何估价
     const totals = wrapper.findAll('.appraisal-total').map((el) => el.text());
@@ -308,7 +314,7 @@ describe('估价页：只在合同里流通的物品', () => {
     expect(text).toContain('Copy · 10 runs · contract asks · 12 listings · any ME/TE');
     expect(text).toContain('Contract asks · 5 listings');
     expect(text).not.toContain('Abyssal · not priced');
-    expect(text).toContain('Contract prices come from public single-item contracts');
+    expect(await helpText(wrapper)).toContain('Contract prices come from public single-item contracts');
 
     // 买卖合计只含 Tritanium（买 3×100，卖 4×100），合同价只进区间：
     // 低 = 1000 + 300 + 20×10，高 = 2000 + 500 + 30×10
