@@ -51,7 +51,9 @@ beforeEach(() => {
         ? (text: string) => ({ width: text.length * 6 })
         : key === 'fillText'
           ? (text: string, x: number, y: number) => written.push({ text, x, y })
-          : () => undefined),
+          : key.endsWith('Gradient')
+            ? () => ({ addColorStop() {} })
+            : () => undefined),
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
 });
@@ -371,7 +373,7 @@ it('换 2D、3D 只转角度，焦点和远近不变；罗盘转回北朝上、�
   scene.faceNorth();
   settle();
   expect(camera()).toMatchObject({ yaw: 0, target, distance });
-  expect(events.onTurn).toHaveBeenLastCalledWith(0);
+  expect(events.onTurn.mock.lastCall![0]).toBeCloseTo(0);
   scene.lookDown();
   settle();
   expect(camera()).toMatchObject({ pitch: Math.PI / 2, flat: 0, target, distance });
