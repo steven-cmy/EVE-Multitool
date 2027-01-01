@@ -234,6 +234,8 @@ export class SimpleModels {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     const { renderer } = this;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // three 画过一次才换成透明的；第一帧先清再画，不设就是一整块黑的
+    renderer.setClearColor(0x000000, 0);
     // 特效和预览一样；船体和天体自己处理颜色，不受影响
     renderer.toneMapping = ACESFilmicToneMapping;
     // 泛光和牌子接着画在同一块上

@@ -8,9 +8,10 @@ import { filesFor, type ModelQuality, textureSize } from '../simple/quality';
 import { SimpleModels } from '../simple/SimpleModels';
 import { placeCamera, regionOf } from '../simple/view';
 
-const { made, decode, loadTexture, loadPackFile, loadPackBytes, initTexture, compileAsync } =
+const { steps, made, decode, loadTexture, loadPackFile, loadPackBytes, initTexture, compileAsync } =
   vi.hoisted(() => ({
     initTexture: vi.fn(),
+    steps: [] as string[],
     compileAsync: vi.fn(async () => undefined),
     made: [] as { path: string; size: number; dispose: ReturnType<typeof vi.fn> }[],
     decode: vi.fn(),
@@ -29,7 +30,8 @@ vi.mock('three', async (original) => ({
     setViewport() {}
     setScissor() {}
     render() {}
-    clear() {}
+    setClearColor = (_: number, alpha: number) => steps.push(`color ${alpha}`);
+    clear = () => steps.push('clear');
     copyFramebufferToTexture() {}
     setRenderTarget() {}
     initTexture = initTexture;
@@ -249,6 +251,16 @@ describe('一次画很多个', () => {
     expect(loadPackFile).toHaveBeenCalledTimes(1);
     expect(show(models, items)).toEqual([1, 2, 3]);
     expect(context.drawImage).toHaveBeenCalledTimes(1);
+    models.dispose();
+  });
+
+  it('第一帧清成透明的，不盖住地图', async () => {
+    steps.length = 0;
+    const models = new SimpleModels(() => {}, pack, MEDIUM);
+    show(models, [spot(1)]);
+    await settle();
+    show(models, [spot(1)]);
+    expect(steps).toEqual(['color 0', 'clear']);
     models.dispose();
   });
 
