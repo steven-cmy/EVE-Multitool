@@ -12,6 +12,7 @@ vi.mock('three', async (original) => ({
   WebGLRenderer: class {
     domElement = { addEventListener() {} };
     setPixelRatio() {}
+    setClearColor() {}
     getPixelRatio = () => 2;
     setScissorTest() {}
   },
