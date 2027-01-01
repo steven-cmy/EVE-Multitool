@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { lastOf, markupLength, parseEveText, type EveText, type Line, type Run } from '../format';
-import { minifyText } from '../minify';
+import {
+  DEFAULT_FONT,
+  lastOf,
+  markupLength,
+  parseEveText,
+  type EveText,
+  type Line,
+  type Run,
+} from '../format';
+import { minifyMarkup } from '../minify';
 import { defaultColorFor, markupFor, type MotdDefault, type UseId } from '../uses';
 
 const ONE_WEIGHT = /[一-鿿━─]/;
@@ -28,12 +36,13 @@ const looks = (markup: string, use: UseId, motdDefault: MotdDefault) => {
 
 const check = (text: EveText, use: UseId = 'bio', motdDefault: MotdDefault = 'white') => {
   const before = markupFor(text, use, motdDefault);
-  const { text: next, saved } = minifyText(text, use, motdDefault);
-  const after = markupFor(next, use, motdDefault);
+  const after = minifyMarkup(text, use, motdDefault);
   expect(looks(after, use, motdDefault)).toEqual(looks(before, use, motdDefault));
   expect(after.includes('<font')).toBe(before.includes('<font'));
-  expect(markupLength(before) - markupLength(after)).toBe(saved);
-  expect(minifyText(next, use, motdDefault).saved).toBe(0);
+  expect(markupLength(after)).toBeLessThanOrEqual(markupLength(before));
+  // 读回来再压缩不会变长
+  const again = minifyMarkup(parseEveText(after).text, use, motdDefault);
+  expect(markupLength(again)).toBeLessThanOrEqual(markupLength(after));
   return after;
 };
 const minify = (source: string, use?: UseId) => check(parseEveText(source).text, use);
@@ -76,8 +85,8 @@ describe('压缩', () => {
 
   it('频道 MOTD 仅有的格式在空格上时不省，免得整段变成粉色', () => {
     const { text } = parseEveText('甲<color=#ff00ff00> </color>乙');
-    expect(minifyText(text, 'channelMotd').saved).toBe(0);
-    expect(minifyText(text, 'bio').saved).toBeGreaterThan(0);
+    expect(check(text, 'channelMotd')).toContain('#ff00ff00');
+    expect(check(text, 'bio')).not.toContain('#ff00ff00');
   });
 
   it('中日韩文字、制表线和链接的粗体看不出来，不单独开关；西文和空格的不动', () => {
@@ -93,6 +102,41 @@ describe('压缩', () => {
     expect(minify(source)).toBe(font(GREEN, '甲<br>   <br>乙', 14));
     const tall = font(WHITE, '甲') + font(WHITE, ' ', 30);
     expect(minify(tall)).toBe(tall);
+  });
+
+  it('频道 MOTD：字号相同的嵌套在一起，粗体和链接照旧；别的用途不嵌套', () => {
+    const link = (id: number) => `<a href="showinfo:${id}">L${id}</a>`;
+    const BLUE = '#ff55aaff';
+    const flat =
+      font(BLUE, '交易：') +
+      font(ORANGE, link(1)) +
+      font(BLUE, '<b>a|') +
+      font(ORANGE, link(2)) +
+      font(BLUE, '|b</b>') +
+      font(ORANGE, `${link(3)}<br>`) +
+      font(GREEN, '小字', 12);
+    const small = minify(flat, 'channelMotd');
+    expect(small.match(/<font size/g)).toHaveLength(2);
+    expect(small).not.toMatch(
+      /<font color[^>]*>[^]*?<font color[^>]*>[^<]*<\/font><\/font><\/font>/,
+    );
+    expect(markupLength(flat) - markupLength(small)).toBe(5 * 41 - 3 * 31);
+    expect(markupLength(minify(flat, 'bio'))).toBeGreaterThan(markupLength(small));
+    expect(minify(flat, 'bio')).not.toContain('<font color');
+  });
+
+  it('网址里的 %XX 不换成汉字：客户端会把那个链接改成红色', () => {
+    const url = '<a href="https://a.b/%E8%88%B9">船</a>';
+    expect(minify(font(ORANGE, url), 'channelMotd')).toContain('%E8%88%B9');
+  });
+
+  it('很长的渐变：每个字一种颜色也套在一个标签里', () => {
+    const runs = Array.from({ length: 400 }, (_, i) => ({
+      text: '字',
+      color: `#ff${i.toString(16).padStart(6, '0')}`,
+    }));
+    const small = check({ lines: [{ runs }], base: DEFAULT_FONT }, 'channelMotd');
+    expect(small.match(/<font size/g)).toHaveLength(1);
   });
 
   it('随机文字：压缩前后看起来相同，且不能再短', () => {
@@ -134,7 +178,7 @@ describe('压缩', () => {
       }
 
       // 换行颜色的所有选法都试一遍，没有比它更短的
-      const best = markupLength(markupFor(minifyText(text, 'bio').text, 'bio'));
+      const best = markupLength(minifyMarkup(text, 'bio'));
       const ends = lines.slice(0, -1);
       for (let code = 0; code < 3 ** ends.length; code++) {
         const tried = lines.map((line, i): Line => {

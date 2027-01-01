@@ -1,12 +1,13 @@
 <template>
   <div class="fd">
     <EveTextEditor
+      v-model:short="short"
       class="fd-editor"
       :initial="initial"
       use="fitting"
       :width="useSpec('fitting').width"
       mode="compact"
-      @change="(text) => emit('update:value', markupUnlessSame(original, text, 'fitting'))"
+      @change="(next) => (text = next)"
     />
     <n-button size="tiny" class="fd-full" @click="emit('openEditor')">{{
       $t('fitting.character.fullEditor')
@@ -15,7 +16,9 @@
 </template>
 
 <script setup lang="ts">
+import { ref, shallowRef, watch } from 'vue';
 import EveTextEditor from '@/shared/eve-text/EveTextEditor.vue';
+import { minifyMarkup } from '@/shared/eve-text/minify';
 import { markupUnlessSame, useSpec } from '@/shared/eve-text/uses';
 import { readMarkup } from '@/shared/eve-text/view';
 
@@ -25,6 +28,16 @@ const emit = defineEmits<{ 'update:value': [markup: string]; openEditor: [] }>()
 
 const original = props.value;
 const initial = readMarkup(original).text;
+const text = shallowRef(initial);
+const short = ref(false);
+watch([text, short], () =>
+  emit(
+    'update:value',
+    short.value
+      ? minifyMarkup(text.value, 'fitting')
+      : markupUnlessSame(original, text.value, 'fitting'),
+  ),
+);
 </script>
 
 <style scoped>
