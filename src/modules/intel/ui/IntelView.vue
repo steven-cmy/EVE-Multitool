@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -145,18 +146,20 @@ const age = computed(() => {
         <template #head>
           <n-tag size="small">{{ $t('intel.secondEvidence') }}</n-tag>
           <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
+          <HelpHint v-if="similar.data" :label="$t('help.calc')"
+            ><p>{{ $t('intel.similarEvidence') }}</p>
+            <p>{{ $t('intel.similarHow') }}</p>
+            <p>
+              {{
+                $t('intel.similarScope', {
+                  days: number(similar.data.windowDays),
+                  count: number(similar.data.candidatesTested),
+                })
+              }}
+            </p></HelpHint
+          >
         </template>
         <template v-if="similar.data">
-          <p>{{ $t('intel.similarEvidence') }}</p>
-          <p class="intel-muted">{{ $t('intel.similarHow') }}</p>
-          <p class="intel-muted">
-            {{
-              $t('intel.similarScope', {
-                days: number(similar.data.windowDays),
-                count: number(similar.data.candidatesTested),
-              })
-            }}
-          </p>
           <p v-if="!similar.data.results.length" class="intel-muted">
             {{ $t('intel.noCandidates') }}
           </p>

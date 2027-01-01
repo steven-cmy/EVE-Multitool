@@ -46,7 +46,8 @@
       "minerN": "Miner {n}",
       "hold": "Frachtraum",
       "total": "Summe",
-      "note": "Die Preistabelle unten rechnet mit der ganzen Flotte; eine Zeile aufklappen zeigt den Anteil je Miner. Ein neuer Miner übernimmt die Konfiguration des ersten; der Hauler ist gemeinsam."
+      "note": "Die Preistabelle unten rechnet mit der ganzen Flotte; eine Zeile aufklappen zeigt den Anteil je Miner. Ein neuer Miner übernimmt die Konfiguration des ersten; der Hauler ist gemeinsam.",
+      "noteShort": "Die Preistabelle zeigt die Flottensumme."
     },
     "character": {
       "delete": "Charakter löschen",
@@ -96,7 +97,8 @@
       "noModule": "Kein Bergbaumodul dieser Art passt auf das gewählte Schiff.",
       "needLevel": "{name} benötigt {skill} {level}; du hast {have}, daher werden 0 Module verwendet.",
       "noSlot": "Dieses Schiff hat keine nutzbaren hohen Slots, oder die Fertigkeitsstufe ist 0.",
-      "upgradeSkill": "Die Fertigkeitsanforderungen von {name} sind nicht erfüllt, es wird ignoriert."
+      "upgradeSkill": "Die Fertigkeitsanforderungen von {name} sind nicht erfüllt, es wird ignoriert.",
+      "noteShort": "Kritische Treffer und Drohnen sind nicht enthalten."
     },
     "refine": {
       "yield": "Aufbereitungsertrag (%)",
@@ -126,7 +128,8 @@
       "crystal": "Kristall",
       "crystalNone": "Kein Kristall",
       "crystal_mismatch": "für dieses Erz nicht nutzbar",
-      "crystal_unskilled": "Fertigkeit zu niedrig"
+      "crystal_unskilled": "Fertigkeit zu niedrig",
+      "refineShort": "Reprocessing-Wert: {yield} % Ausbeute, {tax} % Steuer."
     },
     "entry": {
       "ore": "Erz",

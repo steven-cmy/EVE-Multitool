@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DECAY_FACTOR, NOISE_FACTOR, programSummary } from '@/modules/pi/domain/extractor';
@@ -31,7 +32,10 @@ const rows = computed(() => {
 
 <template>
   <section class="pi-ex">
-    <p class="pi-note">{{ $t('pi.extractor.intro') }}</p>
+    <p class="pi-note">
+      {{ $t('help.about') }}
+      <HelpHint :label="$t('help.about')">{{ $t('pi.extractor.intro') }}</HelpHint>
+    </p>
     <div class="pi-form">
       <label class="pi-field">
         <span>{{ $t('pi.extractor.qty') }}</span>
@@ -81,14 +85,16 @@ const rows = computed(() => {
     </div>
 
     <div class="pi-verify">
-      <h3>{{ $t('pi.extractor.verifyTitle') }}</h3>
+      <h3>
+        {{ $t('pi.extractor.verifyTitle') }}
+        <HelpHint :label="$t('help.calc')">{{ $t('pi.extractor.formula') }}</HelpHint>
+      </h3>
       <ul>
         <li><n-tag size="tiny" type="success" :bordered="false">{{ $t('pi.verified.yes') }}</n-tag> {{ $t('pi.extractor.v1', { decay: DECAY_FACTOR, noise: NOISE_FACTOR }) }}</li>
         <li><n-tag size="tiny" type="success" :bordered="false">{{ $t('pi.verified.yes') }}</n-tag> {{ $t('pi.extractor.v2') }}</li>
         <li><n-tag size="tiny" type="warning" :bordered="false">{{ $t('pi.verified.no') }}</n-tag> {{ $t('pi.extractor.v3') }}</li>
         <li><n-tag size="tiny" type="warning" :bordered="false">{{ $t('pi.estimate') }}</n-tag> {{ $t('pi.extractor.v4') }}</li>
       </ul>
-      <p class="pi-note">{{ $t('pi.extractor.formula') }}</p>
     </div>
   </section>
 </template>

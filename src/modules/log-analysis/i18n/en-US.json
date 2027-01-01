@@ -47,7 +47,8 @@
       "team": "Uploaded characters total",
       "deflected": "{n} damage on structures was removed by the structure damage cap and is not counted.",
       "efficiency": "DPS efficiency",
-      "efficiencyNote": "Efficiency is an estimate: average DPS divided by the highest 30-second DPS this player reached in the logs, because the fitted DPS is not available. It is not a comparison with the ship’s theoretical DPS."
+      "efficiencyNote": "Efficiency is an estimate: average DPS divided by the highest 30-second DPS this player reached in the logs, because the fitted DPS is not available. It is not a comparison with the ship’s theoretical DPS.",
+      "efficiencyShort": "Efficiency is an estimate."
     },
     "timeline": {
       "title": "Timeline",
@@ -97,7 +98,8 @@
       "ecm": "ECM jam",
       "neut": "Neutralizer",
       "nos": "Energy drain",
-      "more": "{n} more periods not shown"
+      "more": "{n} more periods not shown",
+      "short": "Durations are estimates."
     },
     "fit": {
       "calc": "Calculate theoretical DPS for {name} from the current ship",
@@ -106,7 +108,8 @@
       "noFit": "No fitted modules were found on the current ship (the character may be docked in a different ship or only in a capsule).",
       "other": "Could not read the ship or its fitting from ESI.",
       "note": "The theoretical DPS uses the ship the character is flying now, all skills at the level set in the fitting tool, and drones launched; if the log came from another ship, the percentage is only indicative. ESI data is cached for up to an hour.",
-      "authReason": "Read the character's current ship and modules to calculate theoretical DPS. Without it, efficiency is estimated from the highest 30-second DPS in the log."
+      "authReason": "Read the character's current ship and modules to calculate theoretical DPS. Without it, efficiency is estimated from the highest 30-second DPS in the log.",
+      "short": "Theoretical DPS uses the ship the character is flying now."
     },
     "tabs": {
       "offline": "Offline analysis",
@@ -146,7 +149,8 @@
       "detail": "Average {per} GJ per cycle (full ≈ {full} GJ), {cycles} cycles, {from}–{to} UTC.",
       "nosHint": "A nosferatu normally drains only when your capacitor is lower than the target, so your own capacitor may simply be higher. Blood Raider ships (such as the @.official:{'official.cruor'}, @.official:{'official.ashimmu'} and @.official:{'official.bhaalgorn'}) ignore this limit.",
       "none": "Nothing drained dry right now.",
-      "noneOffline": "No drained-dry targets found in these logs."
+      "noneOffline": "No drained-dry targets found in these logs.",
+      "nosShort": "Your capacitor may simply be higher than the target’s."
     },
     "target": {
       "title": "Per-target statistics",
@@ -178,8 +182,10 @@
       "copied": "Copied",
       "other": "Other systems",
       "less": "Hide",
-      "limit": "Browsers don’t let a page choose where the dialog starts: open the dialog, then paste the path above into its address bar (Windows: the file name box; macOS: press Cmd+Shift+G)."
-    }
+      "limit": "Browsers don’t let a page choose where the dialog starts: open the dialog, then paste the path above into its address bar (Windows: the file name box; macOS: press Cmd+Shift+G).",
+      "limitShort": "After the picker opens, paste the path above into it."
+    },
+    "introShort": "Drop in several pilots’ combat logs to get per-player figures."
   },
   "live": {
     "intro": "Pick your Gamelogs folder and this page follows the newest logs of all your characters, showing damage and repair per second. Keep this tab open while you play.",
@@ -223,7 +229,8 @@
       "lost": "The helper app is not answering. Check that it is still running. If your browser asked for permission to reach devices on this computer, allow it for this site.",
       "gaps": "The helper app had already dropped some lines before this page reconnected ({n} times); those seconds are missing.",
       "download": "Download the helper app",
-      "paired": "Paired with the helper app on this computer. Start the helper and press the button to use it."
+      "paired": "Paired with the helper app on this computer. Start the helper and press the button to use it.",
+      "howtoShort": "Without Chrome or Edge, run the helper on the computer you play on."
     },
     "source": {
       "folder": {
@@ -234,7 +241,8 @@
         "title": "Helper app"
       },
       "resume": "Continue with “{name}”"
-    }
+    },
+    "noteShort": "Figures lag slightly behind the game."
   },
   "room": {
     "intro": "Enter the room code a teammate shared to see everyone’s damage, repair and control in one place. Only per-second totals are shared, never raw log lines.",
@@ -271,7 +279,8 @@
       "checking": "Checking the server…"
     },
     "members": "Members",
-    "curvesNote": "Room curves start recording when you open the page: DPS is a 10-second average, repair and capacitor are 30-second averages. The room only sends rates, so damage taken and repair received are not shown; the drained-dry threshold is fixed at 5%."
+    "curvesNote": "Room curves start recording when you open the page: DPS is a 10-second average, repair and capacitor are 30-second averages. The room only sends rates, so damage taken and repair received are not shown; the drained-dry threshold is fixed at 5%.",
+    "noteShort": "Data runs a few seconds behind the game."
   },
   "capture": {
     "title": "EVE helper capture page",

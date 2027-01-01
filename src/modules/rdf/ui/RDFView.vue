@@ -244,7 +244,10 @@
           </div>
         </n-collapse-item>
         <n-collapse-item :title="$t('rdf.shop.title')" name="2">
-          <p class="disclaimer">{{ $t('rdf.shop.hint') }}</p>
+          <p class="disclaimer">
+      {{ $t('help.calc') }}
+      <HelpHint :label="$t('help.calc')">{{ $t('rdf.shop.hint') }}</HelpHint>
+    </p>
           <div class="rdf-table-scroll">
             <n-table striped size="small">
               <thead>
@@ -301,6 +304,7 @@
 </style>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import type { NumberAnimationInst } from 'naive-ui';
 import PriceText from '@/shared/price/PriceText.vue';
 import { computed, ref } from 'vue';

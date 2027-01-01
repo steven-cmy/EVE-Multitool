@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 /** 和别的计划抢槽位：哪几份、什么时候、差几个；没开始执行的可以并成一份一起排 */
 import { computed, ref } from 'vue';
@@ -33,8 +34,7 @@ const merge = async () => {
 
 <template>
   <section v-if="running.length || drafts.length" class="plan-conflicts bp-card" :aria-label="i18n.t('plan.conflict.title')">
-    <h2>{{ i18n.t('plan.conflict.title') }}</h2>
-    <p class="bp-note">{{ i18n.t('plan.conflict.note', { n: running.length }) }}</p>
+    <h2>{{ i18n.t('plan.conflict.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.conflict.note', { n: running.length }) }}</HelpHint></h2>
     <div v-if="drafts.length" class="bp-row plan-conflicts-pick">
       <label class="bp-field">
         <span>{{ i18n.t('plan.conflict.drafts') }}</span>

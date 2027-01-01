@@ -210,7 +210,8 @@
         "propaganda": "Propagande",
         "winterFireworks": "Feux d’artifice d’hiver",
         "valentineFireworks": "Feux d’artifice de la Saint-Valentin"
-      }
+      },
+      "bodySampleShort": "Un exemple de ce type de corps céleste."
     },
     "usage": {
       "empty": "Rien trouvé pour cet objet.",
@@ -339,7 +340,8 @@
       "original": "Plan original",
       "copy": "Copie de plan",
       "unknown": "Non confirmé",
-      "note": "BPO apparaît si des corporations PNJ vendent l’original ou si des contrats publics en proposent. BPC apparaît si l’original peut être copié, si le plan peut être inventé, si une boutique LP le propose ou si des contrats publics proposent une copie. Les contrats publics comptent à partir de 3. Une mention absente signifie seulement qu’aucune preuve n’a été trouvée, pas que le plan n’existe pas."
+      "note": "BPO apparaît si des corporations PNJ vendent l’original ou si des contrats publics en proposent. BPC apparaît si l’original peut être copié, si le plan peut être inventé, si une boutique LP le propose ou si des contrats publics proposent une copie. Les contrats publics comptent à partir de 3. Une mention absente signifie seulement qu’aucune preuve n’a été trouvée, pas que le plan n’existe pas.",
+      "noteShort": "L’absence de marque ne signifie pas qu’il n’existe pas."
     }
   },
   "browse": {

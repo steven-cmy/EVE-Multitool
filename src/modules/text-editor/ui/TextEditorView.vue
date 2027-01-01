@@ -95,7 +95,10 @@
           :input-props="{ 'aria-label': $t('textEditor.name') }"
         />
       </div>
-      <p class="fine">{{ $t('textEditor.loadNote') }}</p>
+      <p class="fine">
+        {{ $t('textEditor.loadShort') }}
+        <HelpHint :label="$t('help.about')">{{ $t('textEditor.loadNote') }}</HelpHint>
+      </p>
 
       <EveTextEditor
         :key="editorKey"
@@ -143,7 +146,10 @@
         }}</n-button>
       </div>
       <p class="fine">{{ $t(`textEditor.where.${draft.use}`) }}</p>
-      <p class="fine">{{ $t('textEditor.about') }}</p>
+      <p class="fine">
+        {{ $t('help.about') }}
+        <HelpHint :label="$t('help.about')">{{ $t('textEditor.about') }}</HelpHint>
+      </p>
     </div>
 
     <component
@@ -193,6 +199,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';

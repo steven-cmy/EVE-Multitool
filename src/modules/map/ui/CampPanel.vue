@@ -20,16 +20,19 @@
         @select="(id) => emit('select', id)"
       />
     </template>
-    <p class="small">{{ $t('map.camp.notSafe') }}</p>
-    <details class="muted small">
-      <summary>{{ $t('map.camp.how') }}</summary>
-      {{ $t('map.camp.rule') }}
-      {{ $t('map.camp.heatRule') }}
-    </details>
+    <p class="small">
+      {{ $t('map.camp.notSafeShort')
+      }}<HelpHint :label="$t('help.about')"
+        ><p>{{ $t('map.camp.notSafe') }}</p>
+        <p>{{ $t('map.camp.rule') }}</p>
+        <p>{{ $t('map.camp.heatRule') }}</p></HelpHint
+      >
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import type { Universe } from '@/shared/route/universe';
 import CampList from './CampList.vue';

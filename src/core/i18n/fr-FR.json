@@ -544,5 +544,11 @@
     "sharpness": "Netteté",
     "allParticles": "Particules et faisceaux",
     "bloom": "Halo lumineux et nuages volumétriques"
+  },
+  "help": {
+    "about": "Explication",
+    "controls": "Mode d’emploi",
+    "sources": "Sources",
+    "calc": "Mode de calcul"
   }
 }

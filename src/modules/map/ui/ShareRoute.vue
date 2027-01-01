@@ -22,11 +22,15 @@
       :aria-label="$t('map.share.copy')"
       @focus="($event.target as HTMLInputElement).select()"
     />
-    <p class="muted small">{{ $t('map.share.note') }}</p>
+    <p class="muted small">
+      {{ $t('map.share.short')
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.share.note') }}</HelpHint>
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { ref, watch } from 'vue';
 import { copyText } from '@/shared/copyText';
 

@@ -46,7 +46,8 @@
       "minerN": "Mineur {n}",
       "hold": "Soute",
       "total": "Total",
-      "note": "Le tableau des prix porte sur toute la flotte ; dépliez une ligne pour voir la part de chaque mineur. Un nouveau mineur copie la configuration du premier ; le transporteur est commun."
+      "note": "Le tableau des prix porte sur toute la flotte ; dépliez une ligne pour voir la part de chaque mineur. Un nouveau mineur copie la configuration du premier ; le transporteur est commun.",
+      "noteShort": "Le tableau des prix porte sur toute la flotte."
     },
     "character": {
       "delete": "Supprimer le personnage",
@@ -96,7 +97,8 @@
       "noModule": "Aucun module de minage de ce type ne peut être monté sur le vaisseau choisi.",
       "needLevel": "{name} nécessite {skill} {level} ; vous avez {have}, donc 0 module est utilisé.",
       "noSlot": "Ce vaisseau n'a pas d'emplacement haut utilisable, ou le niveau de compétence est 0.",
-      "upgradeSkill": "Les compétences requises pour {name} ne sont pas remplies ; il est ignoré."
+      "upgradeSkill": "Les compétences requises pour {name} ne sont pas remplies ; il est ignoré.",
+      "noteShort": "Les coups critiques et les drones ne sont pas comptés."
     },
     "refine": {
       "yield": "Rendement de raffinage (%)",
@@ -126,7 +128,8 @@
       "crystal": "Cristal",
       "crystalNone": "Aucun cristal",
       "crystal_mismatch": "inutilisable sur ce minerai",
-      "crystal_unskilled": "compétence trop basse"
+      "crystal_unskilled": "compétence trop basse",
+      "refineShort": "Valeur raffinée : rendement {yield} %, taxe {tax} %."
     },
     "entry": {
       "ore": "Minerai",

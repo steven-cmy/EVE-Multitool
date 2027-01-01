@@ -2,7 +2,7 @@
   "br": {
     "title": "Rapport de bataille",
     "kicker": "RÉSUMÉ DES KILLMAILS",
-    "intro": "Trouvez les combats autour d’un killmail, ou d’un système et d’une heure, et voyez qui a combattu qui, avec l’ISK, les points et les vaisseaux de chaque camp. Les données viennent de zKillboard et d’ESI.",
+    "intro": "Saisissez un killmail, ou un système et une heure, pour voir qui a combattu qui. Les données viennent de zKillboard et d’ESI.",
     "input": {
       "mode": {
         "kill": "Killmail",
@@ -200,7 +200,8 @@
     "damage": {
       "byShip": "Dégâts par type de vaisseau",
       "byPilot": "Dégâts par pilote",
-      "note": "Les dégâts sont le total par attaquant sur chaque killmail et ne couvrent que les personnes présentes sur un killmail. Les dégâts par tir n’existent pas, donc aucun débit de dégâts n’est affiché."
+      "note": "Les dégâts sont le total par attaquant sur chaque killmail et ne couvrent que les personnes présentes sur un killmail. Les dégâts par tir n’existent pas, donc aucun débit de dégâts n’est affiché.",
+      "short": "Seuls les pilotes présents sur les killmails sont comptés."
     },
     "lone": {
       "inferred": "Déduit des killmails récents",
@@ -279,6 +280,7 @@
     "paste": {
       "failed": "Le presse-papiers n’est pas un lien ou un ID de killmail, vérifiez-le et cherchez manuellement",
       "empty": "Le presse-papiers est vide"
-    }
+    },
+    "noteShort": "Le nombre de pilotes et de vaisseaux est un minimum."
   }
 }

@@ -82,7 +82,7 @@
     "cancelledNote": "已取消：已估价 {done} / {total} 个物品，其余未计入。",
     "regionalAbove": "比星域均价高 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
     "regionalBelow": "比星域均价低 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
-    "regionalNote": "▲ / ▼ 表示单价高于 / 低于星域均价；星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。绿色表示更好（买单价更高、卖单价更低），红色表示更差。数据来源：",
+    "regionalNote": "星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。绿色表示更好（买单价更高、卖单价更低），红色表示更差。",
     "share": "分享",
     "shareHint": "保存这次的估价快照（物品、数量和价格）并复制链接",
     "copyLink": "复制链接",
@@ -109,6 +109,9 @@
       "failed": "分享快照加载失败，请稍后再试。",
       "failedTitle": "快照未加载",
       "cut": "结果太长，快照只保存了前 {shown} 行（共 {total} 行），快照里的合计也只算这些行。"
-    }
+    },
+    "regionalShort": "▲ / ▼ 表示单价高于 / 低于星域均价。数据来源：",
+    "estimateShort": "蓝图拷贝没有市场订单，单独估一个大致区间。",
+    "contractShort": "合同价是卖家挂价区间，不是成交价。"
   }
 }

@@ -2,7 +2,7 @@
   "br": {
     "title": "Battle report",
     "kicker": "KILLMAIL SUMMARY",
-    "intro": "Find the fights around a killmail, or around a system and time, and see who fought whom with ISK, points and ships for each side. Data comes from zKillboard and ESI.",
+    "intro": "Enter a killmail, or a system and time, to see who fought whom. Data comes from zKillboard and ESI.",
     "input": {
       "mode": {
         "kill": "Killmail",
@@ -200,7 +200,8 @@
     "damage": {
       "byShip": "Damage by ship type",
       "byPilot": "Damage by pilot",
-      "note": "Damage comes from the attackers’ total damage on each killmail, so it covers only people who appear on a killmail. Per-hit damage is not available, so no damage rate is shown."
+      "note": "Damage comes from the attackers’ total damage on each killmail, so it covers only people who appear on a killmail. Per-hit damage is not available, so no damage rate is shown.",
+      "short": "Only counts pilots on killmails."
     },
     "lone": {
       "inferred": "Inferred from recent killmails",
@@ -279,6 +280,7 @@
     "paste": {
       "failed": "The clipboard is not a kill link or ID, check it and search manually",
       "empty": "Clipboard is empty"
-    }
+    },
+    "noteShort": "Pilot and ship counts are lower bounds."
   }
 }

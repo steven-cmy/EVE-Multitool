@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 /** 买矿物还是买压缩矿自己精炼：算出最省钱的搭配，启用后整份计划按它算 */
 import { computed, onBeforeUnmount, onMounted } from 'vue';
@@ -76,8 +77,7 @@ const openTool = () => {
 <template>
   <div class="bp-body">
     <section class="bp-card">
-      <h3>{{ i18n.t('plan.refine.title') }}</h3>
-      <p class="bp-note">{{ i18n.t('plan.refine.note') }}</p>
+      <h3>{{ i18n.t('plan.refine.title') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.refine.note') }}</HelpHint></h3>
       <div class="bp-row plan-refine-set">
         <label class="bp-field">
           <span>{{ i18n.t('plan.refine.use') }}</span>
@@ -174,8 +174,7 @@ const openTool = () => {
       </section>
 
       <section class="bp-card">
-        <h3>{{ i18n.t('plan.refine.mined') }}</h3>
-        <p class="bp-note">{{ i18n.t('plan.refine.minedNote') }}</p>
+        <h3>{{ i18n.t('plan.refine.mined') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.refine.minedNote') }}</HelpHint></h3>
         <n-select
           :value="null"
           :options="oreOptions"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { useI18n } from 'vue-i18n';
 import type { LoadedFacility } from '@/modules/industry/store/planFacility';
 import type { Activity, FacilityProfile } from '@/modules/industry/domain/plan/types';
@@ -34,7 +35,7 @@ const pct = (value: number) => `${(value * 100).toFixed(2).replace(/\.?0+$/, '')
       <ProductionSiteCard family="engineering" />
       <ProductionSiteCard family="reaction" />
     </div>
-    <p class="bp-note">{{ i18n.t('plan.facility.note') }}</p>
+    <p class="bp-note">{{ $t('help.about') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.facility.note') }}</HelpHint></p>
     <div v-for="activity in PLAN_ACTIVITIES" :key="activity" class="bp-row">
       <label class="bp-field" style="min-width: 240px">
         <span>{{ i18n.t(`plan.activity.${activity}`) }}</span>

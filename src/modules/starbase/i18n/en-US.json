@@ -95,7 +95,8 @@
       "weapons": "Battery DPS is theoretical: ammo damage × damage multiplier ÷ rate of fire, with the tower bonuses from the SDE. Hit chance, target resistances, reloading and target switching are left out and all batteries are assumed to shoot the same target, so real damage is lower. Missile range is velocity × flight time. Batteries lock targets up to 500 km away, so range beyond that is of no use.",
       "cycle": "The SDE has towers use fuel once per hour, so only full hours are counted. Whether the reinforcement timer also uses full hours has not been checked in game.",
       "reinforced": "No reliable source says whether fuel blocks are still used while reinforced, so that is not included.",
-      "list": "The structure list comes from the SDE. According to player sources some of them, such as {bridge} and {jammer}, no longer do anything in game."
+      "list": "The structure list comes from the SDE. According to player sources some of them, such as {bridge} and {jammer}, no longer do anything in game.",
+      "short": "Turret DPS is theoretical; real damage is lower."
     }
   }
 }

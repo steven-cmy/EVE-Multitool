@@ -24,7 +24,7 @@
       <p class="compare-legend">
         <span class="legend-chip is-good">▲ {{ i18n.t('types.compare.best') }}</span>
         <span class="legend-chip is-bad">▼ {{ i18n.t('types.compare.worst') }}</span>
-        <span class="compare-note">{{ i18n.t('types.compare.legend') }}</span>
+        <HelpHint :label="$t('help.about')">{{ i18n.t('types.compare.legend') }}</HelpHint>
       </p>
 
       <div class="compare-scroll">
@@ -104,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

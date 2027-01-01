@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
@@ -62,8 +63,7 @@ const names = (items: Record<number, number>) =>
 <template>
   <div class="bp-body plan-batches">
     <section class="bp-card">
-      <h3>{{ i18n.t('plan.batch.surplusTitle') }}</h3>
-      <p class="bp-note">{{ i18n.t('plan.batch.surplusNote') }}</p>
+      <h3>{{ i18n.t('plan.batch.surplusTitle') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.batch.surplusNote') }}</HelpHint></h3>
       <ul v-if="surplus.length" class="plan-batch-surplus">
         <li v-for="line in surplus" :key="line.typeID">
           <TypeLabel :type-id="line.typeID" :name="nameOf(line.typeID)" />
@@ -79,8 +79,7 @@ const names = (items: Record<number, number>) =>
     </section>
 
     <section class="bp-card">
-      <h3>{{ i18n.t('plan.batch.title') }}</h3>
-      <p class="bp-note">{{ i18n.t('plan.batch.note') }}</p>
+      <h3>{{ i18n.t('plan.batch.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.batch.note') }}</HelpHint></h3>
       <div class="bp-row">
         <label class="bp-field">
           <span>{{ i18n.t('plan.batch.rounds') }}</span>

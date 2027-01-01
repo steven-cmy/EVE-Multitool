@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
@@ -162,7 +163,7 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
           </tbody>
         </table>
       </div>
-      <p class="bp-note">{{ i18n.t(source.relic ? 'plan.inv.compareNoteRelic' : 'plan.inv.compareNote') }}</p>
+      <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t(source.relic ? 'plan.inv.compareNoteRelic' : 'plan.inv.compareNote') }}</HelpHint></p>
     </details>
   </div>
 </template>

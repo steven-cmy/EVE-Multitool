@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 囤货：在哪里、有什么、当初花了多少、现在卖掉值多少；这份计划要不要先用它 */
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -77,8 +78,7 @@ const known = (value: number) => Number.isFinite(value);
 <template>
   <div class="bp-body">
     <section class="bp-card">
-      <h3>{{ i18n.t('plan.pile.title') }}</h3>
-      <p class="bp-note">{{ i18n.t('plan.pile.note') }}</p>
+      <h3>{{ i18n.t('plan.pile.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.pile.note') }}</HelpHint></h3>
       <div class="bp-row">
         <div class="bp-field">
           <span>{{ i18n.t('plan.pile.place') }}</span>
@@ -162,7 +162,7 @@ const known = (value: number) => Number.isFinite(value);
             </tfoot>
           </table>
         </div>
-        <p class="bp-note">{{ i18n.t('plan.pile.sellNote') }}</p>
+        <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.pile.sellNote') }}</HelpHint></p>
       </template>
 
       <details>

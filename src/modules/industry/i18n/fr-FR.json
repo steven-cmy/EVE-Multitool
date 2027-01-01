@@ -1115,7 +1115,8 @@
       "cargo": "Liste de cargaison",
       "moveNote": "Dans le diagramme de Gantt, chaque lot part dès qu’il est fabriqué ; le coût et les voyages supposent un transport groupé.",
       "planet": "Système de vos planètes",
-      "followMaking": "Comme la fabrication"
+      "followMaking": "Comme la fabrication",
+      "estimateShort": "Les durées sont estimées."
     },
     "run": {
       "start": "Lancer le plan",
@@ -1433,7 +1434,8 @@
       "timeSaved": "Temps gagné à TE20",
       "open": "Ouvrir dans la recherche",
       "none": "Ce plan n’utilise aucun plan original pouvant encore être recherché.",
-      "assumed": "{n} autres plans ne sont pas enregistrés : ME10/TE20 est supposé. Cliquez sur ME/TE dans l’arbre pour saisir les vrais niveaux et les voir ici."
+      "assumed": "{n} autres plans ne sont pas enregistrés : ME10/TE20 est supposé. Cliquez sur ME/TE dans l’arbre pour saisir les vrais niveaux et les voir ici.",
+      "short": "Les frais de recherche sont estimés et non inclus dans le plan."
     },
     "bom": {
       "note": "Ce qu’il faut à chaque endroit. Les achats ne sont chiffrés que là où ils sont faits ; le transport n’est pas compté deux fois.",
@@ -1509,7 +1511,8 @@
       "estimate": "Le nombre de planètes est une estimation. Vos compétences en permettent {n} à la fois. Le taux de douane et la production par unité d’extraction se modifient sur la page d’industrie planétaire et sont partagés.",
       "ships": "Transférés sur une autre planète pour la suite",
       "shipsNote": "Les objets cochés paient une fois l’export et l’import. Les autres restent sur la même planète et ne paient rien.",
-      "lowest": "Coût le plus bas"
+      "lowest": "Coût le plus bas",
+      "estimateShort": "Le nombre de planètes est une estimation."
     },
     "bp": {
       "title": "Source du plan",
@@ -1730,7 +1733,8 @@
       "per": "Copies par contrat",
       "all": "Toutes dans un seul",
       "estimate": "Estimation : {value}",
-      "note": "Accepter un contrat est gratuit ; l’émetteur paie tous les frais. Il n’existe pas de taux officiels, ils sont estimés d’après des relevés de joueurs : le courtage se paie à la publication et augmente avec la durée, la taxe de vente à la conclusion, avec un minimum de 10 000 ISK chacun par contrat. Un taux saisi s’applique directement au prix total. Le dépôt est remboursé et ne compte pas comme un coût."
+      "note": "Accepter un contrat est gratuit ; l’émetteur paie tous les frais. Il n’existe pas de taux officiels, ils sont estimés d’après des relevés de joueurs : le courtage se paie à la publication et augmente avec la durée, la taxe de vente à la conclusion, avec un minimum de 10 000 ISK chacun par contrat. Un taux saisi s’applique directement au prix total. Le dépôt est remboursé et ne compte pas comme un coût.",
+      "short": "Les taux de frais de contrat sont estimés."
     }
   }
 }

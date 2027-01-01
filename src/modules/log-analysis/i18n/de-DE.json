@@ -47,7 +47,8 @@
       "team": "Summe hochgeladener Charaktere",
       "deflected": "{n} Schaden auf Strukturen wurde durch das Schadenslimit entfernt und nicht gezählt.",
       "efficiency": "DPS-Effizienz",
-      "efficiencyNote": "Die Effizienz ist eine Schätzung: durchschnittliches DPS geteilt durch das höchste 30-Sekunden-DPS dieses Spielers in den Logs, da das Fitting-DPS nicht vorliegt. Es ist kein Vergleich mit dem theoretischen DPS des Schiffs."
+      "efficiencyNote": "Die Effizienz ist eine Schätzung: durchschnittliches DPS geteilt durch das höchste 30-Sekunden-DPS dieses Spielers in den Logs, da das Fitting-DPS nicht vorliegt. Es ist kein Vergleich mit dem theoretischen DPS des Schiffs.",
+      "efficiencyShort": "Die Effizienz ist eine Schätzung."
     },
     "timeline": {
       "title": "Zeitverlauf",
@@ -97,7 +98,8 @@
       "ecm": "ECM-Störung",
       "neut": "Neutralisator",
       "nos": "Energie-Entzug",
-      "more": "{n} weitere Abschnitte nicht angezeigt"
+      "more": "{n} weitere Abschnitte nicht angezeigt",
+      "short": "Die Dauern sind geschätzt."
     },
     "fit": {
       "calc": "Theoretisches DPS von {name} aus dem aktuellen Schiff berechnen",
@@ -106,7 +108,8 @@
       "noFit": "Keine montierten Module am aktuellen Schiff gefunden (evtl. nur in der Kapsel).",
       "other": "Schiff oder Ausrüstung konnte nicht von ESI gelesen werden.",
       "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert.",
-      "authReason": "Aktuelles Schiff und Module des Charakters lesen, um den theoretischen DPS zu berechnen. Ohne sie wird die Effizienz anhand des höchsten 30-Sekunden-DPS im Log geschätzt."
+      "authReason": "Aktuelles Schiff und Module des Charakters lesen, um den theoretischen DPS zu berechnen. Ohne sie wird die Effizienz anhand des höchsten 30-Sekunden-DPS im Log geschätzt.",
+      "short": "Der theoretische DPS nutzt das aktuell geflogene Schiff."
     },
     "tabs": {
       "offline": "Offline-Analyse",
@@ -146,7 +149,8 @@
       "detail": "Durchschnitt {per} GJ pro Zyklus (voll ≈ {full} GJ), {cycles} Zyklen, {from}–{to} UTC.",
       "nosHint": "Ein Nosferatu saugt normalerweise nur, wenn dein Kondensator niedriger als der des Ziels ist; dein eigener kann also einfach höher sein. Für Schiffe der Blood Raider (etwa @.official:{'official.cruor'}, @.official:{'official.ashimmu'} und @.official:{'official.bhaalgorn'}) gilt das nicht.",
       "none": "Gerade ist nichts leergesaugt.",
-      "noneOffline": "In diesen Logs wurde nichts leergesaugt."
+      "noneOffline": "In diesen Logs wurde nichts leergesaugt.",
+      "nosShort": "Möglicherweise ist einfach dein Kondensator voller als der des Ziels."
     },
     "target": {
       "title": "Statistik je Ziel",
@@ -178,8 +182,10 @@
       "copied": "Kopiert",
       "other": "Andere Systeme",
       "less": "Ausblenden",
-      "limit": "Browser lassen Seiten den Startordner des Dialogs nicht festlegen: Dialog öffnen und den Pfad oben in die Adresszeile einfügen (Windows: Feld „Dateiname“; macOS: Cmd+Umschalt+G)."
-    }
+      "limit": "Browser lassen Seiten den Startordner des Dialogs nicht festlegen: Dialog öffnen und den Pfad oben in die Adresszeile einfügen (Windows: Feld „Dateiname“; macOS: Cmd+Umschalt+G).",
+      "limitShort": "Nach dem Öffnen des Auswahlfensters den Pfad oben einfügen."
+    },
+    "introShort": "Kampflogs mehrerer Piloten hineinziehen und je Spieler auswerten."
   },
   "live": {
     "intro": "Wählen Sie den Gamelogs-Ordner; diese Seite folgt den neuesten Logs aller Charaktere und zeigt Schaden und Reparatur pro Sekunde. Lassen Sie den Tab während des Spiels offen.",
@@ -223,7 +229,8 @@
       "lost": "Das Hilfsprogramm antwortet nicht. Prüfen Sie, ob es noch läuft. Falls der Browser nach der Erlaubnis für Geräte auf diesem Computer fragt, erlauben Sie es für diese Seite.",
       "gaps": "Das Hilfsprogramm hatte vor dem Wiederverbinden bereits Zeilen verworfen ({n}-mal); diese Sekunden fehlen.",
       "download": "Hilfsprogramm herunterladen",
-      "paired": "Mit dem Hilfsprogramm auf diesem Rechner gekoppelt. Starten Sie es und drücken Sie die Schaltfläche."
+      "paired": "Mit dem Hilfsprogramm auf diesem Rechner gekoppelt. Starten Sie es und drücken Sie die Schaltfläche.",
+      "howtoShort": "Ohne Chrome oder Edge: den Helfer auf dem Spielrechner starten."
     },
     "source": {
       "folder": {
@@ -234,7 +241,8 @@
         "title": "Hilfsprogramm"
       },
       "resume": "Mit „{name}“ fortfahren"
-    }
+    },
+    "noteShort": "Die Zahlen hinken dem Spiel leicht hinterher."
   },
   "room": {
     "intro": "Geben Sie den geteilten Raumcode ein, um Schaden, Reparatur und Kontrolle aller an einem Ort zu sehen. Es werden nur Sekundensummen geteilt, nie Roh-Logzeilen.",
@@ -271,7 +279,8 @@
       "checking": "Server wird geprüft …"
     },
     "members": "Mitglieder",
-    "curvesNote": "Die Kurven im Raum werden ab dem Öffnen der Seite aufgezeichnet: DPS als 10-Sekunden-, Reparatur und Kondensator als 30-Sekunden-Mittel. Der Raum sendet nur Raten, daher fehlen erlittener Schaden und erhaltene Reparatur; die Schwelle für „leergesaugt“ ist fest 5 %."
+    "curvesNote": "Die Kurven im Raum werden ab dem Öffnen der Seite aufgezeichnet: DPS als 10-Sekunden-, Reparatur und Kondensator als 30-Sekunden-Mittel. Der Raum sendet nur Raten, daher fehlen erlittener Schaden und erhaltene Reparatur; die Schwelle für „leergesaugt“ ist fest 5 %.",
+    "noteShort": "Die Daten hängen dem Spiel einige Sekunden hinterher."
   },
   "capture": {
     "title": "EVE-Hilfsprogramm: Erfassungsseite",

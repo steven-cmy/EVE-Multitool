@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getSearchRowMap, getTypeDogma } from '@/core/sde';
@@ -314,8 +315,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
 <template>
   <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
-      <h2>{{ $t('reverse.title') }}</h2>
-      <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
+      <h2>{{ $t('reverse.title') }}<HelpHint :label="$t('help.about')">{{ $t('reverse.subtitle') }}</HelpHint></h2>
     </header>
     <PlanChoiceBar :request="request" :matches="!!choice && request?.typeID === choice.typeID" :name="choice ? nameOf(choice.typeID) : ''" :choice="choice" :copy="copyChoice" />
     <ActivityStage
@@ -423,7 +423,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
         </section>
 
         <section class="bp-card">
-          <h2>{{ $t('invention.result') }}</h2>
+          <h2>{{ $t('invention.result') }}<HelpHint :label="$t('help.calc')">{{ $t('reverse.consumed') }}</HelpHint></h2>
           <div class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('invention.chance') }} <FormulaTag formula="reverse.probability" /></span>
@@ -472,7 +472,6 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
               </tbody>
             </table>
           </div>
-          <p class="bp-note">{{ $t('reverse.consumed') }}</p>
         </section>
 
         <section class="bp-card">
@@ -505,7 +504,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
         </section>
 
         <section class="bp-card">
-          <h2>{{ $t('invention.compare') }}</h2>
+          <h2>{{ $t('invention.compare') }}<HelpHint :label="$t('help.about')">{{ $t('reverse.compareNote') }}</HelpHint></h2>
           <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
             <table class="bp-table">
               <thead>
@@ -546,10 +545,9 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
               </tbody>
             </table>
           </div></BusyArea>
-          <p class="bp-note">{{ $t('reverse.compareNote') }}</p>
         </section>
       </template>
-      <p class="bp-sources">{{ $t('reverse.sources') }}</p>
+      <p class="bp-sources">{{ $t('help.sources') }}<HelpHint :label="$t('help.sources')">{{ $t('reverse.sources') }}</HelpHint></p>
   </div>
 </template>
 

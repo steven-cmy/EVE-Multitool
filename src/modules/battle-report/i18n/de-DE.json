@@ -2,7 +2,7 @@
   "br": {
     "title": "Kampfbericht",
     "kicker": "KILLMAIL-ÜBERSICHT",
-    "intro": "Finde die Gefechte rund um einen Killmail oder um ein System und einen Zeitpunkt und sieh, wer gegen wen gekämpft hat, mit ISK, Punkten und Schiffen je Seite. Die Daten stammen von zKillboard und ESI.",
+    "intro": "Gib einen Killmail oder ein System und einen Zeitpunkt ein und sieh, wer gegen wen gekämpft hat. Die Daten stammen von zKillboard und ESI.",
     "input": {
       "mode": {
         "kill": "Killmail",
@@ -200,7 +200,8 @@
     "damage": {
       "byShip": "Schaden nach Schiffstyp",
       "byPilot": "Schaden nach Pilot",
-      "note": "Der Schaden ist die Gesamtsumme je Angreifer auf jeder Killmail und umfasst nur Personen auf einer Killmail. Schaden pro Treffer gibt es nicht, daher wird keine Schadensrate angezeigt."
+      "note": "Der Schaden ist die Gesamtsumme je Angreifer auf jeder Killmail und umfasst nur Personen auf einer Killmail. Schaden pro Treffer gibt es nicht, daher wird keine Schadensrate angezeigt.",
+      "short": "Zählt nur Piloten auf Killmails."
     },
     "lone": {
       "inferred": "Aus aktuellen Killmails abgeleitet",
@@ -279,6 +280,7 @@
     "paste": {
       "failed": "Die Zwischenablage enthält keinen Kill-Link und keine ID, bitte prüfen und manuell suchen",
       "empty": "Zwischenablage ist leer"
-    }
+    },
+    "noteShort": "Pilotenzahl und Schiffszahl sind Untergrenzen."
   }
 }

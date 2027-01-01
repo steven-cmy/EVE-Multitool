@@ -4,7 +4,10 @@
       <n-radio-button value="flag">{{ $t('overview.appearance.flag') }}</n-radio-button>
       <n-radio-button value="background">{{ $t('overview.appearance.background') }}</n-radio-button>
     </n-radio-group>
-    <p class="hint">{{ $t('overview.appearance.hint') }}</p>
+    <p class="hint">
+      {{ $t('help.about') }}
+      <HelpHint :label="$t('help.about')">{{ $t('overview.appearance.hint') }}</HelpHint>
+    </p>
     <SortableRows :items="order" @move="reorder">
       <template #default="{ item: state }">
         <n-checkbox
@@ -51,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, h, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';

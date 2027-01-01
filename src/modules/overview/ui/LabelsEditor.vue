@@ -1,6 +1,9 @@
 <template>
   <div class="editor">
-    <p class="hint">{{ $t('overview.labels.hint', MARKUP) }}</p>
+    <p class="hint">
+      {{ $t('help.controls') }}
+      <HelpHint :label="$t('help.controls')">{{ $t('overview.labels.hint', MARKUP) }}</HelpHint>
+    </p>
     <p v-if="types.length === 0" class="hint">{{ $t('overview.labels.none') }}</p>
     <SortableRows :items="types" @move="reorder">
       <template #default="{ item: type }">
@@ -88,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { labelsInOrder, moveLabel, setLineBreak } from '@/modules/overview/domain/edit';

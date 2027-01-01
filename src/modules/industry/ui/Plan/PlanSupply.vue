@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 自己提供的材料：行星开发能产的列在这里，其余在购物清单里标为自产 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -35,8 +36,7 @@ const basisOptions = computed(() => [
 
 <template>
   <section class="bp-card">
-    <h3>{{ i18n.t('plan.supply.title') }}</h3>
-    <p class="bp-note">{{ i18n.t('plan.supply.note') }}</p>
+    <h3>{{ i18n.t('plan.supply.title') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.supply.note') }}</HelpHint></h3>
     <p v-if="minedOres" class="bp-note">{{ i18n.t('plan.supply.ores', { n: minedOres }) }}</p>
     <p v-if="!rows.length && !minedOres" class="bp-note">{{ i18n.t('plan.supply.empty') }}</p>
     <template v-else>

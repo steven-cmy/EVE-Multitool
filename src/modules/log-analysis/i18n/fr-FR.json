@@ -47,7 +47,8 @@
       "team": "Total des personnages importés",
       "deflected": "{n} dégâts sur des structures ont été retirés par le plafond de dégâts et ne sont pas comptés.",
       "efficiency": "Efficacité DPS",
-      "efficiencyNote": "L’efficacité est une estimation : DPS moyen divisé par le meilleur DPS sur 30 secondes de ce joueur dans les journaux, faute de DPS de l’équipement. Ce n’est pas une comparaison avec le DPS théorique du vaisseau."
+      "efficiencyNote": "L’efficacité est une estimation : DPS moyen divisé par le meilleur DPS sur 30 secondes de ce joueur dans les journaux, faute de DPS de l’équipement. Ce n’est pas une comparaison avec le DPS théorique du vaisseau.",
+      "efficiencyShort": "L’efficacité est une estimation."
     },
     "timeline": {
       "title": "Chronologie",
@@ -97,7 +98,8 @@
       "ecm": "Brouillage ECM",
       "neut": "Neutraliseur",
       "nos": "Drain d’énergie",
-      "more": "{n} autres périodes non affichées"
+      "more": "{n} autres périodes non affichées",
+      "short": "Les durées sont estimées."
     },
     "fit": {
       "calc": "Calculer le DPS théorique de {name} avec le vaisseau actuel",
@@ -106,7 +108,8 @@
       "noFit": "Aucun module installé trouvé sur le vaisseau actuel (peut-être seulement dans la capsule).",
       "other": "Impossible de lire le vaisseau ou son équipement depuis l’ESI.",
       "note": "Le DPS théorique utilise le vaisseau actuellement piloté, les compétences réglées dans l’outil d’équipement et les drones lancés ; si le journal vient d’un autre vaisseau, le pourcentage n’est qu’indicatif. Les données ESI sont mises en cache jusqu’à une heure.",
-      "authReason": "Lire le vaisseau actuel et les modules du personnage pour calculer le DPS théorique. Sans cela, l'efficacité est estimée d'après le meilleur DPS sur 30 secondes du journal."
+      "authReason": "Lire le vaisseau actuel et les modules du personnage pour calculer le DPS théorique. Sans cela, l'efficacité est estimée d'après le meilleur DPS sur 30 secondes du journal.",
+      "short": "Le DPS théorique utilise le vaisseau actuellement piloté."
     },
     "tabs": {
       "offline": "Analyse hors ligne",
@@ -146,7 +149,8 @@
       "detail": "Moyenne de {per} GJ par cycle (plein ≈ {full} GJ), {cycles} cycles, {from}–{to} UTC.",
       "nosHint": "Un nosferatu ne draine normalement que si votre capaciteur est plus bas que celui de la cible ; le vôtre est peut-être simplement plus haut. Les vaisseaux blood raider (comme le @.official:{'official.cruor'}, l’@.official:{'official.ashimmu'} et le @.official:{'official.bhaalgorn'}) ignorent cette limite.",
       "none": "Rien n’est vidé pour l’instant.",
-      "noneOffline": "Aucune cible vidée dans ces journaux."
+      "noneOffline": "Aucune cible vidée dans ces journaux.",
+      "nosShort": "Votre capaciteur est peut-être simplement plus haut que celui de la cible."
     },
     "target": {
       "title": "Statistiques par cible",
@@ -178,8 +182,10 @@
       "copied": "Copié",
       "other": "Autres systèmes",
       "less": "Masquer",
-      "limit": "Les navigateurs ne laissent pas une page choisir le dossier de départ : ouvrez la boîte, puis collez le chemin ci-dessus dans sa barre d’adresse (Windows : champ « Nom du fichier » ; macOS : Cmd+Maj+G)."
-    }
+      "limit": "Les navigateurs ne laissent pas une page choisir le dossier de départ : ouvrez la boîte, puis collez le chemin ci-dessus dans sa barre d’adresse (Windows : champ « Nom du fichier » ; macOS : Cmd+Maj+G).",
+      "limitShort": "Une fois le sélecteur ouvert, collez-y le chemin ci-dessus."
+    },
+    "introShort": "Déposez les journaux de combat de plusieurs pilotes pour obtenir les chiffres par joueur."
   },
   "live": {
     "intro": "Choisissez votre dossier Gamelogs : cette page suit les journaux les plus récents de tous vos personnages et affiche dégâts et réparations par seconde. Gardez cet onglet ouvert pendant la partie.",
@@ -223,7 +229,8 @@
       "lost": "L’application d’aide ne répond pas. Vérifiez qu’elle tourne toujours. Si le navigateur a demandé l’autorisation d’accéder aux appareils de cet ordinateur, autorisez-la pour ce site.",
       "gaps": "L’application d’aide avait déjà supprimé des lignes avant la reconnexion ({n} fois) ; ces secondes manquent.",
       "download": "Télécharger l’application d’aide",
-      "paired": "Appairé avec l’application d’aide de cet ordinateur. Lancez-la et appuyez sur le bouton."
+      "paired": "Appairé avec l’application d’aide de cet ordinateur. Lancez-la et appuyez sur le bouton.",
+      "howtoShort": "Sans Chrome ni Edge, lancez le programme local sur l’ordinateur de jeu."
     },
     "source": {
       "folder": {
@@ -234,7 +241,8 @@
         "title": "Application d’aide"
       },
       "resume": "Continuer avec « {name} »"
-    }
+    },
+    "noteShort": "Les chiffres ont un léger retard sur le jeu."
   },
   "room": {
     "intro": "Saisissez le code de salle partagé par un coéquipier pour voir dégâts, réparations et contrôle de tous au même endroit. Seuls des totaux par seconde sont partagés, jamais les lignes brutes.",
@@ -271,7 +279,8 @@
       "checking": "Vérification du serveur…"
     },
     "members": "Membres",
-    "curvesNote": "Les courbes de la salle sont enregistrées dès l’ouverture de la page : DPS en moyenne sur 10 s, réparation et capaciteur sur 30 s. La salle n’envoie que des débits, donc pas de dégâts subis ni de réparation reçue ; le seuil de vide est fixé à 5 %."
+    "curvesNote": "Les courbes de la salle sont enregistrées dès l’ouverture de la page : DPS en moyenne sur 10 s, réparation et capaciteur sur 30 s. La salle n’envoie que des débits, donc pas de dégâts subis ni de réparation reçue ; le seuil de vide est fixé à 5 %.",
+    "noteShort": "Les données ont quelques secondes de retard sur le jeu."
   },
   "capture": {
     "title": "Page de capture de l’assistant EVE",

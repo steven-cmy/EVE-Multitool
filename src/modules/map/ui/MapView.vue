@@ -315,8 +315,13 @@
         @select="(id) => local.select(id, true)"
       />
       <p class="muted">{{ $t('map.local.notShown') }}</p>
-      <p class="muted">{{ $t(mode === '2d' ? 'map.local.hint2d' : 'map.local.hint3d') }}</p>
-      <p class="muted">{{ $t('map.cross.hintLocal') }}</p>
+      <p class="muted">
+        {{ $t('help.controls')
+        }}<HelpHint :label="$t('help.controls')"
+          ><p>{{ $t(mode === '2d' ? 'map.local.hint2d' : 'map.local.hint3d') }}</p>
+          <p>{{ $t('map.cross.hintLocal') }}</p></HelpHint
+        >
+      </p>
     </template>
     <template v-else-if="universe && graph" #default>
       <template v-if="panel === 'system'">
@@ -362,8 +367,13 @@
         />
         <div v-else class="muted" data-test="nothing-selected">
           <p>{{ $t('map.detail.empty') }}</p>
-          <p>{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
-          <p>{{ $t('map.cross.hintStar') }}</p>
+          <p>
+            {{ $t('help.controls')
+            }}<HelpHint :label="$t('help.controls')"
+              ><p>{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
+              <p>{{ $t('map.cross.hintStar') }}</p></HelpHint
+            >
+          </p>
         </div>
         <section v-if="coloringID === 'camps'" class="mode-part">
           <h3>{{ $t('map.color.camps') }}</h3>
@@ -460,6 +470,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import {
   computed,
   onBeforeUnmount,

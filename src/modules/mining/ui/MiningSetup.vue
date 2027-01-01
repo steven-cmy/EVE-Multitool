@@ -144,7 +144,10 @@
           <strong>{{ formatJobDuration(summary.holdFillSeconds) }}</strong>
         </div>
       </div>
-      <p v-if="summary" class="mining-note">{{ $t('mining.setup.note') }}</p>
+      <p v-if="summary" class="mining-note">
+      {{ $t('mining.setup.noteShort') }}
+      <HelpHint :label="$t('help.calc')">{{ $t('mining.setup.note') }}</HelpHint>
+    </p>
     </template>
   </section>
 </template>
@@ -162,6 +165,7 @@ const loadCatalogOnce = () =>
 </script>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onMounted, ref, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';

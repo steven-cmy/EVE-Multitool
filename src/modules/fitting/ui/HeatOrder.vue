@@ -1,6 +1,9 @@
 <template>
   <div class="heat">
-    <p class="heat-hint">{{ t('fitting.heat.hint') }}</p>
+    <p class="heat-hint">
+      {{ t('fitting.heat.hintShort') }}
+      <HelpHint :label="$t('help.about')">{{ t('fitting.heat.hint') }}</HelpHint>
+    </p>
     <div v-if="error" class="heat-note is-error">{{ error }}</div>
     <div v-else-if="racks.length === 0" class="heat-note">
       {{ t(loading ? 'fitting.loading' : 'fitting.heat.nothing') }}
@@ -106,7 +109,10 @@
           </n-button>
         </div>
       </section>
-      <p class="heat-hint">{{ t('fitting.heat.burnoutHint') }}</p>
+      <p class="heat-hint">
+        {{ t('fitting.heat.burnoutShort') }}
+        <HelpHint :label="$t('help.calc')">{{ t('fitting.heat.burnoutHint') }}</HelpHint>
+      </p>
     </template>
     <div class="heat-actions">
       <n-button
@@ -123,6 +129,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { vTip } from '@/shared/ui/tip';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';

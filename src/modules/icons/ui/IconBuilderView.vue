@@ -58,7 +58,12 @@
             </div>
 
             <div v-for="layer in ['background', 'overlay'] as const" :key="layer">
-              <h2 :id="`icons-${layer}`">{{ $t(`icons.${layer}`) }}</h2>
+              <h2 :id="`icons-${layer}`">
+                {{ $t(`icons.${layer}`) }}
+                <HelpHint v-if="layer === 'background'" :label="$t('help.about')">{{
+                  $t('icons.backgroundNote')
+                }}</HelpHint>
+              </h2>
               <n-radio-group
                 size="small"
                 :aria-labelledby="`icons-${layer}`"
@@ -69,9 +74,6 @@
                   $t(`icons.layer.${kind}`)
                 }}</n-radio-button>
               </n-radio-group>
-              <p v-if="layer === 'background'" class="muted icons-note">
-                {{ $t('icons.backgroundNote') }}
-              </p>
             </div>
 
             <div class="icons-badges">
@@ -136,6 +138,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';

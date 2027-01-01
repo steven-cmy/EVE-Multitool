@@ -95,7 +95,8 @@
       "weapons": "Die Geschütz-DPS sind theoretisch: Munitionsschaden × Schadensmultiplikator ÷ Feuerintervall, mit den Turmboni aus der SDE. Trefferchance, Resistenzen des Ziels, Nachladen und Zielwechsel sind nicht eingerechnet, und alle Geschütze feuern auf dasselbe Ziel; der tatsächliche Schaden ist also geringer. Raketenreichweite ist Geschwindigkeit × Flugzeit. Geschütze erfassen Ziele bis 500 km, größere Reichweite nützt nichts.",
       "cycle": "Laut SDE verbrauchen Türme einmal pro Stunde Treibstoff, daher zählen nur volle Stunden. Ob auch der Verstärkungstimer volle Stunden nutzt, wurde im Spiel noch nicht geprüft.",
       "reinforced": "Ob im Verstärkungsmodus weiter Treibstoffblöcke verbraucht werden, ließ sich nicht zuverlässig belegen und ist nicht eingerechnet.",
-      "list": "Die Strukturliste stammt aus der SDE. Laut Spielerquellen haben einige davon, etwa {bridge} und {jammer}, im Spiel keine Funktion mehr."
+      "list": "Die Strukturliste stammt aus der SDE. Laut Spielerquellen haben einige davon, etwa {bridge} und {jammer}, im Spiel keine Funktion mehr.",
+      "short": "Der Geschützturm-DPS ist theoretisch; der reale Schaden ist geringer."
     }
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref } from 'vue';
 
 /**
@@ -37,6 +38,9 @@ async function copy(path: string) {
       <n-button size="tiny" @click="copy(o.path)">{{ copied === o.path ? $t('log.hint.copied') : $t('log.hint.copy') }}</n-button>
     </div>
     <a class="log-note" href="#" @click.prevent="showAll = !showAll">{{ $t(showAll ? 'log.hint.less' : 'log.hint.other') }}</a>
-    <p class="log-note">{{ $t('log.hint.limit') }}</p>
+    <p class="log-note">
+      {{ $t('log.hint.limitShort') }}
+      <HelpHint :label="$t('help.controls')">{{ $t('log.hint.limit') }}</HelpHint>
+    </p>
   </div>
 </template>

@@ -12,11 +12,15 @@
         </li>
       </ul>
     </BusyArea>
-    <p class="muted note">{{ $t('map.ore.note') }}</p>
+    <p class="muted note">
+      {{ $t('map.ore.short')
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.ore.note') }}</HelpHint>
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';

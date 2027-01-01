@@ -1115,7 +1115,8 @@
       "cargo": "Cargo list",
       "moveNote": "The Gantt chart moves each batch as soon as it is built; cost and trips assume everything is moved together.",
       "planet": "System of your planets",
-      "followMaking": "Same as manufacturing"
+      "followMaking": "Same as manufacturing",
+      "estimateShort": "Times are estimates."
     },
     "run": {
       "start": "Start the plan",
@@ -1433,7 +1434,8 @@
       "timeSaved": "Build time saved at TE20",
       "open": "Open in research",
       "none": "This plan uses no original blueprint that can still be researched.",
-      "assumed": "{n} more blueprints are not recorded, so the plan assumes ME10/TE20. Click ME/TE in the tree to enter the real levels and they will appear here."
+      "assumed": "{n} more blueprints are not recorded, so the plan assumes ME10/TE20. Click ME/TE in the tree to enter the real levels and they will appear here.",
+      "short": "Research fees are estimates and not included in the plan."
     },
     "bom": {
       "note": "Items each location needs. Purchases are priced only where they are bought; goods moved to other locations are not counted twice.",
@@ -1509,7 +1511,8 @@
       "estimate": "Planet counts are estimates. Your skills allow {n} at once. Customs rate and output per extractor control unit are shared with the planetary industry page and changed there.",
       "ships": "Moved to another planet for the next step",
       "shipsNote": "Ticked items pay export and import tax once each. Others stay on the same planet and pay none.",
-      "lowest": "Lowest cost"
+      "lowest": "Lowest cost",
+      "estimateShort": "The planet count is an estimate."
     },
     "bp": {
       "title": "Blueprint source",
@@ -1730,7 +1733,8 @@
       "per": "Copies per contract",
       "all": "All in one",
       "estimate": "Estimate: {value}",
-      "note": "Whoever accepts a contract pays no fee; the issuer pays them all. There are no official rates, so these are estimated from players’ wallet records: the broker fee is paid on listing and rises with duration, sales tax is paid on completion, and each is at least 10,000 ISK per contract. A rate you enter is applied directly to the total price. The deposit is refunded on completion and is not counted as a cost."
+      "note": "Whoever accepts a contract pays no fee; the issuer pays them all. There are no official rates, so these are estimated from players’ wallet records: the broker fee is paid on listing and rises with duration, sales tax is paid on completion, and each is at least 10,000 ISK per contract. A rate you enter is applied directly to the total price. The deposit is refunded on completion and is not counted as a cost.",
+      "short": "Contract fee rates are estimates."
     }
   }
 }

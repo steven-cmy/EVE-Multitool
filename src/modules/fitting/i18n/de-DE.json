@@ -650,7 +650,8 @@
         "label": "Annäherung simulieren",
         "start": "Startentfernung",
         "tip": "Bewegt beide Schiffe über die Zeit und zählt Lenkwaffenschaden, wenn jede Salve tatsächlich trifft.",
-        "note": "Beide Schiffe beginnen bei der Startentfernung und bewegen sich mit konstanter Geschwindigkeit und dem Winkel der Scheiben. Winkel gelten immer relativ zur Verbindungslinie; nach dem Kontakt bleiben die Schiffe zusammen. Lenkwaffenschaden zählt beim Treffer; wer das Ziel innerhalb der Flugzeit nicht einholt, verfehlt. Andere Waffen verwenden die Entfernung beim Abfeuern. Annahme: Lenkwaffen beschleunigen aus dem Stand und übernehmen nicht die Geschwindigkeit dieses Schiffs; Schiffsbeschleunigung und Flugzeit der Drohnen zählen nicht. Pyfa hat keine vergleichbare Berechnung."
+        "note": "Beide Schiffe beginnen bei der Startentfernung und bewegen sich mit konstanter Geschwindigkeit und dem Winkel der Scheiben. Winkel gelten immer relativ zur Verbindungslinie; nach dem Kontakt bleiben die Schiffe zusammen. Lenkwaffenschaden zählt beim Treffer; wer das Ziel innerhalb der Flugzeit nicht einholt, verfehlt. Andere Waffen verwenden die Entfernung beim Abfeuern. Annahme: Lenkwaffen beschleunigen aus dem Stand und übernehmen nicht die Geschwindigkeit dieses Schiffs; Schiffsbeschleunigung und Flugzeit der Drohnen zählen nicht. Pyfa hat keine vergleichbare Berechnung.",
+        "short": "Die Annäherung wird mit konstanter Geschwindigkeit simuliert."
       }
     },
     "heat": {
@@ -674,7 +675,9 @@
       "reset": "Auf gleiche Priorität zurücksetzen",
       "drag": "Zum Sortieren ziehen",
       "moveUp": "Nach oben",
-      "moveDown": "Nach unten"
+      "moveDown": "Nach unten",
+      "hintShort": "Überhitzte Module: Priorität von oben nach unten.",
+      "burnoutShort": "Die Zeiten bis zum Durchbrennen sind geschätzt."
     },
     "auth": {
       "read": "Die im Spiel gespeicherten Ausrüstungen des Charakters lesen und in der Liste anzeigen.",
@@ -710,7 +713,8 @@
         "precision": "Präzision",
         "heat": "Überhitzung",
         "effect": "Modulwirkung"
-      }
+      },
+      "hintShort": "Temporäre Stufen ändern keine Charakterskills und werden nicht gespeichert."
     }
   }
 }

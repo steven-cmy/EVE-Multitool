@@ -2,8 +2,13 @@
   <div class="skills">
     <div class="skills-top">
       <div>
-        <p v-if="hasItem" class="skills-note">{{ t('fitting.skillImpact.percent') }}</p>
-        <p class="skills-note">{{ t('fitting.skillImpact.hint') }}</p>
+        <p class="skills-note">
+          {{ t('fitting.skillImpact.hintShort') }}
+          <HelpHint :label="$t('help.about')">
+            <p v-if="hasItem">{{ t('fitting.skillImpact.percent') }}</p>
+            <p>{{ t('fitting.skillImpact.hint') }}</p>
+          </HelpHint>
+        </p>
       </div>
       <n-button size="small" :disabled="changed.length === 0" @click="emit('reset')">
         {{ t('fitting.skillImpact.resetAll') }}
@@ -62,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

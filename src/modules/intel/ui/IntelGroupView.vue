@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -230,15 +231,15 @@ const section = computed(() => {
           :name-of="nameOf"
         />
         <template v-else-if="!onMembers && recent.data">
-          <p v-if="recent.data.source === 'evewho'" class="intel-muted">
-            {{ $t('intel.evewhoNote') }}
-          </p>
-          <p v-else class="intel-muted">
-            {{
-              kind === 'corporation'
-                ? $t('intel.joinsNote', { days: RECENT_DAYS })
-                : $t('intel.movesNote')
-            }}
+          <p class="intel-muted">
+            {{ $t('help.sources') }}
+            <HelpHint :label="$t('help.sources')">{{
+              recent.data.source === 'evewho'
+                ? $t('intel.evewhoNote')
+                : kind === 'corporation'
+                  ? $t('intel.joinsNote', { days: RECENT_DAYS })
+                  : $t('intel.movesNote')
+            }}</HelpHint>
           </p>
           <p v-if="recent.data.pending" class="intel-muted">
             {{
@@ -293,11 +294,11 @@ const section = computed(() => {
       >
         <template #head>
           <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
+          <HelpHint v-if="doctrine.data" :label="$t('help.calc')">{{
+            $t('intel.doctrineNote', { count: number(doctrine.data.sorties) })
+          }}</HelpHint>
         </template>
         <template v-if="doctrine.data">
-          <p class="intel-muted">
-            {{ $t('intel.doctrineNote', { count: number(doctrine.data.sorties) }) }}
-          </p>
           <div class="intel-columns">
             <article v-for="(entry, index) in doctrine.data.list" :key="index">
               <h3>

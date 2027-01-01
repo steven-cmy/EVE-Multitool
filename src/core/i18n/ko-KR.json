@@ -544,5 +544,11 @@
     "sharpness": "선명도",
     "allParticles": "입자와 광선",
     "bloom": "블룸 및 볼류메트릭 구름"
+  },
+  "help": {
+    "about": "설명",
+    "controls": "사용 방법",
+    "sources": "출처",
+    "calc": "계산 방법"
   }
 }

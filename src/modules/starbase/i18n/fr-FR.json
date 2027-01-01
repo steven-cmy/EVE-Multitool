@@ -95,7 +95,8 @@
       "weapons": "Le DPS des batteries est théorique : dégâts des munitions × multiplicateur de dégâts ÷ intervalle de tir, avec les bonus de la tour d’après le SDE. Les chances de toucher, les résistances de la cible, le rechargement et le changement de cible ne sont pas pris en compte, et toutes les batteries sont supposées viser la même cible ; les dégâts réels sont donc plus faibles. La portée des missiles est vitesse × temps de vol. Les batteries verrouillent jusqu’à 500 km ; une portée supérieure ne sert à rien.",
       "cycle": "D’après le SDE, la tour consomme du carburant une fois par heure ; seules les heures complètes comptent. Il n’a pas été vérifié en jeu si le minuteur du mode renforcé suit la même règle.",
       "reinforced": "Aucune source fiable n’indique si les blocs de carburant sont encore consommés en mode renforcé ; ce n’est pas inclus.",
-      "list": "La liste des structures vient du SDE. Selon des sources de joueurs, certaines, comme {bridge} et {jammer}, ne fonctionnent plus en jeu."
+      "list": "La liste des structures vient du SDE. Selon des sources de joueurs, certaines, comme {bridge} et {jammer}, ne fonctionnent plus en jeu.",
+      "short": "Le DPS des tourelles est théorique ; les dégâts réels sont plus faibles."
     }
   }
 }

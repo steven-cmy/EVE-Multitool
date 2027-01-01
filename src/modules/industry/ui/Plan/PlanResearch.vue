@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 计划里用到的蓝图原版：研究到顶能省多少、多少流程回本，点过去在研究页细算 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -57,7 +58,7 @@ const linkOf = (row: ResearchRow) =>
 <template>
   <section class="bp-card">
     <h2>{{ i18n.t('plan.research.title') }}</h2>
-    <p class="bp-note">{{ i18n.t('plan.research.note') }}</p>
+    <p class="bp-note">{{ i18n.t('plan.research.short') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.research.note') }}</HelpHint></p>
     <div v-if="result.rows.length" class="bp-table-wrap">
       <table class="bp-table">
         <thead>

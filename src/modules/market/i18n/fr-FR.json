@@ -199,7 +199,8 @@
       "basisHint": "Base ordres de vente : à l'origine on prend des ordres de vente, à la destination on publie un ordre de vente. Base ordres d'achat : à l'origine on publie un ordre d'achat, à la destination on vend directement aux ordres d'achat.",
       "fromColumn": "Prix d'origine ({basis})",
       "toColumn": "Prix de destination ({basis})",
-      "arbitrageBasis": "Base : achat à l’origine à « {from} », vente à la destination à « {to} » ; le profit et la marge utilisent ces deux bases."
+      "arbitrageBasis": "Base : achat à l’origine à « {from} », vente à la destination à « {to} » ; le profit et la marge utilisent ces deux bases.",
+      "arbitrageShort": "Estimations : l’exécution n’est pas garantie."
     },
     "tab": {
       "orders": "Ordres",
@@ -235,7 +236,8 @@
         "contractsNote": "Activé par défaut. Ajoute à la liste des ordres les contrats publics portant sur un seul objet, signalés comme contrats : les ventes parmi les ordres de vente, les achats parmi les ordres d’achat (instantané actualisé environ toutes les 30 minutes). L’option ci-dessous décide s’ils comptent dans les statistiques de l’analyse ; les autres outils n’utilisent jamais les contrats d’achat pour les prix.",
         "contractsInStats": "Compter les contrats dans les statistiques",
         "contractsInStatsNote": "Désactivé par défaut et indépendant de « Afficher les contrats ». Une fois activé, les contrats publics portant sur un seul objet (originaux et objets ordinaires, jamais les copies de plans) comptent dans les statistiques de l’analyse : les ventes comme ordres de vente, les achats comme ordres d’achat. Cela concerne le meilleur prix, le prix à 5 %, la moyenne pondérée, le volume, le nombre d’ordres, le graphique de profondeur et l’écart. Prix unitaire = prix total (ou récompense) ÷ quantité. Un contrat ne se remplit qu’en entier et les données peuvent dater d’environ 30 minutes. Les autres outils (estimation, équipement, industrie) ne changent pas.",
-        "reset": "Rétablir les valeurs par défaut"
+        "reset": "Rétablir les valeurs par défaut",
+        "markShort": "Nécessite l’autorisation de lire la position du personnage (lecture seule)."
       },
       "contract": {
         "badge": "Contrat",
@@ -332,7 +334,8 @@
         "get": "Vous recevrez ces objets",
         "give": "Vous remettrez ces objets"
       },
-      "appraise": "Estimer"
+      "appraise": "Estimer",
+      "noteShort": "Instantané du {time} ; le contrat a pu être accepté."
     },
     "auth": {
       "contract": "Ouvrir ce contrat dans le client du jeu.",

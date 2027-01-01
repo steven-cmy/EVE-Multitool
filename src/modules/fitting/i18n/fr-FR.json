@@ -650,7 +650,8 @@
         "label": "Simuler l’approche",
         "start": "Distance de départ",
         "tip": "Déplace les deux vaisseaux au fil du temps et compte les dégâts des missiles au moment où chaque salve touche.",
-        "note": "Les deux vaisseaux partent de la distance de départ et se déplacent à la vitesse et à l’angle constants des cadrans. Les angles restent relatifs à la ligne entre les vaisseaux ; une fois au contact, ils restent ensemble. Les dégâts des missiles comptent à l’impact ; ceux qui ne rattrapent pas la cible pendant leur temps de vol la manquent. Les autres armes utilisent la distance au moment du tir. Hypothèse : les missiles accélèrent depuis l’arrêt sans hériter de la vitesse de ce vaisseau ; l’accélération des vaisseaux et le trajet des drones sont ignorés. Pyfa n’a pas de calcul équivalent."
+        "note": "Les deux vaisseaux partent de la distance de départ et se déplacent à la vitesse et à l’angle constants des cadrans. Les angles restent relatifs à la ligne entre les vaisseaux ; une fois au contact, ils restent ensemble. Les dégâts des missiles comptent à l’impact ; ceux qui ne rattrapent pas la cible pendant leur temps de vol la manquent. Les autres armes utilisent la distance au moment du tir. Hypothèse : les missiles accélèrent depuis l’arrêt sans hériter de la vitesse de ce vaisseau ; l’accélération des vaisseaux et le trajet des drones sont ignorés. Pyfa n’a pas de calcul équivalent.",
+        "short": "L’approche est simulée à vitesse constante."
       }
     },
     "heat": {
@@ -674,7 +675,9 @@
       "reset": "Rétablir la même priorité",
       "drag": "Glisser pour réordonner",
       "moveUp": "Monter",
-      "moveDown": "Descendre"
+      "moveDown": "Descendre",
+      "hintShort": "Les modules en surchauffe sont prioritaires de haut en bas.",
+      "burnoutShort": "Les temps avant grillage sont des estimations."
     },
     "auth": {
       "read": "Lire les équipements enregistrés en jeu par le personnage et les afficher dans la liste.",
@@ -710,7 +713,8 @@
         "precision": "Précision",
         "heat": "Surchauffe",
         "effect": "Effet du module"
-      }
+      },
+      "hintShort": "Les niveaux temporaires ne modifient pas les compétences et ne sont pas enregistrés."
     }
   }
 }

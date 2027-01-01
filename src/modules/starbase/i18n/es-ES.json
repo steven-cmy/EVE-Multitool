@@ -95,7 +95,8 @@
       "weapons": "El DPS de las baterías es teórico: daño de la munición × multiplicador de daño ÷ intervalo de disparo, con las bonificaciones de la torre según el SDE. No incluye probabilidad de impacto, resistencias del objetivo, recarga ni cambio de objetivo, y supone que todas disparan al mismo objetivo, así que el daño real es menor. El alcance de los misiles es velocidad × tiempo de vuelo. Las baterías fijan objetivos hasta 500 km; un alcance mayor no sirve.",
       "cycle": "Según el SDE, la torre consume combustible una vez por hora, así que solo se cuentan horas completas. No se ha comprobado en el juego si el temporizador del modo reforzado hace lo mismo.",
       "reinforced": "No hay fuentes fiables sobre si se siguen consumiendo bloques de combustible en modo reforzado; no se incluye.",
-      "list": "La lista de estructuras procede del SDE. Según fuentes de jugadores, algunas, como {bridge} o {jammer}, ya no funcionan en el juego."
+      "list": "La lista de estructuras procede del SDE. Según fuentes de jugadores, algunas, como {bridge} o {jammer}, ya no funcionan en el juego.",
+      "short": "El DPS de las torretas es teórico; el daño real es menor."
     }
   }
 }

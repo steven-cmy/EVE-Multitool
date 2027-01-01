@@ -275,7 +275,7 @@
                   </tbody>
                 </table>
               </div></BusyArea>
-              <p class="industry-card-note">{{ i18n.t('industry.roundingNote') }}</p>
+              <p class="industry-card-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('industry.roundingNote') }}</HelpHint></p>
             </div>
           </template>
         </section>
@@ -304,6 +304,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';

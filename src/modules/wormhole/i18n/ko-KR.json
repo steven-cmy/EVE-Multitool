@@ -8,7 +8,7 @@
     "retry": "다시 시도",
     "shattered": "파괴됨",
     "count": "{total}개 성계 중 {count}개",
-    "sources": "성계, 효과, 웜홀 속성은 SDE 데이터입니다. 고정 웜홀과 출발지는 SDE에 없어 커뮤니티 자료({date})를 사용합니다:",
+    "sources": "성계, 효과, 웜홀 속성은 SDE에서 가져옵니다. 고정 웜홀과 웜홀 출처는 SDE에 없어 커뮤니티 자료를 사용합니다.",
     "nav": {
       "systems": "성계",
       "types": "웜홀 종류"
@@ -98,6 +98,7 @@
       "note": "EVE 시간 기준 요일·시간별이며 테두리가 현재입니다. 출처: zKillboard.",
       "corporation": "활발한 코퍼레이션",
       "alliance": "활발한 얼라이언스"
-    }
+    },
+    "sourcesShort": "출처: SDE, 커뮤니티 자료 ({date})"
   }
 }

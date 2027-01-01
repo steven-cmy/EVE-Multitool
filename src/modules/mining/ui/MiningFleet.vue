@@ -70,12 +70,16 @@
           </tfoot>
         </table>
       </div>
-      <p class="fleet-note">{{ $t('mining.fleet.note') }}</p>
+      <p class="fleet-note">
+      {{ $t('mining.fleet.noteShort') }}
+      <HelpHint :label="$t('help.about')">{{ $t('mining.fleet.note') }}</HelpHint>
+    </p>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, shallowRef, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import HarvestCalculator from '@/modules/mining/ui/harvest/HarvestCalculator.vue';

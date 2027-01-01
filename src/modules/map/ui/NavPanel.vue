@@ -162,12 +162,13 @@
           </li>
         </ol>
       </details>
-      <p class="muted small">{{ $t('map.nav.note') }}</p>
+      <p class="muted small">{{ $t('map.nav.estimate') }}<HelpHint :label="$t('help.about')">{{ $t('map.nav.note') }}</HelpHint></p>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';

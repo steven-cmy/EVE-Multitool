@@ -8,7 +8,7 @@
     "retry": "Erneut versuchen",
     "shattered": "Zersplittert",
     "count": "{count} von {total} Systemen",
-    "sources": "Systeme, Effekte und Wurmloch-Attribute stammen aus dem SDE. Statics und Herkunft fehlen dort und kommen aus Community-Daten ({date}):",
+    "sources": "Systeme, Effekte und Wurmloch-Attribute stammen aus der SDE. Statics und Wurmloch-Herkunft fehlen dort und kommen aus Community-Daten.",
     "nav": {
       "systems": "Systeme",
       "types": "Wurmloch-Typen"
@@ -98,6 +98,7 @@
       "note": "EVE-Zeit nach Wochentag und Stunde; umrandet ist jetzt. Daten von zKillboard.",
       "corporation": "Aktivste Corporations",
       "alliance": "Aktivste Allianzen"
-    }
+    },
+    "sourcesShort": "Quellen: SDE, Community-Daten ({date})"
   }
 }

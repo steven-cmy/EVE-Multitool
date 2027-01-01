@@ -45,11 +45,15 @@
             <span class="muted">{{ $t(`wormhole.ship.${shipSize(type.jump)}`) }}</span>
           </div>
           <template v-if="wandering.length">
-            <h3>{{ $t('wormhole.system.wandering') }}</h3>
+            <h3>
+              {{ $t('wormhole.system.wandering') }}
+              <HelpHint :label="$t('help.about')">{{
+                $t('wormhole.system.wanderingNote')
+              }}</HelpHint>
+            </h3>
             <p class="wh-codes">
               <CodeLink v-for="type in wandering" :key="type.code" :type="type" />
             </p>
-            <p class="muted wh-hint">{{ $t('wormhole.system.wanderingNote') }}</p>
           </template>
         </section>
 
@@ -82,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { isNamedClass } from '../domain/classes';
 import { findSystem } from '../domain/data';

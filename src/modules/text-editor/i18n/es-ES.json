@@ -251,6 +251,7 @@
           "fleet": "No llegó confirmación; puede que el MD se haya sustituido. Compruébalo primero en el juego. ({reason})"
         }
       }
-    }
+    },
+    "loadShort": "Los datos públicos cargados pueden tener hasta 24 horas de retraso."
   }
 }

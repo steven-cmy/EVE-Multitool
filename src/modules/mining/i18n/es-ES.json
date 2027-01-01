@@ -46,7 +46,8 @@
       "minerN": "Minero {n}",
       "hold": "Bodega",
       "total": "Total",
-      "note": "La tabla de precios usa toda la flota; despliega una fila para ver la parte de cada minero. Un minero nuevo copia la configuración del primero; el transporte es común."
+      "note": "La tabla de precios usa toda la flota; despliega una fila para ver la parte de cada minero. Un minero nuevo copia la configuración del primero; el transporte es común.",
+      "noteShort": "La tabla de precios es el total de la flota."
     },
     "character": {
       "delete": "Eliminar personaje",
@@ -96,7 +97,8 @@
       "noModule": "Ningún módulo de minería de este tipo cabe en la nave elegida.",
       "needLevel": "{name} requiere {skill} {level}; tienes {have}, así que se usan 0 módulos.",
       "noSlot": "Esta nave no tiene ranuras altas utilizables, o el nivel de la habilidad es 0.",
-      "upgradeSkill": "No se cumplen los requisitos de habilidad de {name}; se ignora."
+      "upgradeSkill": "No se cumplen los requisitos de habilidad de {name}; se ignora.",
+      "noteShort": "No se incluyen los golpes críticos ni los drones."
     },
     "refine": {
       "yield": "Rendimiento de refinado (%)",
@@ -126,7 +128,8 @@
       "crystal": "Cristal",
       "crystalNone": "Sin cristal",
       "crystal_mismatch": "no sirve para este mineral",
-      "crystal_unskilled": "habilidad insuficiente"
+      "crystal_unskilled": "habilidad insuficiente",
+      "refineShort": "Valor refinado con rendimiento {yield} % e impuesto {tax} %."
     },
     "entry": {
       "ore": "Mena",

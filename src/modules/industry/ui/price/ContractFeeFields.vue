@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 图纸拷贝挂合同卖时的费用：挂几天、每份放几张，费率不填就按技能估 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -58,7 +59,7 @@ const set = (patch: ContractSettings) =>
         />
       </label>
     </div>
-    <p class="bp-note">{{ i18n.t('prices.contract.note') }}</p>
+    <p class="bp-note">{{ i18n.t('prices.contract.short') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('prices.contract.note') }}</HelpHint></p>
   </div>
 </template>
 

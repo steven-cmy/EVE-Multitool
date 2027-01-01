@@ -2,7 +2,7 @@
   "br": {
     "title": "Informe de batalla",
     "kicker": "RESUMEN DE KILLMAILS",
-    "intro": "Encuentra los combates en torno a un killmail, o a un sistema y una hora, y consulta quién luchó contra quién con el ISK, los puntos y las naves de cada bando. Los datos vienen de zKillboard y ESI.",
+    "intro": "Introduce un killmail, o un sistema y una hora, para ver quién luchó contra quién. Los datos vienen de zKillboard y ESI.",
     "input": {
       "mode": {
         "kill": "Killmail",
@@ -200,7 +200,8 @@
     "damage": {
       "byShip": "Daño por tipo de nave",
       "byPilot": "Daño por piloto",
-      "note": "El daño es el total de cada atacante en cada killmail y solo incluye a quienes aparecen en un killmail. No hay daño por impacto, así que no se muestra una tasa de daño."
+      "note": "El daño es el total de cada atacante en cada killmail y solo incluye a quienes aparecen en un killmail. No hay daño por impacto, así que no se muestra una tasa de daño.",
+      "short": "Solo cuenta a los pilotos que figuran en los killmails."
     },
     "lone": {
       "inferred": "Deducido de killmails recientes",
@@ -279,6 +280,7 @@
     "paste": {
       "failed": "El portapapeles no es un enlace o ID de killmail, revísalo y busca manualmente",
       "empty": "El portapapeles está vacío"
-    }
+    },
+    "noteShort": "El número de pilotos y naves es un mínimo."
   }
 }

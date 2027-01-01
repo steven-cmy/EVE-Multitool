@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 怎么省：每项成本下面列出更便宜的换法，每一处都整份计划重算过 */
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -103,8 +104,7 @@ const changed = (row: Saving) => COST_KINDS.filter((kind) => Math.abs(row.less[k
         <n-button v-if="section.rows.length > LIMIT" size="tiny" quaternary @click="toggle(section.key)">{{ open.has(section.key) ? i18n.t('plan.cost.less') : i18n.t('plan.cost.more', { n: section.rows.length - LIMIT }) }}</n-button>
         <p v-if="result && !section.rows.length" class="bp-note">{{ i18n.t('plan.cost.save.none') }}</p>
       </div>
-      <p v-if="result?.rows.length" class="bp-note">{{ i18n.t('plan.cost.save.alone') }}</p>
-      <p class="bp-note">{{ i18n.t('plan.cost.save.scope') }}</p>
+      <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')"><p v-if="result?.rows.length">{{ i18n.t('plan.cost.save.alone') }}</p><p>{{ i18n.t('plan.cost.save.scope') }}</p></HelpHint></p>
     </BusyArea>
   </section>
 </template>

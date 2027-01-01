@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { isAuthError } from '@/core/esi/authed';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
@@ -113,8 +114,7 @@ const duplicates = computed(() => {
 <template>
   <section class="plan-crew bp-card" :aria-label="i18n.t('plan.crew.title')">
     <div class="plan-crew-head">
-      <h2>{{ i18n.t('plan.crew.title') }}</h2>
-      <span class="bp-note">{{ i18n.t('plan.crew.note') }}</span>
+      <h2>{{ i18n.t('plan.crew.title') }}<HelpHint :label="$t('help.about')">{{ i18n.t('plan.crew.note') }}</HelpHint></h2>
     </div>
 
     <div class="bp-row plan-crew-row">
@@ -150,7 +150,7 @@ const duplicates = computed(() => {
         <n-switch :value="store.state.crew.countRunning" size="small" @update:value="(v: boolean) => store.setCountRunning(v)" />
       </label>
     </div>
-    <p class="bp-note">{{ i18n.t('plan.crew.settingsNote') }}</p>
+    <p class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.crew.settingsNote') }}</HelpHint></p>
 
     <div class="bp-table-wrap">
       <table class="bp-table plan-crew-table">
@@ -181,7 +181,8 @@ const duplicates = computed(() => {
       </table>
     </div>
     <p class="bp-note">
-      {{ i18n.t('plan.crew.slotNote') }}
+      {{ $t('help.about') }}
+      <HelpHint :label="$t('help.about')">{{ i18n.t('plan.crew.slotNote') }}</HelpHint>
       <span v-if="crew.slotIdsReady.value && missingIds.length" class="bp-warn">{{ i18n.t('plan.crew.slotMissing', { n: missingIds.length }) }}</span>
     </p>
 

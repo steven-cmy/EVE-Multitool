@@ -82,7 +82,7 @@
     "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado.",
     "regionalAbove": "{percent} % por encima del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
     "regionalBelow": "{percent} % por debajo del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
-    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Verde es mejor (precio de compra más alto, precio de venta más bajo), rojo es peor. Fuente: ",
+    "regionalNote": "El promedio regional es el del último día de comercio completo y puede diferir ligeramente del juego. Verde es mejor (precio de compra más alto, precio de venta más bajo), rojo es peor.",
     "share": "Compartir",
     "shareHint": "Guardar una instantánea de este resultado (objetos, cantidades y precios) y copiar el enlace",
     "copyLink": "Copiar enlace",
@@ -109,6 +109,9 @@
       "failed": "No se pudo cargar la instantánea compartida. Inténtalo más tarde.",
       "failedTitle": "Instantánea no cargada",
       "cut": "El resultado es demasiado largo: la instantánea compartida solo guarda las primeras {shown} de {total} filas y sus totales no incluyen el resto."
-    }
+    },
+    "regionalShort": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional. Fuente: ",
+    "estimateShort": "Las copias de planos no tienen órdenes de mercado, así que se estiman aparte y de forma aproximada.",
+    "contractShort": "Los precios de contrato son un rango de precios pedidos, no de venta."
   }
 }

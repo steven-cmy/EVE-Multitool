@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { backendBase } from '@/core/backend';
@@ -141,9 +142,11 @@ onBeforeUnmount(disconnect);
             </tbody>
           </table>
         </div>
-        <h3 class="log-section">{{ $t('log.curves.title') }}</h3>
+        <h3 class="log-section">
+          {{ $t('log.curves.title') }}
+          <HelpHint :label="$t('help.about')">{{ $t('room.curvesNote') }}</HelpHint>
+        </h3>
         <LogCurves :series="series" :dry="dryAll" :omit="['dmgIn', 'repIn']" />
-        <p class="log-note">{{ $t('room.curvesNote') }}</p>
 
         <template v-if="hasCap || state.energy.length">
           <h3 class="log-section">{{ $t('log.energy.title') }}</h3>
@@ -188,6 +191,9 @@ onBeforeUnmount(disconnect);
         </template>
       </template>
     </template>
-    <p class="log-note">{{ $t('room.note') }}</p>
+    <p class="log-note">
+      {{ $t('room.noteShort') }}
+      <HelpHint :label="$t('help.about')">{{ $t('room.note') }}</HelpHint>
+    </p>
   </div>
 </template>

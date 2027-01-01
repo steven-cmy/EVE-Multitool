@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 行星开发：从哪一级买进来加工，还是从采集做到底，并排比花多少钱、要几颗行星 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -67,8 +68,7 @@ const tools = computed(() => {
 
 <template>
   <section v-if="use" class="bp-card">
-    <h3>{{ i18n.t('plan.planetary.title') }}</h3>
-    <p class="bp-note">{{ i18n.t('plan.planetary.note') }}</p>
+    <h3>{{ i18n.t('plan.planetary.title') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.planetary.note') }}</HelpHint></h3>
     <div class="bp-row">
       <label class="bp-field">
         <span>{{ i18n.t('plan.planetary.days') }}</span>
@@ -114,10 +114,9 @@ const tools = computed(() => {
         <p v-if="over(row)" class="bp-note bp-warn">{{ i18n.t('plan.planetary.over', { n: limit }) }}</p>
       </li>
     </ul>
-    <p class="bp-note">{{ i18n.t('plan.planetary.estimate', { n: limit }) }}</p>
+    <p class="bp-note">{{ i18n.t('plan.planetary.estimateShort') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.planetary.estimate', { n: limit }) }}</HelpHint></p>
     <fieldset v-if="links.length" class="plan-planetary-links">
-      <legend>{{ i18n.t('plan.planetary.ships') }}</legend>
-      <p class="bp-note">{{ i18n.t('plan.planetary.shipsNote') }}</p>
+      <legend>{{ i18n.t('plan.planetary.ships') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.planetary.shipsNote') }}</HelpHint></legend>
       <n-checkbox v-for="link in links" :key="link.typeID" size="small" :checked="link.shipped" @update:checked="(value: boolean) => planetary.setShipped(link.typeID, value)"
         >P{{ link.tier }} · {{ nameOf(link.typeID) }}</n-checkbox
       >

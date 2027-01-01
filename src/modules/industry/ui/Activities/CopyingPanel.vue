@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getBlueprint, type SdeBlueprint } from '@/core/industry';
@@ -230,8 +231,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
 <template>
   <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
-      <h2>{{ $t('copying.title') }}</h2>
-      <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
+      <h2>{{ $t('copying.title') }}<HelpHint :label="$t('help.about')">{{ $t('copying.subtitle') }}</HelpHint></h2>
     </header>
     <PlanChoiceBar
       :request="request"
@@ -380,7 +380,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
         </section>
 
         <section class="bp-card">
-          <h2>{{ $t('copying.amortize.title') }}</h2>
+          <h2>{{ $t('copying.amortize.title') }}<HelpHint :label="$t('help.calc')">{{ $t('copying.amortize.note') }}</HelpHint></h2>
           <div class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.perCopy') }}</span>
@@ -426,9 +426,8 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
               <strong><PriceText :value="profit.perHour" /></strong>
             </div>
           </div>
-          <p class="bp-note">{{ $t('copying.amortize.note') }}</p>
         </section>
       </template>
-      <p class="bp-sources">{{ $t('copying.sources') }}</p>
+      <p class="bp-sources">{{ $t('help.sources') }}<HelpHint :label="$t('help.sources')">{{ $t('copying.sources') }}</HelpHint></p>
   </div>
 </template>

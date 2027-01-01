@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -207,7 +208,8 @@ void showRate.value;
       <template v-if="setup.taxMode === 'highsec'">
         {{ $t('pi.tax.highsecNote', { rate: taxRate, level: customs }) }}
       </template>
-      {{ $t('pi.tax.note') }}
+      {{ $t('pi.tax.short') }}
+      <HelpHint :label="$t('help.calc')">{{ $t('pi.tax.note') }}</HelpHint>
     </p>
 
     <p v-if="!target" class="pi-note">{{ $t('pi.recipe.empty') }}</p>
@@ -359,7 +361,10 @@ void showRate.value;
         </table>
       </div>
       </BusyArea>
-      <p class="pi-note">{{ $t('pi.recipe.star') }}</p>
+      <p class="pi-note">
+        {{ $t('pi.recipe.starShort') }}
+        <HelpHint :label="$t('help.calc')">{{ $t('pi.recipe.star') }}</HelpHint>
+      </p>
     </template>
   </section>
 </template>

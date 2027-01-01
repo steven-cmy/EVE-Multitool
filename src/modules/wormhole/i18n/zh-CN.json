@@ -8,7 +8,7 @@
     "retry": "重试",
     "shattered": "破碎",
     "count": "{count} / {total} 个星系",
-    "sources": "星系、效应和虫洞属性来自 SDE；SDE 没有固定洞和虫洞来源，这两项用社区资料（{date}）：",
+    "sources": "星系、效应和虫洞属性来自 SDE；SDE 没有固定洞和虫洞来源，这两项用社区资料。",
     "nav": {
       "systems": "星系",
       "types": "虫洞类型"
@@ -98,6 +98,7 @@
       "note": "EVE 时间，按星期和小时统计；描边的是现在。数据来自 zKillboard。",
       "corporation": "活跃军团",
       "alliance": "活跃联盟"
-    }
+    },
+    "sourcesShort": "数据来源：SDE、社区资料（{date}）"
   }
 }

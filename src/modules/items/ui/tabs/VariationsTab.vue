@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, inject, ref, shallowRef, watch } from 'vue';
 import {
   getSearchRowMap,
@@ -129,7 +130,10 @@ const sections = computed(() =>
         </li>
       </ul>
     </section>
-    <FinePrint v-if="isBlueprint">{{ $t('types.blueprint.note') }}</FinePrint>
+    <FinePrint v-if="isBlueprint">
+      {{ $t('types.blueprint.noteShort') }}
+      <HelpHint :label="$t('help.about')">{{ $t('types.blueprint.note') }}</HelpHint>
+    </FinePrint>
   </div>
 </template>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 /** 把精炼出来的东西记进囤货，生产计划会先用它 */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -25,7 +26,11 @@ const save = async () => {
     <span>{{ i18n.t('reprocess.deposit.to') }}</span>
     <SystemSelect v-model="place" :aria-label="i18n.t('reprocess.deposit.to')" />
     <n-button size="small" :disabled="state === 'saved'" @click="save">{{ i18n.t(state === 'saved' ? 'reprocess.deposit.saved' : 'reprocess.deposit.save') }}</n-button>
-    <small>{{ i18n.t(state === 'failed' ? 'reprocess.deposit.failed' : 'reprocess.deposit.note') }}</small>
+    <small v-if="state === 'failed'">{{ i18n.t('reprocess.deposit.failed') }}</small>
+    <small v-else>
+      {{ i18n.t('reprocess.deposit.noteShort') }}
+      <HelpHint :label="$t('help.calc')">{{ i18n.t('reprocess.deposit.note') }}</HelpHint>
+    </small>
   </div>
 </template>
 

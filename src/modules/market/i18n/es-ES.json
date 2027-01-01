@@ -199,7 +199,8 @@
       "basisHint": "Base de venta: en origen se toman órdenes de venta, en destino se publica una orden de venta. Base de compra: en origen se publica una orden de compra, en destino se vende directamente a órdenes de compra.",
       "fromColumn": "Precio de origen ({basis})",
       "toColumn": "Precio de destino ({basis})",
-      "arbitrageBasis": "Base: compra en origen a «{from}», venta en destino a «{to}»; el beneficio y el margen usan estas dos bases."
+      "arbitrageBasis": "Base: compra en origen a «{from}», venta en destino a «{to}»; el beneficio y el margen usan estas dos bases.",
+      "arbitrageShort": "Son estimaciones; no se garantiza la ejecución."
     },
     "tab": {
       "orders": "Órdenes",
@@ -235,7 +236,8 @@
         "contractsNote": "Activado por defecto. Añade a la lista de órdenes los contratos públicos de un solo objeto, marcados como contratos: los de venta van a las órdenes de venta y los de compra a las de compra (de una instantánea que se actualiza cada 30 minutos aproximadamente). El interruptor de abajo decide si cuentan en las estadísticas del análisis; las demás herramientas nunca usan contratos de compra para los precios.",
         "contractsInStats": "Contar contratos en las estadísticas",
         "contractsInStatsNote": "Desactivado por defecto e independiente de «Mostrar contratos». Al activarlo, los contratos públicos de un solo objeto (originales y objetos normales, nunca copias de planos) cuentan en las estadísticas del análisis: los de venta como órdenes de venta y los de compra como órdenes de compra. Afecta al mejor precio, precio del 5 %, media ponderada, volumen, número de órdenes, gráfico de profundidad y diferencial. Precio unitario = precio total (o recompensa) ÷ cantidad. Los contratos solo se completan enteros y los datos pueden tener unos 30 minutos de antigüedad. Otras herramientas, como tasación, equipamiento e industria, no cambian.",
-        "reset": "Restaurar valores"
+        "reset": "Restaurar valores",
+        "markShort": "Requiere permiso para leer la ubicación del personaje (solo lectura)."
       },
       "contract": {
         "badge": "Contrato",
@@ -332,7 +334,8 @@
         "get": "Recibirás estos objetos",
         "give": "Entregarás estos objetos"
       },
-      "appraise": "Tasar"
+      "appraise": "Tasar",
+      "noteShort": "Instantánea {time}; el contrato puede estar ya aceptado."
     },
     "auth": {
       "contract": "Abrir este contrato en el cliente del juego.",

@@ -45,7 +45,8 @@
       "viaCc": "Export per Kommandozentrale-Start (×1,5)",
       "exportTarget": "Exportsteuer beim Verkauf des Produkts zahlen",
       "highsecNote": "Hochsec-POCO: 10 % NPC + Spielersteuer − Fertigkeitsstufe = {rate} % (@.official:{'official.customsCodeExpertise'} {level}).",
-      "note": "Exportgebühr = Basiswert × Satz (×1,5 ab Kommandozentrale); Importgebühr = Basiswert × Satz × 0,5. Basiswert je Einheit: P0 5, P1 400, P2 7.200, P3 60.000, P4 1.200.000 ISK (entspricht dem SDE)."
+      "note": "Exportgebühr = Basiswert × Satz (×1,5 ab Kommandozentrale); Importgebühr = Basiswert × Satz × 0,5. Basiswert je Einheit: P0 5, P1 400, P2 7.200, P3 60.000, P4 1.200.000 ISK (entspricht dem SDE).",
+      "short": "Export- und Importgebühren"
     },
     "recipe": {
       "target": "Zielprodukt",
@@ -81,7 +82,8 @@
       "buyCost": "Einkauf / Std.",
       "taxCol": "Steuer / Std.",
       "shipped": "Anderer Planet",
-      "star": "★ = kostengünstigere Option (Kaufpreis + Importsteuer gegen Herstellung; P0-Förderung kostet nichts, außer zum Marktpreis bewertet). „Anderer Planet“ = auf einem anderen Planeten hergestellt, daher Export- und Importsteuer; ab P2 standardmäßig an (Schätzung)."
+      "star": "★ = kostengünstigere Option (Kaufpreis + Importsteuer gegen Herstellung; P0-Förderung kostet nichts, außer zum Marktpreis bewertet). „Anderer Planet“ = auf einem anderen Planeten hergestellt, daher Export- und Importsteuer; ab P2 standardmäßig an (Schätzung).",
+      "starShort": "★ markiert die günstigere Option (Schätzung)."
     },
     "planets": {
       "intro": "Gib an, wie viele Planeten jedes Typs du erreichen kannst, oder lade sie aus einem System (und seinen Nachbarn). Die Tabelle zeigt, für welche Produkte diese Planeten die Rohstoffe liefern.",
@@ -106,7 +108,8 @@
       "no": "Nein",
       "overLimit": "Braucht mehr Kolonien",
       "plan": "Planen",
-      "note": "Prüft nur, ob die Rohstoffe (P0) auf diesen Planetentypen gefördert werden können; CPU/Energie, Kolonien je Typ und Transport werden nicht geprüft. P4 braucht zudem einen kargen oder gemäßigten Planeten für die Hochtechnologie-Fabrik."
+      "note": "Prüft nur, ob die Rohstoffe (P0) auf diesen Planetentypen gefördert werden können; CPU/Energie, Kolonien je Typ und Transport werden nicht geprüft. P4 braucht zudem einen kargen oder gemäßigten Planeten für die Hochtechnologie-Fabrik.",
+      "noteShort": "Prüft nur, ob die Rohstoffe gefördert werden können."
     },
     "colonies": {
       "refresh": "Kolonien aktualisieren",
@@ -129,7 +132,8 @@
       "hourUnit": "Std.",
       "planetValue": "Extraktion ≈ {extraction} ISK/Std.; Fabriken ≈ {factories} ISK/Std.",
       "note": "Die aktuelle Rate stammt aus dem Extraktor-Modell (noch nicht mit Live-Daten geprüft); der Fabrikausstoß setzt unerschöpflichen Nachschub voraus. Kolonien werden höchstens alle 10 Minuten aktualisiert.",
-      "authReason": "Die planetaren Kolonien des Charakters lesen, um Ertrag und Restzeit anzuzeigen."
+      "authReason": "Die planetaren Kolonien des Charakters lesen, um Ertrag und Restzeit anzuzeigen.",
+      "noteShort": "Die Raten stammen aus einem noch nicht mit Live-Daten geprüften Modell."
     },
     "extractor": {
       "intro": "Modell eines Extraktionsprogramms: Der Ertrag je Zyklus sinkt im Programmverlauf, mit Schwankungen innerhalb jedes Zyklus. Trage die Basismenge je Zyklus aus der Vermessung (oder ESI qty_per_cycle) ein.",
@@ -178,6 +182,7 @@
       "tooMany": "Etwa {n} Planeten nötig, Skills erlauben nur {max}. Mehr Tage einplanen.",
       "back": "Im Plan verwenden",
       "add": "Zum Produktionsplan hinzufügen"
-    }
+    },
+    "sourcesShort": "Quellen: SDE, ESI, EVE University Wiki"
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
@@ -98,7 +99,7 @@ const multi = computed(() => props.members.length > 1);
     </table>
   </div>
   <n-button v-if="rows.length > shown.length" size="small" quaternary @click="limit += PAGE">{{ i18n.t('plan.jobs.more', { n: rows.length - shown.length }) }}</n-button>
-  <p v-if="rows.length" class="bp-note">{{ i18n.t('plan.jobs.note') }}</p>
+  <p v-if="rows.length" class="bp-note">{{ $t('help.calc') }}<HelpHint :label="$t('help.calc')">{{ i18n.t('plan.jobs.note') }}</HelpHint></p>
 </template>
 
 <style scoped>

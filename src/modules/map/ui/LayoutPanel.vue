@@ -1,6 +1,9 @@
 <template>
   <HudPanel data-test="more-panel">
-    <p v-if="level !== 'system'" class="muted">{{ $t('map.group.note') }}</p>
+    <p v-if="level !== 'system'" class="muted">
+      {{ $t('map.group.short')
+      }}<HelpHint :label="$t('help.about')">{{ $t('map.group.note') }}</HelpHint>
+    </p>
     <OptionRow
       v-model:value="names.links"
       name="links"
@@ -25,7 +28,10 @@
       </div>
     </fieldset>
     <fieldset>
-      <legend>{{ $t('map.labels.title') }}</legend>
+      <legend>
+        {{ $t('map.labels.title')
+        }}<HelpHint :label="$t('help.about')">{{ $t('map.labels.note') }}</HelpHint>
+      </legend>
       <label class="field">
         <span>{{ $t('map.labels.region') }}</span>
         <n-select
@@ -44,12 +50,12 @@
           $t('map.labels.landmark')
         }}</n-checkbox>
       </div>
-      <p class="muted">{{ $t('map.labels.note') }}</p>
     </fieldset>
   </HudPanel>
 </template>
 
 <script setup lang="ts">
+import HelpHint from '@/shared/ui/HelpHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BRIDGE_LAYERS, type BridgeLayer } from '../domain/bridges';
