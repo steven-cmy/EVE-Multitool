@@ -67,7 +67,8 @@ terms, and nothing in this project grants any right to it.
    Some formulas and figures (fixtures/*-wiki/) were checked against
    https://wiki.eveuniversity.org/ , whose content is under CC BY-SA.
    src/modules/dungeon/data/spawns.json (NPCs, waves and drops in sites and
-   missions) is adapted from its pages and stays under CC BY-SA 4.0:
+   missions) and escalations.json next to it (which site escalates to which
+   expedition) are adapted from its pages and stay under CC BY-SA 4.0:
    https://creativecommons.org/licenses/by-sa/4.0/
    The pages, their revisions and the changes made are listed in that directory.
 

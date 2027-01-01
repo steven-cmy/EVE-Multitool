@@ -42,6 +42,12 @@
     "tier": "nivel {level}",
     "rooms": "{count} salas",
     "versions": "Otras versiones con el mismo nombre",
+    "escalation": {
+      "to": "Escaladas posibles",
+      "from": "Sitios que pueden escalar aquí",
+      "note": "Datos de la wiki; el cliente del juego no los incluye. La escalada nunca está garantizada. «Sin verificar» indica que solo lo menciona una de las dos páginas.",
+      "failed": "No se pudieron cargar los datos de escaladas"
+    },
     "kind": {
       "gate": "Portal de aceleración",
       "sentry": "Torreta",

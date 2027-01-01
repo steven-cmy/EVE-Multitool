@@ -42,6 +42,12 @@
     "tier": "level {level}",
     "rooms": "{count} rooms",
     "versions": "Other versions with the same name",
+    "escalation": {
+      "to": "Possible escalations",
+      "from": "Sites that may escalate here",
+      "note": "From the wiki; the game client has no such data. An escalation is never guaranteed. “Unverified” means only one of the two sites’ pages mentions it.",
+      "failed": "Failed to load escalation data"
+    },
     "kind": {
       "gate": "Acceleration gate",
       "sentry": "Sentry",
