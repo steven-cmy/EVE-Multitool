@@ -261,10 +261,10 @@ describe('刷新', () => {
       } as never),
     );
 
-  /** 登录后让内存里的 access token 马上过期 */
+  /** 登录后内存里的 access token 算快过期；留够 30 秒，免得登录时碰上整秒就已经过期 */
   const loggedIn = async () => {
     const store = useTokenStore();
-    await login(store, { characterId: 7, expiresInSeconds: 1 });
+    await login(store, { characterId: 7, expiresInSeconds: 30 });
     // 登录那次换码请求不算刷新，先清掉调用记录
     vi.spyOn(axios, 'post').mockClear();
     return store;
