@@ -62,7 +62,8 @@ vi.mock('../../domain/load', async () => {
     loadDungeons: async () => list(),
     loadRooms: async (id: number) => {
       if (scene.broken) throw new Error('offline');
-      return buildRooms(roomsFile(), id);
+      // 103 借用 102 的房间：没有房间数据的副本不显示右边的内容
+      return buildRooms(roomsFile(), id === 103 ? 102 : id);
     },
   };
 });
