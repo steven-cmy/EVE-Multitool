@@ -32,7 +32,19 @@ vi.mock('../../domain/loadViews', () => ({
   }),
 }));
 
+const models = vi.hoisted(() => ({ on: true }));
+vi.mock('@/core/backend/models', () => ({ modelsAvailable: () => models.on }));
+vi.mock('@/modules/items', () => ({
+  LiveHole: {
+    name: 'LiveHole',
+    props: ['name', 'look'],
+    emits: ['point'],
+    template: '<div><slot :shape="{ core: 0.1, halo: 0.4 }" /></div>',
+  },
+}));
+
 beforeEach(() => {
+  models.on = true;
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -87,4 +99,34 @@ it('选中的星域列出容易混淆的，点了就换过去', async () => {
   expect(wrapper.get('[data-test=selected]').text()).toBe('Deklein');
   await press('.identify-link', 'Branch');
   expect(wrapper.get('[data-test=selected]').text()).toBe('Branch');
+});
+
+it('转动预览里两个区都有标记，点画面也能选区', async () => {
+  const { wrapper, router, press } = await open('/wormhole/identify?size=large');
+  await press('.chip', 'Rotatable');
+  expect(router.currentRoute.value.query).toEqual({ size: 'large', view: 'live' });
+  await press('.chip', 'Less than 50%');
+  const hole = wrapper.getComponent({ name: 'LiveHole' });
+  expect(hole.props('look')).toEqual({
+    sky: 'w2',
+    size: 'large',
+    mass: 1,
+    age: 0,
+    through: false,
+  });
+  hole.vm.$emit('point', 0, 0.3, { core: 0.1, halo: 0.4 });
+  await flushPromises();
+  expect(wrapper.get('.zone-label.active').text()).toBe('Halo');
+  hole.vm.$emit('point', 0, 0.05, { core: 0.1, halo: 0.4 });
+  await flushPromises();
+  expect(wrapper.get('.zone-label.active').text()).toBe('Core');
+  await press('.chip', 'Sky beyond');
+  expect(hole.props('look')).toMatchObject({ through: true });
+});
+
+it('没有后端时只有成品图，地址里写了也不打开转动预览', async () => {
+  models.on = false;
+  const { wrapper } = await open('/wormhole/identify?view=live');
+  expect(wrapper.find('[data-test=live]').exists()).toBe(false);
+  expect(wrapper.text()).not.toContain('Rotatable');
 });

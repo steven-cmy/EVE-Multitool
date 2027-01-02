@@ -91,7 +91,7 @@ export abstract class OrbitView {
     canvas.addEventListener('pointercancel', this.drop);
     canvas.addEventListener('contextmenu', this.noMenu);
     this.detach = attachMapPointer(canvas, {
-      click: () => {},
+      click: (x, y) => this.clicked(x, y),
       doubleClick: () => this.home(),
       menu: () => {},
     });
@@ -126,6 +126,9 @@ export abstract class OrbitView {
 
   protected abstract resized(width: number, height: number): void;
 
+  /** 点了画面，坐标相对画布左上角 */
+  protected clicked(_x: number, _y: number): void {}
+
   /** 每帧之前：跟着镜头改的东西 */
   protected prepare(): void {}
 
@@ -146,6 +149,16 @@ export abstract class OrbitView {
       Math.PI;
     this.turn = { from, to, start: performance.now() };
     this.invalidate();
+  }
+
+  /** 立刻转到正对面，默认角度也跟着换 */
+  protected turnAround(): void {
+    const opposite = (at: Spherical) =>
+      new Spherical(at.radius, Math.PI - at.phi, at.theta + Math.PI);
+    this.turn = undefined;
+    this.spin.stop();
+    this.limits.home = opposite(this.limits.home);
+    this.place(opposite(this.view()));
   }
 
   /** 窄画面按宽度留边 */
