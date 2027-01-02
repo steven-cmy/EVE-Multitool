@@ -91,7 +91,7 @@ export abstract class OrbitView {
     canvas.addEventListener('pointercancel', this.drop);
     canvas.addEventListener('contextmenu', this.noMenu);
     this.detach = attachMapPointer(canvas, {
-      click: (x, y) => this.clicked(x, y),
+      click: (x, y) => this.clicked?.(x, y),
       doubleClick: () => this.home(),
       menu: () => {},
     });
@@ -127,7 +127,7 @@ export abstract class OrbitView {
   protected abstract resized(width: number, height: number): void;
 
   /** 点了画面，坐标相对画布左上角 */
-  protected clicked(_x: number, _y: number): void {}
+  protected clicked?(x: number, y: number): void;
 
   /** 每帧之前：跟着镜头改的东西 */
   protected prepare(): void {}
