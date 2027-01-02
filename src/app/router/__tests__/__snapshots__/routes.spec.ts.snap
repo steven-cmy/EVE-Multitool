@@ -52,6 +52,7 @@ exports[`路由表 > 路径与名字保持不变 1`] = `
   "/time/:timestamp? -> epoch",
   "/type/:typeid -> types-showinfo",
   "/wormhole -> wormhole",
+  "/wormhole/identify -> wormhole-identify",
   "/wormhole/system/:system -> wormhole-system",
   "/wormhole/types -> wormhole-types",
   "/wormhole/types/:code -> wormhole-type",
