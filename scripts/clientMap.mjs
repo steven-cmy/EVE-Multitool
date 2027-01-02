@@ -67,12 +67,14 @@ export async function openClient(build) {
   const index = parseResourceIndex(
     (await download(`${BINARIES}/${entry.split(',')[1]}`)).toString('utf8'),
   );
+  const fileOf = (path) => {
+    const file = index.get(path)?.file;
+    if (!file) throw new Error(`${path} is not in the client`);
+    return file;
+  };
   return {
-    read(path) {
-      const file = index.get(path)?.file;
-      if (!file) throw new Error(`${path} is not in the client`);
-      return download(`${RESOURCES}/${file}`);
-    },
+    fileOf,
+    read: async (path) => download(`${RESOURCES}/${fileOf(path)}`),
   };
 }
 

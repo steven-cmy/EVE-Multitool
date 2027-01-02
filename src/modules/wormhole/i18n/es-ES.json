@@ -11,7 +11,8 @@
     "sources": "Los sistemas, efectos y atributos de agujeros de gusano proceden del SDE. El SDE no incluye statics ni orígenes, así que esos dos vienen de datos de la comunidad.",
     "nav": {
       "systems": "Sistemas",
-      "types": "Tipos de agujero"
+      "types": "Tipos de agujero",
+      "identify": "Identificación visual"
     },
     "space": {
       "high": "Alta seguridad",
@@ -99,6 +100,62 @@
       "corporation": "Corporaciones más activas",
       "alliance": "Alianzas más activas"
     },
-    "sourcesShort": "Fuentes: SDE, datos de la comunidad ({date})"
+    "sourcesShort": "Fuentes: SDE, datos de la comunidad ({date})",
+    "identify": {
+      "to": "Lleva a",
+      "size": "Tamaño máximo de nave",
+      "tone": "Color principal",
+      "destination": {
+        "c13": "Clase 1-3",
+        "c45": "Clase 4-5",
+        "c6": "Clase 6",
+        "other": "Otros"
+      },
+      "sizes": {
+        "small": "Pequeño",
+        "medium": "Medio",
+        "large": "Grande",
+        "xl": "Extragrande"
+      },
+      "ships": {
+        "xl": "Cargueros o capitales"
+      },
+      "tones": {
+        "red": "Rojo",
+        "orange": "Naranja, marrón",
+        "yellow": "Amarillo",
+        "green": "Verde",
+        "cyan": "Cian",
+        "blue": "Azul",
+        "purple": "Morado",
+        "grey": "Gris"
+      },
+      "zone": {
+        "core": "Núcleo",
+        "halo": "Halo"
+      },
+      "zoneText": {
+        "core": "muestra el cielo del otro lado. El color y la forma de las nubes indican el destino.",
+        "halo": "indica con su color la nave más grande que puede pasar, no el destino."
+      },
+      "help": "Sobre este esquema",
+      "helpPicture": "El núcleo usa una imagen del cliente del juego. En el juego el agujero se mueve y la parte visible depende del ángulo; compara colores y formas de las nubes.",
+      "helpHalo": "El halo y las proporciones de las zonas son esquemáticos. Al elegir un tamaño solo se muestran los lugares a los que llevan esos agujeros.",
+      "helpSimilar": "«Fácil de confundir» se calcula por similitud de imagen y no se ha comprobado uno a uno en el juego.",
+      "helpSource": "Imágenes © CCP hf. La relación entre región y cielo procede del SDE. Las descripciones se basan en las guías de EVE University y Ashy in Space.",
+      "similar": "Fácil de confundir con:",
+      "similarTo": "Fácil de confundir con {names}",
+      "count": "Posibles destinos: {count}",
+      "none": "Ningún agujero de gusano de este tamaño lleva aquí.",
+      "look": {
+        "c1": "Grisáceo, con manchas negras y detalles azules o cian; el menos distintivo",
+        "c2": "Parduzco, con nubes grises y una mancha negra dentro de una nube gris claro",
+        "c3": "Grisáceo, con una nube roja muy visible",
+        "c4": "Rojo oscuro, con una nube blanca muy brillante",
+        "c5": "Rojo oscuro y marrón; la nube blanca es más tenue que en C4",
+        "c6": "Naranja, con detalles negros",
+        "c13": "Estos destinos se ven iguales y no se distinguen por su aspecto"
+      }
+    }
   }
 }

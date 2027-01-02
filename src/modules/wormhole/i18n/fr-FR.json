@@ -11,7 +11,8 @@
     "sources": "Les systèmes, effets et attributs des trous de ver viennent du SDE. Le SDE ne contient ni statics ni origines ; ces deux éléments viennent de données de la communauté.",
     "nav": {
       "systems": "Systèmes",
-      "types": "Types de trous de ver"
+      "types": "Types de trous de ver",
+      "identify": "Identification visuelle"
     },
     "space": {
       "high": "Haute sécurité",
@@ -99,6 +100,62 @@
       "corporation": "Corporations les plus actives",
       "alliance": "Alliances les plus actives"
     },
-    "sourcesShort": "Sources : SDE, données de la communauté ({date})"
+    "sourcesShort": "Sources : SDE, données de la communauté ({date})",
+    "identify": {
+      "to": "Mène vers",
+      "size": "Taille de vaisseau max.",
+      "tone": "Couleur dominante",
+      "destination": {
+        "c13": "Classe 1-3",
+        "c45": "Classe 4-5",
+        "c6": "Classe 6",
+        "other": "Autres"
+      },
+      "sizes": {
+        "small": "Petite",
+        "medium": "Moyenne",
+        "large": "Grande",
+        "xl": "Très grande"
+      },
+      "ships": {
+        "xl": "Cargos ou capitaux"
+      },
+      "tones": {
+        "red": "Rouge",
+        "orange": "Orange, marron",
+        "yellow": "Jaune",
+        "green": "Vert",
+        "cyan": "Cyan",
+        "blue": "Bleu",
+        "purple": "Violet",
+        "grey": "Gris"
+      },
+      "zone": {
+        "core": "Cœur",
+        "halo": "Halo"
+      },
+      "zoneText": {
+        "core": "montre le ciel de l’autre côté. La couleur et la forme des nuages indiquent la destination.",
+        "halo": "indique par sa couleur le plus grand vaisseau admis, pas la destination."
+      },
+      "help": "À propos du schéma",
+      "helpPicture": "Le cœur utilise une image du client du jeu. En jeu, le trou de ver bouge et la partie visible dépend de l’angle : comparez les couleurs et la forme des nuages.",
+      "helpHalo": "Le halo et les proportions des zones sont schématiques. Choisir une taille n’affiche que les lieux où mènent ces trous de ver.",
+      "helpSimilar": "« Facile à confondre » est calculé d’après la similarité des images, sans vérification une à une en jeu.",
+      "helpSource": "Images © CCP hf. La correspondance entre région et ciel vient du SDE. Les descriptions s’appuient sur les guides d’EVE University et d’Ashy in Space.",
+      "similar": "Facile à confondre avec :",
+      "similarTo": "Facile à confondre avec {names}",
+      "count": "Destinations possibles : {count}",
+      "none": "Aucun trou de ver de cette taille ne mène ici.",
+      "look": {
+        "c1": "Grisâtre, avec des taches noires et des détails bleus ou cyan ; le moins marqué",
+        "c2": "Brunâtre, avec des nuages gris et une tache noire dans un nuage gris clair",
+        "c3": "Grisâtre, avec un nuage rouge bien visible",
+        "c4": "Rouge foncé, avec un nuage blanc très lumineux",
+        "c5": "Rouge foncé et brun ; le nuage blanc est plus terne qu’en C4",
+        "c6": "Orange, avec des détails noirs",
+        "c13": "Ces destinations sont identiques et ne se distinguent pas à l’œil"
+      }
+    }
   }
 }

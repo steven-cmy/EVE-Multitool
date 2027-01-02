@@ -30,6 +30,12 @@ import { createNpcsCollector, readSpawns, titlesOf } from './dungeonNpcs.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
+import {
+  createWormholeSkiesCollector,
+  readViews,
+  SKIES_FILE,
+  VIEW_FILES,
+} from './wormholeSkies.mjs';
 import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 import { buildNpcNames } from './npcNames.mjs';
@@ -162,6 +168,7 @@ const shipGroupAttributes = [];
 const shipTypeAttributes = [];
 let capitalAttribute;
 const wormholesCollector = createWormholesCollector();
+const wormholeSkiesCollector = createWormholeSkiesCollector();
 const landmarksCollector = createLandmarksCollector();
 await readJsonl('dogmaAttributes', (record) => {
   wormholesCollector.addAttribute(record);
@@ -595,6 +602,7 @@ const regionFaction = new Map();
 const regions = [];
 await readJsonl('mapRegions', (record) => {
   wormholesCollector.addRegion(record);
+  wormholeSkiesCollector.addRegion(record);
   landmarksCollector.addRegion(record);
   modelsCollector.add('mapRegions', record);
   regions.push([record.regionID, record.name ?? {}]);
@@ -892,6 +900,7 @@ for (const [what, count, min] of [
 // graphics 预览的清单也要用，只下载一次
 await readJsonl('graphics', (record) => {
   dungeonsCollector.addGraphic(record);
+  wormholeSkiesCollector.addGraphic(record);
   modelsCollector.add('graphics', record);
 });
 await readJsonl('dungeons', (record) => dungeonsCollector.addDungeon(record));
@@ -922,6 +931,38 @@ for (const [name, content, empty] of [
 console.log(
   `[sde:index] wrote dungeons.json and ${ROOM_FILES.length} room files (${(dungeonBytes / 1024).toFixed(1)} KB, ${dungeons ? `${dungeons.list.counts.length} dungeons, client ${info.buildNumber}` : 'kept the previous ones'})`,
 );
+
+// 虫洞工具的外观识别：哪个等级、哪个星域是哪张星云，和星云透过虫洞的成品图。图取不到时沿用上一份，都没有就是 0
+const wormholeSkies = wormholeSkiesCollector.finish(systems);
+const previousViews = {};
+for (const [set, name] of Object.entries(VIEW_FILES)) {
+  try {
+    previousViews[set] = JSON.parse(fs.readFileSync(path.join(PREVIOUS_DIR, name), 'utf8'));
+  } catch {
+    // 没有上一份
+  }
+}
+const wormholeViews =
+  client &&
+  (await readViews(
+    client,
+    wormholeSkies,
+    Object.assign({}, ...Object.values(previousViews).map(({ views }) => views)),
+  ).catch(clientFailed('wormhole pictures')));
+fs.writeFileSync(
+  path.join(OUT_DIR, SKIES_FILE),
+  JSON.stringify({ release: info.release, generatedAt, ...wormholeSkies }),
+);
+for (const [set, name] of Object.entries(VIEW_FILES)) {
+  const content = wormholeViews
+    ? { client: info.buildNumber, views: wormholeViews[set] }
+    : (previousViews[set] ?? { client: 0, views: {} });
+  const text = JSON.stringify(content);
+  fs.writeFileSync(path.join(OUT_DIR, name), text);
+  console.log(
+    `[sde:index] wrote ${name} (${(text.length / 1024).toFixed(1)} KB, client ${content.client}, ${Object.keys(content.views).length} pictures)`,
+  );
+}
 
 // 物品页的「获得来源」：哪些任务给这个物品。副本页的链接以刚写好的 dungeons.json 为准
 const writtenDungeons = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'dungeons.json'), 'utf8'));

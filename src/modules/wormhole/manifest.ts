@@ -15,7 +15,7 @@ export default defineModule({
       group: 'navigation',
       title: 'wormhole.title',
       card: { title: 'home.cards.wormhole.title', desc: 'home.cards.wormhole.desc' },
-      subRoutes: ['wormhole-types', 'wormhole-type', 'wormhole-system'],
+      subRoutes: ['wormhole-identify', 'wormhole-types', 'wormhole-type', 'wormhole-system'],
     },
   ],
   typeTabs: [

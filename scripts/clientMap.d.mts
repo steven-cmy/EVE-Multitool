@@ -1,5 +1,7 @@
 export interface Client {
   read(path: string): Promise<Buffer>;
+  /** 存储路径，带内容哈希：没变就不用重新下载 */
+  fileOf(path: string): string;
 }
 type Ores = [typeID: number, count: number][];
 

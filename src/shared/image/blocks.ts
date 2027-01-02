@@ -1,4 +1,4 @@
-/** 在 CPU 上解开 BC1、BC3 压缩块，只用于显卡不收的立体贴图。只解最大的一级 */
+/** 在 CPU 上解开 BC1、BC3 压缩块：显卡不收的立体贴图，和画到 canvas 上的图。只解最大的一级 */
 
 const COLORS = new Uint8Array(16);
 const ALPHAS = new Uint8Array(8);

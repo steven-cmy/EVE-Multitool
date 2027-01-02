@@ -1,5 +1,5 @@
 /** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压；没压缩的和立体贴图转成 RGBA */
-import { unpackBlocks } from './blocks';
+import { unpackBlocks } from '@/shared/image/blocks';
 
 export type BlockFormat = 'bc1' | 'bc2' | 'bc3' | 'bc4' | 'bc5' | 'bc6h' | 'bc7';
 

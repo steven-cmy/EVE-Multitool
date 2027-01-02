@@ -11,7 +11,8 @@
     "sources": "Systeme, Effekte und Wurmloch-Attribute stammen aus der SDE. Statics und Wurmloch-Herkunft fehlen dort und kommen aus Community-Daten.",
     "nav": {
       "systems": "Systeme",
-      "types": "Wurmloch-Typen"
+      "types": "Wurmloch-Typen",
+      "identify": "Aussehen"
     },
     "space": {
       "high": "Highsec",
@@ -99,6 +100,62 @@
       "corporation": "Aktivste Corporations",
       "alliance": "Aktivste Allianzen"
     },
-    "sourcesShort": "Quellen: SDE, Community-Daten ({date})"
+    "sourcesShort": "Quellen: SDE, Community-Daten ({date})",
+    "identify": {
+      "to": "Führt nach",
+      "size": "Max. Schiffsgröße",
+      "tone": "Hauptfarbe",
+      "destination": {
+        "c13": "Klasse 1-3",
+        "c45": "Klasse 4-5",
+        "c6": "Klasse 6",
+        "other": "Andere"
+      },
+      "sizes": {
+        "small": "Klein",
+        "medium": "Mittel",
+        "large": "Groß",
+        "xl": "Extragroß"
+      },
+      "ships": {
+        "xl": "Frachter oder Capitals"
+      },
+      "tones": {
+        "red": "Rot",
+        "orange": "Orange, Braun",
+        "yellow": "Gelb",
+        "green": "Grün",
+        "cyan": "Cyan",
+        "blue": "Blau",
+        "purple": "Violett",
+        "grey": "Grau"
+      },
+      "zone": {
+        "core": "Kern",
+        "halo": "Halo"
+      },
+      "zoneText": {
+        "core": "zeigt den Himmel auf der anderen Seite. Farbe und Wolkenformen verraten das Ziel.",
+        "halo": "zeigt durch seine Farbe das größte passende Schiff, nicht das Ziel."
+      },
+      "help": "Zur Darstellung",
+      "helpPicture": "Der Kern zeigt ein Bild aus dem Spielclient. Im Spiel bewegt sich das Wurmloch und der sichtbare Ausschnitt hängt vom Blickwinkel ab; vergleiche daher Farben und Wolkenformen.",
+      "helpHalo": "Halo und Größenverhältnis der Zonen sind schematisch. Mit einer Schiffsgröße werden nur Orte gezeigt, zu denen solche Wurmlöcher führen.",
+      "helpSimilar": "„Leicht zu verwechseln“ beruht auf berechneter Bildähnlichkeit und wurde nicht einzeln im Spiel geprüft.",
+      "helpSource": "Bilder © CCP hf. Die Zuordnung von Region und Himmel stammt aus dem SDE. Die Beschreibungen beruhen auf den Anleitungen von EVE University und Ashy in Space.",
+      "similar": "Leicht zu verwechseln mit:",
+      "similarTo": "Leicht zu verwechseln mit {names}",
+      "count": "Mögliche Ziele: {count}",
+      "none": "Keine Wurmlöcher dieser Größe führen hierher.",
+      "look": {
+        "c1": "Gräulich mit schwarzen Flecken und blauen bis cyanfarbenen Details; am wenigsten Merkmale",
+        "c2": "Bräunlich mit grauen Wolken und einem schwarzen Fleck in einer hellgrauen Wolke",
+        "c3": "Gräulich mit einer deutlichen roten Wolke",
+        "c4": "Dunkelrot mit einer hellen weißen Wolke",
+        "c5": "Dunkelrot und braun; die weiße Wolke ist schwächer als bei C4",
+        "c6": "Orange mit schwarzen Details",
+        "c13": "Diese Ziele sehen gleich aus und lassen sich optisch nicht unterscheiden"
+      }
+    }
   }
 }

@@ -10,6 +10,11 @@
         <router-link :to="{ name: 'wormhole-types' }" :class="{ active: section === 'types' }">{{
           $t('wormhole.nav.types')
         }}</router-link>
+        <router-link
+          :to="{ name: 'wormhole-identify' }"
+          :class="{ active: section === 'identify' }"
+          >{{ $t('wormhole.nav.identify') }}</router-link
+        >
       </nav>
     </header>
     <div class="panel-body wh-body">
@@ -24,13 +29,14 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ section: 'systems' | 'types'; loading: boolean; error?: string }>();
+defineProps<{ section: 'systems' | 'types' | 'identify'; loading: boolean; error?: string }>();
 const emit = defineEmits<{ retry: [] }>();
 </script>
 
 <style scoped>
 .wh-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s4);
   margin-left: auto;
 }
