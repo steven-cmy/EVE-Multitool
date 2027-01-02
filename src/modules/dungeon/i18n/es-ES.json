@@ -107,6 +107,7 @@
     "panel": {
       "room": "Salas",
       "rats": "PNJ",
+      "mining": "Minería",
       "info": "Detalles",
       "check": "Prueba de ajuste"
     },
@@ -277,6 +278,16 @@
       "renumbered": "La wiki la llama oleada inicial. Según el cliente, la sala está vacía al llegar, así que cuenta como oleada 1 y las siguientes llevan un número más que en la wiki.",
       "sharedFrom": "De un sitio con el mismo ID de grupo",
       "incomplete": "Incompleto"
+    },
+    "mining": {
+      "count": "{count} yacimientos",
+      "units": "{count} unidades",
+      "unknown": "Cantidad desconocida",
+      "noPrice": "Sin precio de mercado",
+      "total": "Total",
+      "source": "Las cantidades proceden del cliente del juego. Las comprobaciones en yacimientos de mineral y cinturones de hielo coinciden con EVE University Wiki; las misiones y los sitios de combate no están comprobados.",
+      "value": "El valor usa el precio de mercado elegido del mineral sin comprimir, sin impuestos ni comisiones.",
+      "partial": "Algunas cantidades o precios se desconocen y no se cuentan."
     },
     "check": {
       "fit": "Ajuste",

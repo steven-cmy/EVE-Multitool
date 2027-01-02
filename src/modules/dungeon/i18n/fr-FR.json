@@ -107,6 +107,7 @@
     "panel": {
       "room": "Salles",
       "rats": "PNJ",
+      "mining": "Minage",
       "info": "Détails",
       "check": "Test du fit"
     },
@@ -277,6 +278,16 @@
       "renumbered": "Le wiki l’appelle vague initiale. D’après le client, la salle est vide à l’arrivée : elle compte donc comme vague 1, et les suivantes ont un numéro de plus que sur le wiki.",
       "sharedFrom": "D’un site ayant le même ID de groupe",
       "incomplete": "Incomplet"
+    },
+    "mining": {
+      "count": "{count} gisements",
+      "units": "{count} unités",
+      "unknown": "Quantité inconnue",
+      "noPrice": "Pas de prix de marché",
+      "total": "Total",
+      "source": "Les quantités viennent du client du jeu. Les vérifications sur des gisements de minerai et des ceintures de glace concordent avec EVE University Wiki ; les missions et les sites de combat ne sont pas vérifiés.",
+      "value": "La valeur utilise le prix de marché choisi du minerai non compressé, hors taxes et frais.",
+      "partial": "Certaines quantités ou certains prix sont inconnus et ne sont pas comptés."
     },
     "check": {
       "fit": "Fit",

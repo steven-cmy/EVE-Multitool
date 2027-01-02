@@ -81,7 +81,7 @@ it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的�
       // 104 的第 1 位说明写了分散距离；100 的第 4 个字节是“触发后才出现”
       { 0: 7, 24: triggers, 84: 1500, 100: 1 << 24, 104: 1, 148: 17831 },
       // 152、120、140 是偏航、俯仰、滚转
-      { 72: 250000, 120: 20, 124: 100, 128: -50.5, 132: 3000, 140: -30, 152: 90 },
+      { 72: 250000, 120: 20, 124: 100, 128: -50.5, 132: 3000, 136: 800, 140: -30, 152: 90 },
     ),
   ]);
   const name = file.text(' R1 ');
@@ -113,6 +113,7 @@ it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的�
                   id: 7,
                   type: 17831,
                   at: [100, -50.5, 3000],
+                  amount: 800,
                   turn: [90, 20, -30],
                   aggression: 250000,
                   jitter: 1500,
@@ -261,6 +262,7 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   type(20, 383, 'Sentry');
   type(30, 306, 'Cargo');
   type(40, 319, 'Bunker (do not translate)', 500);
+  collector.addType({ typeID: 1230, groupID: 462, volume: 0.1, name: { en: 'Veldspar' } }, 25);
   const shaped = (typeID: number, graphicID: number, en: string) =>
     collector.addType({ typeID, groupID: 226, graphicID, name: { en } }, 11);
   shaped(10124, 1, 'Beacon');
@@ -334,7 +336,17 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
           [at(6, 10124, 100), at(7, 20, 3100), at(8, 40, 2100), at(9, 40, 5e6)],
         ]),
       ],
-      [65, dungeon([[at(1, 10124, 0), at(2, 30, 5000)]])],
+      [
+        65,
+        dungeon([
+          [
+            at(1, 10124, 0),
+            at(2, 30, 5000),
+            at(3, 1230, 6000, [], { amount: 1200.4 }),
+            at(4, 1230, 7000, [], { amount: -5 }),
+          ],
+        ]),
+      ],
     ]),
     new Map([
       [11, { en: '[d]Incoming', zh: '通讯', de: '[d]Incoming' }],
@@ -419,6 +431,13 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
     ['structure', 1500, 'Bunker'],
     ['sentry', 3000, 'Sentry'],
   ]);
+  // 可采集的写储量和单位体积，负数当作没有写；没有可采集物的房间不写这一项
+  const [mine] = reader.buildRooms(file, 65)!;
+  expect(mine!.items.filter(({ kind }) => kind === 'ore').map(({ reserve }) => reserve)).toEqual([
+    { units: 1200.4, volume: 0.1 },
+    { units: 0, volume: 0.1 },
+  ]);
+  expect(file.dungeons[33]![0]).not.toHaveProperty('amounts');
   expect(reader.buildRooms(file, 97)).toBeUndefined();
   expect(reader.itemPlace(reader.buildRooms(file, 33)!)).toEqual({ kind: 'drop', ids: [] });
   expect(reader.itemPlace(reader.buildRooms(file, 65)!)).toEqual({ kind: 'likely', ids: [2] });

@@ -38,6 +38,7 @@ const ROOM = { size: 104, objects: 40, name: 64, message: [76, 80], grid: [84, 8
  * 刷怪的参数（推断：按客户端读取程序里的字段名和数值分布对上的）：
  * aggression 警戒距离（aggressionRange），jitter 分散距离（jitterRadius，HAS_JITTER 说明有没有写），
  * waits 是 entityDelaySpawn、objectTriggerSpawn：摆放物自己要等或要触发才出现。
+ * amount 是可采集物的储量（单位数）：矿点、冰矿带逐种加起来和 wiki 写的总数一样；云的这一列是大小，不读。
  * turn 是偏航、俯仰、滚转（度），转法和星系内地图的空间站一样：成排的同一种建筑这样转过去正好首尾相接。
  */
 const OBJECT = {
@@ -48,6 +49,7 @@ const OBJECT = {
   waits: [100, 103],
   guard: 104,
   at: [124, 128, 132],
+  amount: 136,
   turn: [152, 120, 140],
   type: 148,
 };
@@ -129,6 +131,7 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
         turn: OBJECT.turn.map((column) => data.readFloatLE(spot + column)),
         aggression: Math.round(data.readFloatLE(spot + OBJECT.aggression)),
         jitter: data[spot + OBJECT.guard] & HAS_JITTER ? int(spot + OBJECT.jitter) : 0,
+        amount: data.readFloatLE(spot + OBJECT.amount),
         waits: OBJECT.waits.some((column) => data[spot + column] !== 0),
         spawns: [...dictRows(data, spot + OBJECT.triggers, TRIGGER.size)]
           .filter((trigger) => int(trigger + TRIGGER.group) > 0)
@@ -385,7 +388,7 @@ const withKinds = (types, graphics) =>
   );
 
 export function createDungeonsCollector() {
-  /** 物品 → { groupID, categoryID, graphicID, radius, name }，只有副本里会出现的分类 */
+  /** 物品 → { groupID, categoryID, graphicID, radius, volume, name }，只有副本里会出现的分类 */
   const types = new Map();
   const graphics = new Map();
   const sites = [];
@@ -395,8 +398,8 @@ export function createDungeonsCollector() {
   return {
     addType(record, categoryID) {
       if (!CATEGORIES.has(categoryID)) return;
-      const { typeID, groupID, graphicID, radius, name = {} } = record;
-      types.set(typeID, { groupID, categoryID, graphicID, radius: radius ?? 0, name });
+      const { typeID, groupID, graphicID, radius, volume = 0, name = {} } = record;
+      types.set(typeID, { groupID, categoryID, graphicID, radius: radius ?? 0, volume, name });
     },
     addGraphic: ({ graphicID, sofHullName, graphicFile }) =>
       graphics.set(graphicID, { sofHullName, graphicFile }),
@@ -480,6 +483,8 @@ function build({ types, sites, missions, archetypes, parsed, texts, titles }) {
           cleanName(type.name),
           // 有船体配方的才有模型
           ...(MODELLED.has(type.kind) && type.shaped ? [type.graphicID] : []),
+          // 可采集的没有模型，多写一单位多少立方米
+          ...(type.kind === 'ore' ? [0, type.volume] : []),
         ];
         known.set(typeID, shard.types.push(row) - 1);
       }
@@ -612,6 +617,8 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
     /** 物品序号 → 依次几个的朝向；加速门单独放 */
     const turns = new Map();
     const gateTurns = [];
+    /** 物品序号 → 依次几个的储量，只有可采集的 */
+    const amounts = new Map();
     const spawns = new Map();
     for (const object of near.sort((a, b) => a.id - b.id)) {
       const at = units(object.at);
@@ -644,6 +651,7 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
         turns.set(index, []);
       }
       items.get(index).push(...at);
+      if (kind === 'ore') amounts.set(index, [...(amounts.get(index) ?? []), amountOf(object)]);
       turns.get(index).push(...(MODELLED.has(kind) ? turnOf(object) : []));
     }
     tally[4] += spawns.size;
@@ -671,11 +679,15 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
       items: [...items.values()],
       /** 先是 gates，再依次是 items 的每一行：[偏航, 俯仰, 滚转, …]（度）；都没有转的写 0 */
       turns: [gateTurns, ...turns.values()].map((row) => (row.some(Boolean) ? row : 0)),
+      /** 和 items 一一对应：依次几个的储量（单位数，0 是没有写）；不能采集的写 0 */
+      ...(amounts.size && { amounts: [...items.keys()].map((index) => amounts.get(index) ?? 0) }),
     };
   });
   return { rooms: out, tally };
 }
 
+/** 留一位小数，先各自取整再加会和总数差几个；个别写的是 0 或负数，当作没有写 */
+const amountOf = ({ amount }) => (amount > 0 ? Math.round(amount * 10) / 10 : 0);
 const kindOfType = (types, id) => types.get(id)?.kind;
 /** 一圈以内，留一位小数；个别写的是好几圈 */
 const turnOf = ({ turn = [0, 0, 0] }) =>
