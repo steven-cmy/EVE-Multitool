@@ -138,9 +138,9 @@
         "core": "zeigt den Himmel auf der anderen Seite. Farbe und Wolkenformen verraten das Ziel.",
         "halo": "zeigt durch seine Farbe das größte passende Schiff, nicht das Ziel."
       },
-      "help": "Zur Darstellung",
-      "helpPicture": "Der Kern zeigt ein Bild aus dem Spielclient. Im Spiel bewegt sich das Wurmloch und der sichtbare Ausschnitt hängt vom Blickwinkel ab; vergleiche daher Farben und Wolkenformen.",
-      "helpHalo": "Halo und Größenverhältnis der Zonen sind schematisch. Mit einer Schiffsgröße werden nur Orte gezeigt, zu denen solche Wurmlöcher führen.",
+      "help": "Zur Bestimmung nach Aussehen",
+      "helpPicture": "Die Bilder stammen aus dem Spielclient und zeigen den Himmel, den man in der Mitte des Wurmlochs sieht. Im Spiel bewegt sich das Wurmloch und jeder Winkel zeigt einen anderen Teil; maßgeblich sind Farbe und Wolkenformen.",
+      "helpHalo": "Die Farbe des Halos zeigt das größte passende Schiff, nicht das Ziel. Nach Wahl einer Schiffsgröße werden nur Orte gezeigt, zu denen Wurmlöcher dieser Größe führen.",
       "helpSimilar": "„Leicht zu verwechseln“ beruht auf berechneter Bildähnlichkeit und wurde nicht einzeln im Spiel geprüft.",
       "helpSource": "Bilder © CCP hf. Die Zuordnung von Region und Himmel stammt aus dem SDE. Die Beschreibungen beruhen auf den Anleitungen von EVE University und Ashy in Space.",
       "similar": "Leicht zu verwechseln mit:",

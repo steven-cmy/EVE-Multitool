@@ -79,16 +79,16 @@ const open = async (path: string) => {
   return { wrapper, router, cards, press };
 };
 
-it('选舰船尺寸只留有这种虫洞通往的地方，并切到光晕的说明', async () => {
+it('选舰船尺寸只留有这种虫洞通往的地方', async () => {
   const { wrapper, router, cards, press } = await open('/wormhole/identify');
   expect(cards()).toEqual(['C1', 'C2', 'C3']);
-  expect(wrapper.get('[data-test=zone]').text()).toContain('sky on the other side');
+  // 成品图只有一张图，不画分区标记
+  expect(wrapper.find('[data-test=picture] .view-picture').exists()).toBe(true);
+  expect(wrapper.find('.zone-marks').exists()).toBe(false);
+  expect(wrapper.find('[data-test=zone]').exists()).toBe(false);
   await press('.identify-sizes button', 'Large');
   expect(cards()).toEqual(['C2', 'C3']);
   expect(router.currentRoute.value.query).toEqual({ size: 'large' });
-  expect(wrapper.get('[data-test=zone]').text()).toContain('largest ship');
-  await press('.zone-label', 'Core');
-  expect(wrapper.get('[data-test=zone]').text()).toContain('sky on the other side');
   await press('.identify-sizes button', 'Small');
   expect(cards()).toEqual([]);
   expect(wrapper.text()).toContain('No wormholes of this size lead here.');
@@ -107,6 +107,11 @@ it('转动预览里两个区都有标记，点画面也能选区', async () => {
   expect(router.currentRoute.value.query).toEqual({ size: 'large', view: 'live' });
   await press('.chip', 'Less than 50%');
   const hole = wrapper.getComponent({ name: 'LiveHole' });
+  await press('.identify-sizes button', 'Large');
+  await press('.identify-sizes button', 'Large');
+  expect(wrapper.get('[data-test=zone]').text()).toContain('largest ship');
+  await press('.zone-label', 'Core');
+  expect(wrapper.get('[data-test=zone]').text()).toContain('sky on the other side');
   expect(hole.props('look')).toEqual({
     sky: 'w2',
     size: 'large',

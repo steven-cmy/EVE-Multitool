@@ -138,9 +138,9 @@
         "core": "muestra el cielo del otro lado. El color y la forma de las nubes indican el destino.",
         "halo": "indica con su color la nave más grande que puede pasar, no el destino."
       },
-      "help": "Sobre este esquema",
-      "helpPicture": "El núcleo usa una imagen del cliente del juego. En el juego el agujero se mueve y la parte visible depende del ángulo; compara colores y formas de las nubes.",
-      "helpHalo": "El halo y las proporciones de las zonas son esquemáticos. Al elegir un tamaño solo se muestran los lugares a los que llevan esos agujeros.",
+      "help": "Sobre la identificación visual",
+      "helpPicture": "Las imágenes vienen en el cliente del juego y muestran el cielo que se ve por el centro del agujero de gusano. En el juego se mueve y cada ángulo muestra una parte distinta: guíate por el color y la forma de las nubes.",
+      "helpHalo": "El color del halo indica la nave más grande que cabe, no el destino. Al elegir un tamaño de nave solo se muestran los lugares a los que llevan agujeros de gusano de ese tamaño.",
       "helpSimilar": "«Fácil de confundir» se calcula por similitud de imagen y no se ha comprobado uno a uno en el juego.",
       "helpSource": "Imágenes © CCP hf. La relación entre región y cielo procede del SDE. Las descripciones se basan en las guías de EVE University y Ashy in Space.",
       "similar": "Fácil de confundir con:",
