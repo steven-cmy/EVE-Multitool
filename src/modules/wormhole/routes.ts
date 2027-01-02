@@ -12,6 +12,12 @@ const routes: RouteRecordRaw[] = [
     name: 'wormhole-types',
   },
   {
+    // 按外观判断虫洞通往哪里
+    path: '/wormhole/identify',
+    component: () => import('./ui/IdentifyView.vue'),
+    name: 'wormhole-identify',
+  },
+  {
     // 虫洞代码，如 H296
     path: '/wormhole/types/:code',
     component: () => import('./ui/TypeView.vue'),

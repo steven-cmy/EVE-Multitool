@@ -90,7 +90,7 @@ test('release 没变但 current 缺文件（升级后多了新文件）：重新
   assert.ok(fs.existsSync(path.join(currentDir(volume), 'rigs.json')));
 });
 
-for (const name of ['map-ore.json', 'dungeons.json']) {
+for (const name of ['map-ore.json', 'dungeons.json', 'wormhole-views-space.json']) {
   test(`没有客户端数据（${name} 的 client 是 0）：release 没变也再试，取到后不再试`, async () => {
     const volume = tmp();
     let client = 0;

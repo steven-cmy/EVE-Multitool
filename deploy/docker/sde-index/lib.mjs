@@ -28,6 +28,10 @@ export const FILES = [
   'map-ore.json',
   'belt-ores.json',
   'wormholes.json',
+  'wormhole-skies.json',
+  'wormhole-views-space.json',
+  'wormhole-views-empire.json',
+  'wormhole-views-null.json',
   'starbases.json',
   'npc-names.json',
   'type-variations.json',
@@ -264,7 +268,7 @@ export const checkOnce = async (ctx) => {
   // 新版本的生成器多出文件（例如 rigs.json）时，旧的 current 不齐，即使 release 没变也要重新生成
   const complete = FILES.every((name) => fs.existsSync(path.join(currentDir(ctx.volume), name)));
   // 上次没取到客户端数据，也没有更早的可以沿用：每次检查都再试
-  const hasClient = ['map-ore.json', 'dungeons.json'].every(
+  const hasClient = ['map-ore.json', 'dungeons.json', 'wormhole-views-space.json'].every(
     (name) => readJson(path.join(currentDir(ctx.volume), name))?.client !== 0,
   );
   const sameGenerator = status?.generator === ctx.generator;

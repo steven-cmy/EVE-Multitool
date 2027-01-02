@@ -71,6 +71,9 @@ terms, and nothing in this project grants any right to it.
    expedition) are adapted from its pages and stay under CC BY-SA 4.0:
    https://creativecommons.org/licenses/by-sa/4.0/
    The pages, their revisions and the changes made are listed in that directory.
+   The descriptions of wormhole classes in src/modules/wormhole/i18n/ (identify.look)
+   are based on its page "Visual wormhole identification" and on
+   https://ashy.vargur.dev/wormhole-identification/ .
 
 6. Tripwire
    The wormhole statics and origins in src/modules/wormhole/data/community.json

@@ -11,7 +11,8 @@
     "sources": "Systems, effects and wormhole attributes come from the SDE. The SDE has no statics or wormhole origins, so those two come from community data.",
     "nav": {
       "systems": "Systems",
-      "types": "Wormhole types"
+      "types": "Wormhole types",
+      "identify": "Visual ID"
     },
     "space": {
       "high": "High-sec",
@@ -99,6 +100,62 @@
       "corporation": "Most active corporations",
       "alliance": "Most active alliances"
     },
-    "sourcesShort": "Sources: SDE, community data ({date})"
+    "sourcesShort": "Sources: SDE, community data ({date})",
+    "identify": {
+      "to": "Leads to",
+      "size": "Max ship size",
+      "tone": "Main colour",
+      "destination": {
+        "c13": "Class 1-3",
+        "c45": "Class 4-5",
+        "c6": "Class 6",
+        "other": "Other"
+      },
+      "sizes": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "xl": "Extra large"
+      },
+      "ships": {
+        "xl": "Freighters or capitals"
+      },
+      "tones": {
+        "red": "Red",
+        "orange": "Orange, brown",
+        "yellow": "Yellow",
+        "green": "Green",
+        "cyan": "Cyan",
+        "blue": "Blue",
+        "purple": "Purple",
+        "grey": "Grey"
+      },
+      "zone": {
+        "core": "Core",
+        "halo": "Halo"
+      },
+      "zoneText": {
+        "core": "shows the sky on the other side. Judge the destination by its colour and cloud shapes.",
+        "halo": "colour shows the largest ship that fits, not the destination."
+      },
+      "help": "About this diagram",
+      "helpPicture": "The core uses a picture from the game client. In game the wormhole moves and the visible part depends on your angle, so compare colours and cloud shapes.",
+      "helpHalo": "The halo and the proportions of the two zones are schematic. Picking a ship size lists only places that such wormholes lead to.",
+      "helpSimilar": "“Easily confused” is calculated from picture similarity and has not been checked in game one by one.",
+      "helpSource": "Pictures © CCP hf. Which region uses which sky comes from the SDE. Descriptions are based on the guides by EVE University and Ashy in Space.",
+      "similar": "Easily confused with:",
+      "similarTo": "Easily confused with {names}",
+      "count": "Possible matches: {count}",
+      "none": "No wormholes of this size lead here.",
+      "look": {
+        "c1": "Greyish with black spots and blue or cyan details; the fewest features",
+        "c2": "Brownish with grey clouds and a black spot inside a light grey cloud",
+        "c3": "Greyish with a distinct red cloud",
+        "c4": "Dark red with a bright white cloud",
+        "c5": "Dark red and brown; the white cloud is dimmer than in C4",
+        "c6": "Orange with black details",
+        "c13": "All of these look the same and cannot be told apart by appearance"
+      }
+    }
   }
 }
