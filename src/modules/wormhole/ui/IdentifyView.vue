@@ -30,14 +30,13 @@
             </template>
           </LiveHole>
         </div>
-        <HoleDiagram
-          v-else
-          :pixels="selected && pictures.get(selected.sky)"
-          :label="selected ? nameOf(selected) : ''"
-          :size="size"
-          :zone="zone"
-          @pick="zone = $event"
-        />
+        <div v-else class="identify-picture" data-test="picture">
+          <ViewPicture
+            v-if="selected"
+            :pixels="pictures.get(selected.sky)"
+            :label="nameOf(selected)"
+          />
+        </div>
         <div v-if="canLive" class="identify-modes">
           <ToggleChips
             :label="$t('wormhole.identify.view')"
@@ -61,7 +60,16 @@
           </template>
         </div>
         <div class="identify-facts">
-          <h2 v-if="selected" data-test="selected">{{ nameOf(selected) }}</h2>
+          <div class="identify-name">
+            <h2 v-if="selected" data-test="selected">{{ nameOf(selected) }}</h2>
+            <HelpHint :label="$t('wormhole.identify.help')">
+              <p>{{ $t('wormhole.identify.helpPicture') }}</p>
+              <p v-if="canLive">{{ $t('wormhole.identify.helpLive') }}</p>
+              <p>{{ $t('wormhole.identify.helpHalo') }}</p>
+              <p>{{ $t('wormhole.identify.helpSimilar') }}</p>
+              <p>{{ $t('wormhole.identify.helpSource') }}</p>
+            </HelpHint>
+          </div>
           <p v-if="selected && lookOf(selected)">{{ lookOf(selected) }}</p>
           <p v-if="similar.length" class="identify-similar">
             <span class="muted">{{ $t('wormhole.identify.similar') }}</span>
@@ -75,16 +83,9 @@
               {{ nameOf(view) }}
             </button>
           </p>
-          <p data-test="zone">
+          <p v-if="view === 'live' && selected" data-test="zone">
             <strong :class="`zone-${zone}`">{{ $t(`wormhole.identify.zone.${zone}`) }}</strong>
             {{ $t(`wormhole.identify.zoneText.${zone}`) }}
-            <HelpHint :label="$t('wormhole.identify.help')">
-              <p>{{ $t('wormhole.identify.helpPicture') }}</p>
-              <p v-if="canLive">{{ $t('wormhole.identify.helpLive') }}</p>
-              <p>{{ $t('wormhole.identify.helpHalo') }}</p>
-              <p>{{ $t('wormhole.identify.helpSimilar') }}</p>
-              <p>{{ $t('wormhole.identify.helpSource') }}</p>
-            </HelpHint>
           </p>
           <ul class="identify-sizes">
             <li v-for="option in HALO_SIZES" :key="option">
@@ -161,7 +162,6 @@ import {
   type Zone,
   type ZoneShape,
 } from '../domain/views';
-import HoleDiagram from './HoleDiagram.vue';
 import ViewPicture from './ViewPicture.vue';
 import WormholeShell from './WormholeShell.vue';
 import ZoneMarks from './ZoneMarks.vue';
@@ -327,9 +327,13 @@ const shortNames = (views: WormholeView[]): string => {
 .identify-side:has(.hole-stage.full) {
   position: static;
 }
-.identify-live {
+.identify-live,
+.identify-picture {
   aspect-ratio: 1;
   border: 1px solid var(--line);
+}
+.identify-picture {
+  background: #000;
 }
 .identify-modes {
   display: flex;
@@ -342,6 +346,11 @@ const shortNames = (views: WormholeView[]): string => {
   flex-direction: column;
   gap: var(--s4);
   margin-top: var(--s4);
+}
+.identify-name {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
 }
 .identify-facts h2,
 .identify-facts p,
@@ -441,7 +450,7 @@ const shortNames = (views: WormholeView[]): string => {
   .identify-side {
     position: static;
   }
-  .hole-diagram,
+  .identify-picture,
   .identify-live {
     max-width: 400px;
   }

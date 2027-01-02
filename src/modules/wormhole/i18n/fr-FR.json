@@ -138,9 +138,9 @@
         "core": "montre le ciel de l’autre côté. La couleur et la forme des nuages indiquent la destination.",
         "halo": "indique par sa couleur le plus grand vaisseau admis, pas la destination."
       },
-      "help": "À propos du schéma",
-      "helpPicture": "Le cœur utilise une image du client du jeu. En jeu, le trou de ver bouge et la partie visible dépend de l’angle : comparez les couleurs et la forme des nuages.",
-      "helpHalo": "Le halo et les proportions des zones sont schématiques. Choisir une taille n’affiche que les lieux où mènent ces trous de ver.",
+      "help": "À propos de l’identification visuelle",
+      "helpPicture": "Les images sont fournies avec le client du jeu et montrent le ciel vu au centre du trou de ver. En jeu, il bouge et chaque angle montre une partie différente : fiez-vous à la couleur et à la forme des nuages.",
+      "helpHalo": "La couleur du halo indique le plus grand vaisseau admis, pas la destination. Une fois la taille choisie, seuls les lieux desservis par des trous de ver de cette taille sont affichés.",
       "helpSimilar": "« Facile à confondre » est calculé d’après la similarité des images, sans vérification une à une en jeu.",
       "helpSource": "Images © CCP hf. La correspondance entre région et ciel vient du SDE. Les descriptions s’appuient sur les guides d’EVE University et d’Ashy in Space.",
       "similar": "Facile à confondre avec :",

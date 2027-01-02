@@ -35,7 +35,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Zone, ZoneShape } from '../domain/views';
 
-/** 核心区和光晕区的标记，叠在图示或 3D 画面上；圈本身不挡鼠标，点在哪个区由外面判断 */
+/** 核心区和光晕区的标记，叠在可以转动的虫洞上；圈本身不挡鼠标，点在哪个区由外面判断 */
 const { shape } = defineProps<{ shape: ZoneShape; zone: Zone }>();
 const emit = defineEmits<{ pick: [zone: Zone] }>();
 

@@ -138,9 +138,9 @@
         "core": "shows the sky on the other side. Judge the destination by its colour and cloud shapes.",
         "halo": "colour shows the largest ship that fits, not the destination."
       },
-      "help": "About this diagram",
-      "helpPicture": "The core uses a picture from the game client. In game the wormhole moves and the visible part depends on your angle, so compare colours and cloud shapes.",
-      "helpHalo": "The halo and the proportions of the two zones are schematic. Picking a ship size lists only places that such wormholes lead to.",
+      "help": "About visual ID",
+      "helpPicture": "The pictures come with the game client and show the sky seen through the middle of the wormhole. In game the wormhole moves and each angle shows a different part, so go by the colour and cloud shapes.",
+      "helpHalo": "The halo colour shows the largest ship that fits, not the destination. Once a ship size is picked, only places reached by wormholes of that size are listed.",
       "helpSimilar": "“Easily confused” is calculated from picture similarity and has not been checked in game one by one.",
       "helpSource": "Pictures © CCP hf. Which region uses which sky comes from the SDE. Descriptions are based on the guides by EVE University and Ashy in Space.",
       "similar": "Easily confused with:",
