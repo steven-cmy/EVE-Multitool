@@ -155,7 +155,26 @@
         "c5": "Rojo oscuro y marrón; la nube blanca es más tenue que en C4",
         "c6": "Naranja, con detalles negros",
         "c13": "Estos destinos se ven iguales y no se distinguen por su aspecto"
-      }
+      },
+      "view": "Vista",
+      "views": {
+        "picture": "Imagen",
+        "live": "Giratoria",
+        "sky": "Cielo del otro lado"
+      },
+      "mass": "Estabilidad de masa",
+      "masses": {
+        "0": "Queda más del 50 %",
+        "1": "Queda menos del 50 %",
+        "2": "Queda menos del 10 %"
+      },
+      "age": "Vida útil fiable",
+      "ages": {
+        "0": "Queda más de 1 día",
+        "1": "Queda menos de 1 día",
+        "2": "Quedan menos de 4 horas"
+      },
+      "helpLive": "La vista giratoria es una simulación. Los modelos, las texturas, los tamaños y la oscilación proceden del cliente del juego; el brillo y el halo se ajustan a capturas. Faltan la distorsión por calor y las partículas, y el cielo de alrededor es siempre el mismo, oscuro."
     }
   }
 }

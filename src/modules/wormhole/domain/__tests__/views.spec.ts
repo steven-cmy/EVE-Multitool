@@ -3,6 +3,7 @@ import type { WormholeSkies } from '../../../../../scripts/wormholeSkies.mjs';
 import type { WormholeType } from '../data';
 import {
   haloSize,
+  destinationOf,
   identifyQuery,
   lookalikes,
   mainTones,
@@ -108,4 +109,25 @@ it('点在哪个区', () => {
   expect(zoneAt(shape, 0.1, 0.19)).toBe('core');
   expect(zoneAt(shape, 0.1, 0.3)).toBe('halo');
   expect(zoneAt(shape, -0.35, 0)).toBeUndefined();
+});
+
+it('空间等级对应的去向', () => {
+  expect([1, 5, 6, 7, 8, 9, 12, 13, 25].map(destinationOf)).toEqual([
+    'c13',
+    'c45',
+    'c6',
+    'high',
+    'low',
+    'null',
+    'other',
+    'other',
+    'pochven',
+  ]);
+});
+
+it('画面写进地址，默认的成品图不写', () => {
+  const state = parseIdentify({ view: 'live' });
+  expect(state.view).toBe('live');
+  expect(identifyQuery(state)).toEqual({ view: 'live' });
+  expect(identifyQuery({ ...state, view: 'picture' })).toEqual({});
 });

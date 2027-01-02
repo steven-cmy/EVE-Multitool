@@ -155,7 +155,26 @@
         "c5": "Dark red and brown; the white cloud is dimmer than in C4",
         "c6": "Orange with black details",
         "c13": "All of these look the same and cannot be told apart by appearance"
-      }
+      },
+      "view": "View",
+      "views": {
+        "picture": "Picture",
+        "live": "Rotatable",
+        "sky": "Sky beyond"
+      },
+      "mass": "Mass stability",
+      "masses": {
+        "0": "More than 50% remaining",
+        "1": "Less than 50% remaining",
+        "2": "Less than 10% remaining"
+      },
+      "age": "Reliable lifetime",
+      "ages": {
+        "0": "More than 1 day remaining",
+        "1": "Less than 1 day remaining",
+        "2": "Less than 4 hours remaining"
+      },
+      "helpLive": "The rotatable view is a simulation. Models, textures, sizes and wobble speed come from the game client; brightness and halo are matched to screenshots. Heat haze and particles are missing, and the surrounding sky is always the same dim one."
     }
   }
 }

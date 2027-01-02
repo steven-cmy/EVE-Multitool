@@ -155,7 +155,26 @@
         "c5": "Dunkelrot und braun; die weiße Wolke ist schwächer als bei C4",
         "c6": "Orange mit schwarzen Details",
         "c13": "Diese Ziele sehen gleich aus und lassen sich optisch nicht unterscheiden"
-      }
+      },
+      "view": "Ansicht",
+      "views": {
+        "picture": "Bild",
+        "live": "Drehbar",
+        "sky": "Himmel dahinter"
+      },
+      "mass": "Massenstabilität",
+      "masses": {
+        "0": "Mehr als 50 % verbleibend",
+        "1": "Weniger als 50 % verbleibend",
+        "2": "Weniger als 10 % verbleibend"
+      },
+      "age": "Zuverlässige Lebensdauer",
+      "ages": {
+        "0": "Mehr als 1 Tag verbleibend",
+        "1": "Weniger als 1 Tag verbleibend",
+        "2": "Weniger als 4 Stunden verbleibend"
+      },
+      "helpLive": "Die drehbare Ansicht ist eine Simulation. Modelle, Texturen, Größen und Schwankung stammen aus dem Spielclient, Helligkeit und Halo sind an Screenshots angepasst. Hitzeflimmern und Partikel fehlen, der umgebende Himmel ist immer derselbe dunkle."
     }
   }
 }

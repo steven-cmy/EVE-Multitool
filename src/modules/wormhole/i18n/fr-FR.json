@@ -155,7 +155,26 @@
         "c5": "Rouge foncé et brun ; le nuage blanc est plus terne qu’en C4",
         "c6": "Orange, avec des détails noirs",
         "c13": "Ces destinations sont identiques et ne se distinguent pas à l’œil"
-      }
+      },
+      "view": "Vue",
+      "views": {
+        "picture": "Image",
+        "live": "Orientable",
+        "sky": "Ciel de l’autre côté"
+      },
+      "mass": "Stabilité de la masse",
+      "masses": {
+        "0": "Plus de 50 % restant",
+        "1": "Moins de 50 % restant",
+        "2": "Moins de 10 % restant"
+      },
+      "age": "Durée de vie fiable",
+      "ages": {
+        "0": "Plus d’un jour restant",
+        "1": "Moins de 1 jour restant",
+        "2": "Moins de 4 heures restantes"
+      },
+      "helpLive": "La vue orientable est une simulation. Modèles, textures, tailles et oscillation proviennent du client du jeu ; la luminosité et le halo sont ajustés d’après des captures. La distorsion de chaleur et les particules manquent, et le ciel environnant est toujours le même, sombre."
     }
   }
 }

@@ -80,3 +80,10 @@ export { default as ShowButton } from './ui/preview/ShowButton.vue';
 export const BodyPreviewBox: Component = defineAsyncComponent(
   () => import('./ui/preview/body/BodyPreviewBox.vue'),
 );
+
+/** 可以转着看的虫洞：挂上就开始下载；能不能用看 `modelsReady` */
+export const LiveHole: Component = defineAsyncComponent(
+  () => import('./ui/preview/hole/LiveHole.vue'),
+);
+export type { HoleLook } from './ui/preview/hole/holeApi';
+export type { HoleShape } from './ui/preview/hole/HoleScene';

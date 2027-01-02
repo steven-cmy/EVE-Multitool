@@ -23,6 +23,10 @@ const CLASSES: Partial<Record<Destination, number[][]>> = {
   other: [[13, THERA, 14, 15, 16, 17, 18]],
 };
 const SPACES: Record<SpaceKind, number> = { high: HIGH, low: LOW, null: NULL, pochven: POCHVEN };
+/** 空间等级 → 去向 */
+export const destinationOf = (id: number): Destination | undefined =>
+  DESTINATIONS.find((to) => CLASSES[to]?.some((ids) => ids.includes(id))) ??
+  (Object.keys(SPACES) as SpaceKind[]).find((kind) => SPACES[kind] === id);
 /** 哪些去向的图在哪份文件里 */
 export const setOf = (to: Destination): ViewSet =>
   to === 'null' ? 'null' : to in CLASSES ? 'space' : 'empire';
@@ -150,11 +154,16 @@ export function mainTones(rgba: Uint8Array | Uint8ClampedArray, size: number): S
   return new Set(TONES.filter((tone) => (shares.get(tone) ?? 0) > total * TONE_SHARE));
 }
 
+/** 成品图、可以转着看的虫洞、对面的天空 */
+export const VIEWS = ['picture', 'live', 'sky'] as const;
+export type View = (typeof VIEWS)[number];
+
 export interface IdentifyState {
   to: Destination;
   size?: HaloSize;
   tone?: Tone;
   sky?: string;
+  view?: View;
 }
 const pick = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
   list.find((item) => item === value);
@@ -165,12 +174,20 @@ export const parseIdentify = (query: Record<string, unknown>): IdentifyState => 
   size: pick(HALO_SIZES, query.size),
   tone: pick(TONES, query.tone),
   sky: typeof query.sky === 'string' ? query.sky : undefined,
+  view: pick(VIEWS, query.view),
 });
-export const identifyQuery = ({ to, size, tone, sky }: IdentifyState): Record<string, string> => ({
+export const identifyQuery = ({
+  to,
+  size,
+  tone,
+  sky,
+  view,
+}: IdentifyState): Record<string, string> => ({
   ...(to === 'c13' ? {} : { to }),
   ...(size && { size }),
   ...(tone && { tone }),
   ...(sky && { sky }),
+  ...(view && view !== 'picture' && { view }),
 });
 
 /** 核心区和光晕区在画面上的位置，都按画面高度算；`x`、`y` 是中心离画面中心多远 */

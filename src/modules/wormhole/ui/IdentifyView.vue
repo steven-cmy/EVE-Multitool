@@ -23,13 +23,43 @@
     </div>
     <div class="identify">
       <div class="identify-side">
+        <div v-if="live && selected" class="identify-live" data-test="live">
+          <LiveHole :name="nameOf(selected)" :look="look" @point="point">
+            <template #default="{ shape }: { shape: HoleShape }">
+              <ZoneMarks :shape="centered(shape)" :zone="zone" @pick="zone = $event" />
+            </template>
+          </LiveHole>
+        </div>
         <HoleDiagram
+          v-else
           :pixels="selected && pictures.get(selected.sky)"
           :label="selected ? nameOf(selected) : ''"
           :size="size"
           :zone="zone"
           @pick="zone = $event"
         />
+        <div v-if="canLive" class="identify-modes">
+          <ToggleChips
+            :label="$t('wormhole.identify.view')"
+            :options="views"
+            :selected="[view]"
+            @toggle="(next) => update({ view: next === 'picture' ? undefined : next })"
+          />
+          <template v-if="view === 'live'">
+            <ToggleChips
+              :label="$t('wormhole.identify.mass')"
+              :options="masses"
+              :selected="[mass]"
+              @toggle="(next) => (mass = next)"
+            />
+            <ToggleChips
+              :label="$t('wormhole.identify.age')"
+              :options="ages"
+              :selected="[age]"
+              @toggle="(next) => (age = next)"
+            />
+          </template>
+        </div>
         <div class="identify-facts">
           <h2 v-if="selected" data-test="selected">{{ nameOf(selected) }}</h2>
           <p v-if="selected && lookOf(selected)">{{ lookOf(selected) }}</p>
@@ -50,6 +80,7 @@
             {{ $t(`wormhole.identify.zoneText.${zone}`) }}
             <HelpHint :label="$t('wormhole.identify.help')">
               <p>{{ $t('wormhole.identify.helpPicture') }}</p>
+              <p v-if="canLive">{{ $t('wormhole.identify.helpLive') }}</p>
               <p>{{ $t('wormhole.identify.helpHalo') }}</p>
               <p>{{ $t('wormhole.identify.helpSimilar') }}</p>
               <p>{{ $t('wormhole.identify.helpSource') }}</p>
@@ -102,7 +133,9 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { WormholeSkies } from '../../../../scripts/wormholeSkies.mjs';
+import { modelsAvailable } from '@/core/backend/models';
 import { pickLocale } from '@/core/sde/locale';
+import { LiveHole, type HoleLook, type HoleShape } from '@/modules/items';
 import { keepOnBack } from '@/shared/back/pageMemory';
 import HelpHint from '@/shared/ui/HelpHint.vue';
 import ToggleChips from '@/shared/ui/ToggleChips.vue';
@@ -119,15 +152,19 @@ import {
   setOf,
   sizesByClass,
   TONES,
+  VIEWS,
   viewsFor,
+  zoneAt,
   type HaloSize,
   type IdentifyState,
   type WormholeView,
   type Zone,
+  type ZoneShape,
 } from '../domain/views';
 import HoleDiagram from './HoleDiagram.vue';
 import ViewPicture from './ViewPicture.vue';
 import WormholeShell from './WormholeShell.vue';
+import ZoneMarks from './ZoneMarks.vue';
 import { useWormholes } from './useWormholes';
 
 const { t } = useI18n();
@@ -229,6 +266,34 @@ const selected = computed(
 /** 没选大小时，用连着这里的虫洞最常见的一种颜色示意 */
 const size = computed<HaloSize>(() => state.value.size ?? 'large');
 
+/** 实时画面要从后端取客户端文件，没有后端时只有成品图 */
+const canLive = computed(modelsAvailable);
+const view = computed(() => (canLive.value && state.value.view) || 'picture');
+const live = computed(() => view.value !== 'picture');
+type Stage = HoleLook['mass'];
+const mass = ref<Stage>(0);
+const age = ref<Stage>(0);
+keepOnBack('wormhole.identify.mass', mass);
+keepOnBack('wormhole.identify.age', age);
+const look = computed<HoleLook>(() => ({
+  sky: selected.value!.sky,
+  size: size.value,
+  mass: mass.value,
+  age: age.value,
+  through: view.value === 'sky',
+}));
+const views = computed(() =>
+  VIEWS.map((value) => ({ value, label: t(`wormhole.identify.views.${value}`) })),
+);
+const stages = (kind: 'masses' | 'ages') =>
+  ([0, 1, 2] as const).map((value) => ({ value, label: t(`wormhole.identify.${kind}.${value}`) }));
+const masses = computed(() => stages('masses'));
+const ages = computed(() => stages('ages'));
+const centered = (shape: HoleShape): ZoneShape => ({ x: 0, y: 0, ...shape });
+const point = (x: number, y: number, shape: HoleShape) => {
+  zone.value = zoneAt(centered(shape), x, y) ?? zone.value;
+};
+
 /** 只列同一个去向里的：信息窗口已经排除了别的 */
 const similarTo = (view: WormholeView): WormholeView[] => {
   const skyList = lookalikes(view.sky);
@@ -257,6 +322,20 @@ const shortNames = (views: WormholeView[]): string => {
 .identify-side {
   position: sticky;
   top: 64px;
+}
+/* 铺满窗口时要能盖住右边的卡片和页头 */
+.identify-side:has(.hole-stage.full) {
+  position: static;
+}
+.identify-live {
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+}
+.identify-modes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s4);
 }
 .identify-facts {
   display: flex;
@@ -362,7 +441,8 @@ const shortNames = (views: WormholeView[]): string => {
   .identify-side {
     position: static;
   }
-  .hole-diagram {
+  .hole-diagram,
+  .identify-live {
     max-width: 400px;
   }
 }
