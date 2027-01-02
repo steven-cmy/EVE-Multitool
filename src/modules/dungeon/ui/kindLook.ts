@@ -17,6 +17,7 @@ export const KIND_LOOK: Record<Kind, Look> = {
   beacon: { icon: 'beacon', color: '#c9b8ff' },
   ore: { icon: 'asteroidmedium', color: '#c8a26a' },
   structure: { icon: 'largecollidablestructure', color: '#9aa7ba' },
+  scenery: { icon: 'largecollidablestructure', color: '#77839a' },
   cloud: { icon: 'harvestablecloud', color: '#6f86a8' },
   unseen: { icon: 'entity', color: '#8d97a8' },
 };

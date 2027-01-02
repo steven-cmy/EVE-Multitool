@@ -219,7 +219,7 @@ it('刷怪点：图例写明只是可能的位置，可以关掉；选中只写�
   expect(scene.rats!.bands).toEqual([]);
   expect(wrapper.findAll('.rat.on')).toHaveLength(0);
   await wrapper.get('[data-test="kind-spawn"]').trigger('click');
-  expect([...scene.options!.hidden]).toEqual(['spawn', 'unseen']);
+  expect([...scene.options!.hidden]).toEqual(['spawn', 'scenery', 'unseen']);
 });
 
 it('看不见的实体默认不画也不列，打开后记住；同一点的东西可以换着看', async () => {
@@ -237,7 +237,7 @@ it('看不见的实体默认不画也不列，打开后记住；同一点的东�
 
   await wrapper.get('[data-test="options"]').trigger('click');
   await wrapper.get('[data-test="unseen"]').trigger('click');
-  expect([...scene.options!.hidden]).toEqual([]);
+  expect([...scene.options!.hidden]).toEqual(['scenery']);
   expect(localStorage.getItem('dungeon.unseen')).toBe('1');
   expect(names().some((name) => name.includes('Marker'))).toBe(true);
   expect(mates().map((one) => one.text())).toEqual(['Beacon', 'Marker']);
@@ -361,7 +361,7 @@ it('开关种类、距离圈和 2D 都交给画布；2D、3D 和星图记的是�
   await wrapper.get('[data-test="kind-sentry"]').trigger('click');
   await wrapper.get('[data-test="rings"]').trigger('click');
   expect(scene.options).toEqual({
-    hidden: new Set(['sentry', 'unseen']),
+    hidden: new Set(['sentry', 'scenery', 'unseen']),
     rings: false,
     mode: '3d',
   });
@@ -503,4 +503,23 @@ it('采集：几间都有时先列合计，再按房间小计；点一下过去�
   await flushPromises();
   expect(wrapper.find('[data-test="panel-mining"]').exists()).toBe(false);
   expect(wrapper.find('.rooms').exists()).toBe(true);
+});
+
+it('布景默认不列、不能选中，打开后记住；关掉时选着的布景也取消', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/204');
+  const row = () =>
+    wrapper.findAll('.things button').find((one) => one.text().includes('Billboard'));
+  expect(row()).toBeUndefined();
+  expect(wrapper.text()).toContain('Rock');
+  await wrapper.get('[data-test="options"]').trigger('click');
+  expect(wrapper.find('[data-test="kind-scenery"]').exists()).toBe(false);
+  await wrapper.get('[data-test="scenery"]').trigger('click');
+  expect(localStorage.getItem('dungeon.scenery')).toBe('1');
+  expect([...scene.options!.hidden]).toEqual(['unseen']);
+  await row()!.trigger('click');
+  expect(wrapper.get('[data-test="thing"] h3').text()).toBe('Billboard');
+  await wrapper.get('[data-test="scenery"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.find('[data-test="thing"]').exists()).toBe(false);
+  expect([...scene.options!.hidden]).toEqual(['scenery', 'unseen']);
 });

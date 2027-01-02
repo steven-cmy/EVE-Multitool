@@ -47,7 +47,7 @@ export type Message = [title: Localized, body: Localized];
 /** public/sde/dungeon-rooms-<n>.json */
 export interface RoomsFile {
   client: number;
-  /** 有模型的多写一个外观；可采集的外观是 0，再写一单位多少立方米 */
+  /** 有模型的多写一个外观；可采集的外观是 0，再写一单位多少立方米；布景最后是 1 */
   types: [
     typeID: number,
     kind: number,
@@ -55,6 +55,7 @@ export interface RoomsFile {
     name: Localized,
     graphicID?: number,
     volume?: number,
+    scenery?: number,
   ][];
   dungeons: Record<string, RoomRow[]>;
 }
@@ -96,7 +97,8 @@ export const ITEM_KINDS = [
   'beacon',
   'unseen',
 ] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
+/** 布景在文件里是普通建筑，另有记号 */
+export type ItemKind = (typeof ITEM_KINDS)[number] | 'scenery';
 /** 图上能开关的种类，也是列表里的顺序 */
 export const KINDS = [
   'gate',
@@ -107,6 +109,7 @@ export const KINDS = [
   'beacon',
   'ore',
   'structure',
+  'scenery',
   'cloud',
   'unseen',
 ] as const;
@@ -294,12 +297,12 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
     });
     /** `line`、`nth`：朝向写在 turns 的第几行、第几个 */
     const item = (type: number, at: Vec3, line: number, nth: number): Item => {
-      const [typeID, kind, radius, name, graphicID, volume] = file.types[type]!;
+      const [typeID, kind, radius, name, graphicID, volume, scenery] = file.types[type]!;
       const turns = row.turns?.[line] || [];
       const [yaw = 0, pitch = 0, roll = 0] = turns.slice(nth * 3);
       return {
         ...place(at, radius),
-        kind: ITEM_KINDS[kind]!,
+        kind: scenery ? 'scenery' : ITEM_KINDS[kind]!,
         typeID,
         name,
         ...(graphicID && { model: { graphicID, radius, rotation: turnOf(yaw, pitch, roll) } }),

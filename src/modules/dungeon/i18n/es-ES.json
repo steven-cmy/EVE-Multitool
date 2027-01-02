@@ -58,6 +58,7 @@
       "structure": "Otras estructuras",
       "cloud": "Nube",
       "beacon": "Baliza",
+      "scenery": "Decorado",
       "unseen": "Objetos invisibles"
     },
     "spawnNote": "En los puntos de aparición pueden aparecer PNJ; no se sabe qué grupo. La posición y la oleada se deducen de los activadores del cliente.",
@@ -115,6 +116,8 @@
       "title": "Opciones de vista",
       "kinds": "Objetos",
       "rings": "Anillos de distancia",
+      "scenery": "Mostrar decorado",
+      "sceneryNote": "El decorado son objetos con los que no se puede interactuar (grupo oficial Non-Interactable Object). Al desactivarlo no tienen icono ni se pueden seleccionar; sus modelos se siguen dibujando.",
       "unseen": "Mostrar objetos invisibles",
       "models": "Mostrar modelos",
       "modelsNote": "Solo tienen modelo las puertas, torretas, contenedores, estructuras y balizas; los pequeños siguen como iconos. La dirección de la luz es supuesta y no hay sombras."

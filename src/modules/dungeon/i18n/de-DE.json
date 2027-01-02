@@ -58,6 +58,7 @@
       "structure": "Andere Bauten",
       "cloud": "Wolke",
       "beacon": "Beacon",
+      "scenery": "Kulisse",
       "unseen": "Unsichtbare Objekte"
     },
     "spawnNote": "An Spawnpunkten können NPCs erscheinen; welche Gruppe, ist unbekannt. Position und Welle sind aus Auslösern im Client abgeleitet.",
@@ -115,6 +116,8 @@
       "title": "Anzeige",
       "kinds": "Objekte",
       "rings": "Entfernungsringe",
+      "scenery": "Kulisse anzeigen",
+      "sceneryNote": "Kulisse sind Objekte, mit denen man nicht interagieren kann (offizielle Gruppe Non-Interactable Object). Ausgeschaltet haben sie kein Symbol und sind nicht wählbar; ihre Modelle werden weiter gezeichnet.",
       "unseen": "Unsichtbare Objekte anzeigen",
       "models": "Modelle anzeigen",
       "modelsNote": "Modelle gibt es nur für Tore, Geschütze, Behälter, Strukturen und Beacons; kleine bleiben Symbole. Die Lichtrichtung ist angenommen, Schatten fehlen."
