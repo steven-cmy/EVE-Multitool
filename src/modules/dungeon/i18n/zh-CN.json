@@ -58,6 +58,7 @@
       "structure": "普通建筑",
       "cloud": "云",
       "beacon": "信标",
+      "scenery": "布景",
       "unseen": "看不见的实体"
     },
     "spawnNote": "刷怪点是可能刷怪的位置，具体怪群未知。位置和波次按客户端的触发器推断。",
@@ -115,6 +116,8 @@
       "title": "显示选项",
       "kinds": "显示哪些",
       "rings": "距离圈",
+      "scenery": "显示布景",
+      "sceneryNote": "布景是不能互动的摆放物（官方分组 Non-Interactable Object）。关闭时不显示图标，不能选中，模型照常渲染。",
       "unseen": "显示看不见的实体",
       "models": "显示模型",
       "modelsNote": "只画加速门、炮台、箱子、建筑和信标，较小时仍显示图标。光照方向为假定，不含影子。"

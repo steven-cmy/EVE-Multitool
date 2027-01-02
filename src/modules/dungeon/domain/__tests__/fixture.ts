@@ -42,7 +42,8 @@ const BEACON = 4;
 const MARKER = 5;
 const VELDSPAR = 6;
 const ICE = 7;
-/** 203：两间有能采集的，第二间有一块不知道储量。101：三间；201：两间，第二间有两个箱子；202：信标、看不见的东西和刷怪点在同一处 */
+const PROP = 8;
+/** 204：一件布景和一块石头，布景的位置上有刷怪点。203：两间有能采集的，第二间有一块不知道储量。101：三间；201：两间，第二间有两个箱子；202：信标、看不见的东西和刷怪点在同一处 */
 export const roomsFile = (): RoomsFile => ({
   client: 3857798,
   types: [
@@ -54,6 +55,7 @@ export const roomsFile = (): RoomsFile => ({
     [60, 8, 0, { en: 'Marker', zh: '标记' }],
     [1230, 4, 0, { en: 'Veldspar', zh: '凡晶石' }, 0, 0.1],
     [16264, 4, 0, { en: 'Blue Ice', zh: '蓝冰矿' }, 0, 1000],
+    [90, 5, 500, { en: 'Billboard', zh: '广告牌' }, 77, 0, 1],
   ],
   dungeons: {
     101: [
@@ -95,6 +97,17 @@ export const roomsFile = (): RoomsFile => ({
         items: [
           [BEACON, 1000, 0, 0],
           [MARKER, 1000, 0, 0],
+        ],
+      },
+    ],
+    204: [
+      {
+        spot: [0, 0, 0],
+        landing: [0, 0, 0],
+        spawns: [[1000, 0, 0, 1]],
+        items: [
+          [PROP, 1000, 0, 0],
+          [ROCK, 500, 0, 0],
         ],
       },
     ],

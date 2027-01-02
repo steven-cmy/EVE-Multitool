@@ -95,6 +95,8 @@ const props = defineProps<{
   waves: ReadonlyMap<number, string>;
   /** 列不列看不见的东西 */
   unseen: boolean;
+  /** 列不列布景 */
+  scenery: boolean;
 }>();
 const emit = defineEmits<{
   room: [index: number];
@@ -126,11 +128,13 @@ const exits = ({ gates }: Room) => {
 const noteOf = ({ id }: Thing) =>
   props.place?.ids.includes(id) ? t(`dungeon.item.${props.place.kind}`) : undefined;
 /** 炮台、箱子等逐个列出；普通建筑、云、矿石很多，同样的合成一行，写最近的 */
-const MERGED: ReadonlySet<string> = new Set(['structure', 'cloud', 'ore', 'unseen']);
+const MERGED: ReadonlySet<string> = new Set(['structure', 'scenery', 'cloud', 'ore', 'unseen']);
 /** 先收起来的：上面几种，和只有距离可看的刷怪点 */
 const FOLDED: ReadonlySet<string> = new Set([...MERGED, 'spawn']);
 const things = computed(() =>
-  props.room ? thingsIn(props.room).filter(({ kind }) => props.unseen || kind !== 'unseen') : [],
+  (props.room ? thingsIn(props.room) : []).filter(
+    ({ kind }) => (props.unseen || kind !== 'unseen') && (props.scenery || kind !== 'scenery'),
+  ),
 );
 const mates = computed(() => {
   const { selected } = props;

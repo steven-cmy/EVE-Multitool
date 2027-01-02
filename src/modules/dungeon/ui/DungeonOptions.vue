@@ -24,6 +24,12 @@
     <n-checkbox v-model:checked="rings" data-test="rings">{{
       $t('dungeon.options.rings')
     }}</n-checkbox>
+    <div>
+      <n-checkbox v-model:checked="scenery" data-test="scenery">{{
+        $t('dungeon.options.scenery')
+      }}</n-checkbox>
+      <HelpHint :label="$t('dungeon.help')">{{ $t('dungeon.options.sceneryNote') }}</HelpHint>
+    </div>
     <n-checkbox v-model:checked="unseen" data-test="unseen">{{
       $t('dungeon.options.unseen')
     }}</n-checkbox>
@@ -61,6 +67,7 @@ defineProps<{
 }>();
 const hidden = defineModel<ReadonlySet<Kind>>('hidden', { required: true });
 const rings = defineModel<boolean>('rings', { required: true });
+const scenery = defineModel<boolean>('scenery', { required: true });
 const unseen = defineModel<boolean>('unseen', { required: true });
 const models = defineModel<boolean>('models', { required: true });
 const quality = defineModel<SavedQuality>('quality', { required: true });

@@ -57,6 +57,7 @@
         v-if="optionsOpen"
         v-model:hidden="hidden"
         v-model:rings="rings"
+        v-model:scenery="sceneryShown"
         v-model:unseen="unseenShown"
         v-model:models="modelsShown"
         v-model:quality="mapQuality"
@@ -110,6 +111,7 @@
         :failed="spawnsFailed"
         :waves="waves"
         :unseen="unseenShown"
+        :scenery="sceneryShown"
         @room="openRoom"
         @pick="pickRow"
         @groups="showGroups"
@@ -199,7 +201,7 @@ import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
 import { FIT_MIX, type FitMix } from './fitMix';
 import { RATS, type RatData, useRatText } from './useRatText';
 import { SceneModels } from './sceneModels';
-import { modelsShown, unseenShown } from './switches';
+import { modelsShown, sceneryShown, unseenShown } from './switches';
 import { roomCounts, useDungeons, useDungeonText } from './useDungeons';
 import { keepOnBack } from '@/shared/back/pageMemory';
 import { mapQuality } from '@/shared/quality/mapQuality';
@@ -422,7 +424,20 @@ const kinds = computed(() => {
   const counts = shown.map(roomCounts);
   return KINDS.map(
     (kind) => [kind, counts.reduce((sum, count) => sum + (count[kind] ?? 0), 0)] as const,
-  ).filter(([kind, count]) => count && kind !== 'unseen');
+  ).filter(([kind, count]) => count && kind !== 'unseen' && kind !== 'scenery');
+});
+/** 不画的种类：在菜单里关掉的，加上默认不显示的两种 */
+const hiddenKinds = computed(
+  (): ReadonlySet<Kind> =>
+    new Set([
+      ...hidden.value,
+      ...(sceneryShown.value ? [] : (['scenery'] as const)),
+      ...(unseenShown.value ? [] : (['unseen'] as const)),
+    ]),
+);
+// 关掉布景时，正选着的布景也取消
+watch(sceneryShown, (on) => {
+  if (!on && selected.value?.kind === 'scenery') pickThing(undefined);
 });
 
 // ---------- 画面 ----------
@@ -533,10 +548,10 @@ onMounted(() => {
   watch(texts, (next) => scene.value?.setTexts(next));
   watch(picked, (next) => scene.value?.setPicked(next));
   watch(
-    [hidden, rings, mode, unseenShown],
+    [hiddenKinds, rings, mode],
     () =>
       scene.value?.setOptions({
-        hidden: unseenShown.value ? hidden.value : new Set([...hidden.value, 'unseen' as const]),
+        hidden: hiddenKinds.value,
         rings: rings.value,
         mode: mode.value,
       }),

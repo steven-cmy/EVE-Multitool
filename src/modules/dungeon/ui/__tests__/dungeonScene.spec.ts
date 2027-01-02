@@ -433,3 +433,34 @@ it('从一间到另一间：新的马上可用，画面从那个方向滑进来�
   quick.scene.show(2);
   expect(quick.scene['sliding']).toBeUndefined();
 });
+
+it('布景关着时模型照画，但点不中；同一处的刷怪点照样选中', () => {
+  const { scene, canvas, events } = setup(1);
+  const [room] = buildRooms(roomsFile(), 204)!;
+  const prop = room!.items.find(({ kind }) => kind === 'scenery')!;
+  const [spawn] = room!.spawns;
+  let given: number[] = [];
+  const models = {
+    renew: () => undefined,
+    paint: (_: unknown, __: unknown, ___: unknown, things: { id: number }[]) => {
+      given = things.map(({ id }) => id);
+      return new Map([[prop.id, 200]]);
+    },
+  };
+  scene.setModels(models as unknown as SceneModels);
+  scene.setRooms([room!], 0);
+  scene.setPicked([spawn!.id]);
+  scene.setOptions(options({ rings: false, hidden: new Set(['scenery', 'structure']) }));
+  settle();
+  expect(given).toEqual([spawn!.id, prop.id]);
+  const { x, y } = written.find(({ text }) => text === `thing ${spawn!.id}`)!;
+  click(canvas, { x: x - 13, y });
+  expect(events.onPick).toHaveBeenLastCalledWith(spawn!.id);
+  // 模型范围内、刷怪点以外
+  click(canvas, { x: x - 13, y: y + 60 });
+  expect(events.onPick).toHaveBeenLastCalledWith(undefined);
+  scene.setOptions(options({ rings: false }));
+  settle();
+  click(canvas, { x: x - 13, y: y + 60 });
+  expect(events.onPick).toHaveBeenLastCalledWith(prop.id);
+});

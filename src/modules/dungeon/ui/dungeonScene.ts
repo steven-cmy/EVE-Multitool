@@ -90,6 +90,7 @@ export interface SceneRats {
   waves: ReadonlyMap<number, string>;
 }
 export interface SceneOptions {
+  /** 不画、不能选中的种类；布景在里面时模型照画 */
   hidden: ReadonlySet<Kind>;
   /** 距离圈 */
   rings: boolean;
@@ -136,7 +137,12 @@ const SLIDE_MS = 700;
 const PICK_RADIUS = 13;
 const CIRCLE = 72;
 /** 淡显的种类 */
-const FAINT: Partial<Record<Kind, number>> = { structure: 0.4, cloud: 0.22, unseen: 0.5 };
+const FAINT: Partial<Record<Kind, number>> = {
+  structure: 0.4,
+  scenery: 0.4,
+  cloud: 0.22,
+  unseen: 0.5,
+};
 /** 淡显的图标挤在一起时，这么近（像素）的只画一个 */
 const CROWDED = 9;
 /** 和落点一样高的不画竖线 */
@@ -971,7 +977,7 @@ export class DungeonScene {
         this.context,
         this.camera,
         this.view,
-        thingsIn(room).filter(({ kind }) => !hidden.has(kind)),
+        thingsIn(room).filter(({ kind }) => kind === 'scenery' || !hidden.has(kind)),
       ) ?? this.sizes;
   }
 

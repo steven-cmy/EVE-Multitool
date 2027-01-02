@@ -267,6 +267,9 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
     collector.addType({ typeID, groupID: 226, graphicID, name: { en } }, 11);
   shaped(10124, 1, 'Beacon');
   shaped(60, 2, 'ENV_Marker');
+  collector.addType({ typeID: 90, groupID: 1975, graphicID: 1, name: { en: 'Billboard' } }, 11);
+  collector.addType({ typeID: 91, groupID: 1975, graphicID: 3, name: { en: 'Prop' } }, 11);
+  collector.addGraphic({ graphicID: 3, sofHullName: 'board' });
   collector.addGraphic({ graphicID: 1, sofHullName: 'beacon' });
   collector.addGraphic({ graphicID: 2, graphicFile: 'res:/dx9/model/trigbeacon01.red' });
   collector.addType({ typeID: 50, groupID: 1, name: { en: 'Rifter' } }, 6);
@@ -344,6 +347,8 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
             at(2, 30, 5000),
             at(3, 1230, 6000, [], { amount: 1200.4 }),
             at(4, 1230, 7000, [], { amount: -5 }),
+            at(5, 91, 8000),
+            at(6, 90, 9000),
           ],
         ]),
       ],
@@ -431,6 +436,17 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
     ['structure', 1500, 'Bunker'],
     ['sentry', 3000, 'Sentry'],
   ]);
+  // 布景在文件里还是普通建筑；用信标模型的仍算信标
+  const [props] = reader.buildRooms(file, 65)!;
+  expect(
+    props!.items
+      .filter(({ typeID }) => typeID === 90 || typeID === 91)
+      .map(({ kind, model }) => [kind, model?.graphicID]),
+  ).toEqual([
+    ['scenery', 3],
+    ['beacon', 1],
+  ]);
+  expect(file.types.find(([id]) => id === 91)![1]).toBe(KINDS.indexOf('structure'));
   // 可采集的写储量和单位体积，负数当作没有写；没有可采集物的房间不写这一项
   const [mine] = reader.buildRooms(file, 65)!;
   expect(mine!.items.filter(({ kind }) => kind === 'ore').map(({ reserve }) => reserve)).toEqual([

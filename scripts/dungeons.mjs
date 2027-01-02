@@ -81,6 +81,8 @@ const GROUP_KIND = new Map([
   ...[227, 1882, 1971, 4579, 4719].map((id) => [id, 'cloud']),
 ]);
 const ASTEROIDS = 25;
+/** 布景：官方分组 Non-Interactable Object，游戏里不能互动。种类仍是普通建筑，另外记一笔 */
+const SCENERY = 1975;
 /** 副本里会出现的分类：天体、实体、小行星、玩家建筑 */
 const CATEGORIES = new Set([2, 11, 25, 65]);
 /** 看不见的：定位点、异常和信号本身、镜头和音乐；用信标模型的除外。默认不画，在这里刷怪的照样有刷新区 */
@@ -481,8 +483,12 @@ function build({ types, sites, missions, archetypes, parsed, texts, titles }) {
           KINDS.indexOf(type.kind),
           Math.round(type.radius),
           cleanName(type.name),
-          // 有船体配方的才有模型
-          ...(MODELLED.has(type.kind) && type.shaped ? [type.graphicID] : []),
+          // 有船体配方的才有模型；布景最后多一个 1
+          ...(type.kind === 'structure' && type.groupID === SCENERY
+            ? [type.shaped ? type.graphicID : 0, 0, 1]
+            : MODELLED.has(type.kind) && type.shaped
+              ? [type.graphicID]
+              : []),
           // 可采集的没有模型，多写一单位多少立方米
           ...(type.kind === 'ore' ? [0, type.volume] : []),
         ];

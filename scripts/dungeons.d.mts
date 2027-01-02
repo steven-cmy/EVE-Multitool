@@ -101,7 +101,7 @@ export function createDungeonsCollector(): {
       counts: number[][];
     };
     shards: {
-      types: [number, number, number, Names, number?, number?][];
+      types: [number, number, number, Names, number?, number?, number?][];
       dungeons: Record<string, Room[]>;
     }[];
   };

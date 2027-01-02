@@ -58,6 +58,7 @@
       "structure": "Autres structures",
       "cloud": "Nuage",
       "beacon": "Balise",
+      "scenery": "Décor",
       "unseen": "Objets invisibles"
     },
     "spawnNote": "Des PNJ peuvent apparaître aux points d’apparition ; le groupe est inconnu. La position et la vague sont déduites des déclencheurs du client.",
@@ -115,6 +116,8 @@
       "title": "Options d’affichage",
       "kinds": "Objets",
       "rings": "Cercles de distance",
+      "scenery": "Afficher le décor",
+      "sceneryNote": "Le décor regroupe les objets sans interaction possible (groupe officiel Non-Interactable Object). Désactivé, ils n’ont pas d’icône et ne sont pas sélectionnables ; leurs modèles restent affichés.",
       "unseen": "Afficher les objets invisibles",
       "models": "Afficher les modèles",
       "modelsNote": "Seuls les portails, tourelles, conteneurs, structures et balises ont un modèle ; les petits restent des icônes. La direction de la lumière est supposée et il n’y a pas d’ombres."

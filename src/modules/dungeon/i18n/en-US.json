@@ -58,6 +58,7 @@
       "structure": "Other structures",
       "cloud": "Cloud",
       "beacon": "Beacon",
+      "scenery": "Scenery",
       "unseen": "Invisible objects"
     },
     "spawnNote": "Spawn points are places where NPCs may appear; which group is unknown. The position and the wave are inferred from triggers in the client.",
@@ -115,6 +116,8 @@
       "title": "Display options",
       "kinds": "Objects",
       "rings": "Distance rings",
+      "scenery": "Show scenery",
+      "sceneryNote": "Scenery is objects you cannot interact with (official group Non-Interactable Object). When off, they have no icon and cannot be selected; their models are still drawn.",
       "unseen": "Show invisible objects",
       "models": "Show models",
       "modelsNote": "Only gates, sentries, containers, structures and beacons have models; small ones stay icons. The light direction is assumed and there are no shadows."
