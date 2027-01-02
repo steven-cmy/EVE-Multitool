@@ -461,6 +461,7 @@ it('布景关着时模型照画，但点不中；同一处的刷怪点照样选�
   expect(events.onPick).toHaveBeenLastCalledWith(undefined);
   scene.setOptions(options({ rings: false }));
   settle();
-  click(canvas, { x: x - 13, y: y + 60 });
+  // 换个地方点，免得算成双击
+  click(canvas, { x: x - 13, y: y - 60 });
   expect(events.onPick).toHaveBeenLastCalledWith(prop.id);
 });
