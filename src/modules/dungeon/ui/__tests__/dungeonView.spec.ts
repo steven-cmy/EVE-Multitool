@@ -67,6 +67,12 @@ vi.mock('../../domain/load', async () => {
     },
   };
 });
+vi.mock('@/core/capabilities/prices', async (original) => ({
+  ...(await original<object>()),
+  // 只有凡晶石有价格
+  getMarketStatsBatch: async () =>
+    new Map([[1230, { buy: { best: 20, fivePercent: 19 }, sell: { best: 30, fivePercent: 31 } }]]),
+}));
 vi.mock('@/core/sde/npcNames', async (original) => ({
   ...(await original<object>()),
   npcEntityName: (id: number) => `Faction ${id}`,
@@ -468,4 +474,33 @@ it('概要里写可能触发的远征，远征反过来写由谁触发；wiki �
   await broken.get('[role="tabpanel"] [role="alert"] button').trigger('click');
   await flushPromises();
   expect(broken.find('[data-test="escalation-to"]').exists()).toBe(true);
+});
+
+it('采集：几间都有时先列合计，再按房间小计；点一下过去标出来；没有的副本不显示这一栏', async () => {
+  const { wrapper, router } = await mountAt(DungeonView, '/dungeons/203');
+  await wrapper.get('[data-test="panel-mining"]').trigger('click');
+  await flushPromises();
+  const blocks = wrapper.findAll('[data-test="ores"]');
+  expect(blocks.map((block) => block.find('.wave-head').text())).toEqual([
+    'Whole site',
+    'Room 1',
+    'Room 3',
+  ]);
+  expect(blocks[1]!.text()).toContain('500 units');
+  expect(blocks[1]!.text()).toContain('50 m³');
+  expect(blocks[1]!.text()).not.toContain('Incomplete');
+  expect(blocks[2]!.text()).toContain('No market price');
+  expect(blocks[2]!.text()).toContain('Incomplete');
+  calls();
+  await blocks[2]!.findAll('[data-test="show-ore"]')[1]!.trigger('click');
+  await flushPromises();
+  expect(query(router)).toEqual({ room: '3' });
+  const [last] = calls().reverse();
+  expect(last).toHaveLength(3);
+  expect(wrapper.findAll('[data-test="ore"].on')).toHaveLength(2);
+
+  await router.push('/dungeons/101');
+  await flushPromises();
+  expect(wrapper.find('[data-test="panel-mining"]').exists()).toBe(false);
+  expect(wrapper.find('.rooms').exists()).toBe(true);
 });

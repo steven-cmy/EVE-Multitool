@@ -15,6 +15,8 @@ export interface ClientObject {
   /** 警戒距离、分散距离（米） */
   aggression?: number;
   jitter?: number;
+  /** 可采集物的储量（单位数） */
+  amount?: number;
   /** 偏航、俯仰、滚转（度） */
   turn?: number[];
   /** 摆放物自己要等或要触发才出现 */
@@ -68,7 +70,14 @@ export function marksOf(
 ): Mark[];
 export function createDungeonsCollector(): {
   addType(
-    record: { typeID: number; groupID: number; graphicID?: number; radius?: number; name?: Names },
+    record: {
+      typeID: number;
+      groupID: number;
+      graphicID?: number;
+      radius?: number;
+      volume?: number;
+      name?: Names;
+    },
     categoryID: number,
   ): void;
   addGraphic(record: { graphicID: number; sofHullName?: string; graphicFile?: string }): void;
@@ -92,7 +101,7 @@ export function createDungeonsCollector(): {
       counts: number[][];
     };
     shards: {
-      types: [number, number, number, Names, number?][];
+      types: [number, number, number, Names, number?, number?][];
       dungeons: Record<string, Room[]>;
     }[];
   };
@@ -108,4 +117,5 @@ interface Room {
   spawnInfo?: number[][];
   items: number[][];
   turns: (number[] | 0)[];
+  amounts?: (number[] | 0)[];
 }

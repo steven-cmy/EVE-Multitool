@@ -36,6 +36,13 @@
         {{ $t('dungeon.spawn.aggression', { distance: far(thing.aggression) }) }}
       </p>
     </template>
+    <p v-else-if="'reserve' in thing && thing.reserve" data-test="reserve">
+      <template v-if="thing.reserve.units">
+        {{ $t('dungeon.mining.units', { count: whole(thing.reserve.units) }) }} ·
+        {{ cubic(thing.reserve.units * thing.reserve.volume) }}
+      </template>
+      <template v-else>{{ $t('dungeon.mining.unknown') }}</template>
+    </p>
     <SentryStats v-else-if="thing.kind === 'sentry'" :sentry="thing" />
     <BoxContents
       v-else-if="thing.kind === 'box' || thing.kind === 'boss'"
@@ -83,7 +90,7 @@ const props = defineProps<{
   mates: readonly Thing[];
 }>();
 const emit = defineEmits<{ close: []; room: [index: number]; pick: [id: number] }>();
-const { away: far, thingName } = useDungeonText(() => undefined);
+const { away: far, cubic, thingName, whole } = useDungeonText(() => undefined);
 const gate = computed(() => (props.thing.kind === 'gate' ? (props.thing as Gate) : undefined));
 </script>
 

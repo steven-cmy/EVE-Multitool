@@ -107,6 +107,7 @@
     "panel": {
       "room": "Räume",
       "rats": "NPCs",
+      "mining": "Bergbau",
       "info": "Infos",
       "check": "Fitting-Check"
     },
@@ -277,6 +278,16 @@
       "renumbered": "Im Wiki ist dies die Anfangswelle. Laut Client ist der Raum bei Ankunft leer, daher zählt sie als Welle 1 und alle späteren Nummern liegen um 1 über denen im Wiki.",
       "sharedFrom": "Aus einem Ort mit derselben Gruppen-ID",
       "incomplete": "Unvollständig"
+    },
+    "mining": {
+      "count": "{count} Vorkommen",
+      "units": "{count} Einheiten",
+      "unknown": "Menge unbekannt",
+      "noPrice": "Kein Marktpreis",
+      "total": "Gesamt",
+      "source": "Die Mengen stammen aus dem Spielclient. Stichproben bei Erzvorkommen und Eisgürteln stimmen mit dem EVE University Wiki überein; Missionen und Kampfgebiete sind ungeprüft.",
+      "value": "Der Wert nutzt den gewählten Marktpreis des unkomprimierten Erzes, ohne Steuern und Gebühren.",
+      "partial": "Einige Mengen oder Preise sind unbekannt und nicht eingerechnet."
     },
     "check": {
       "fit": "Fitting",

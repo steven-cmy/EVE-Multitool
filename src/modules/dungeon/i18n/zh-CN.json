@@ -107,6 +107,7 @@
     "panel": {
       "room": "房间",
       "rats": "怪",
+      "mining": "采集",
       "info": "概要",
       "check": "装配检查"
     },
@@ -277,6 +278,16 @@
       "renumbered": "wiki 称为初始波。客户端数据中进场时此间没有怪，因此从第 1 波计，后续编号均比 wiki 大 1。",
       "sharedFrom": "来自使用同一怪群编号的副本",
       "incomplete": "数据不全"
+    },
+    "mining": {
+      "count": "{count} 处",
+      "units": "{count} 单位",
+      "unknown": "储量未知",
+      "noPrice": "没有市场价",
+      "total": "合计",
+      "source": "储量来自游戏客户端。矿点和冰矿带抽查与 EVE University Wiki 相符，任务和战斗站点未核对。",
+      "value": "价值按未压缩原矿的所选市场价计算，不含税费。",
+      "partial": "部分储量或价格未知，未计入。"
     },
     "check": {
       "fit": "装配",

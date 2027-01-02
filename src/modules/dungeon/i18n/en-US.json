@@ -107,6 +107,7 @@
     "panel": {
       "room": "Rooms",
       "rats": "NPCs",
+      "mining": "Mining",
       "info": "Details",
       "check": "Fit check"
     },
@@ -277,6 +278,16 @@
       "renumbered": "The wiki calls this the initial wave. In the client this room is empty on arrival, so it counts as wave 1 and later waves are numbered one higher than on the wiki.",
       "sharedFrom": "From a site with the same spawn group ID",
       "incomplete": "Incomplete"
+    },
+    "mining": {
+      "count": "{count} nodes",
+      "units": "{count} units",
+      "unknown": "Amount unknown",
+      "noPrice": "No market price",
+      "total": "Total",
+      "source": "Amounts come from the game client. Spot checks of ore sites and ice belts match EVE University Wiki; missions and combat sites are unchecked.",
+      "value": "Value uses the selected market price of the uncompressed ore, before taxes and fees.",
+      "partial": "Some amounts or prices are unknown and not counted."
     },
     "check": {
       "fit": "Fit",

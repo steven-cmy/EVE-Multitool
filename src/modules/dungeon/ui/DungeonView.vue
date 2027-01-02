@@ -9,6 +9,7 @@
     :tabs="[
       { id: 'room', label: $t('dungeon.panel.room') },
       { id: 'rats', label: $t('dungeon.panel.rats') },
+      ...(ores.length ? [{ id: 'mining' as const, label: $t('dungeon.panel.mining') }] : []),
       { id: 'check', label: $t('dungeon.panel.check') },
       { id: 'info', label: $t('dungeon.panel.info') },
     ]"
@@ -124,6 +125,14 @@
         @pick="showGroups"
         @retry="fetchSpawns"
       />
+      <MiningPanel
+        v-else-if="panel === 'mining' && ores.length"
+        :key="id"
+        :rooms="ores"
+        :single="rooms.length === 1"
+        :picked="picked"
+        @show="mark"
+      />
       <CheckPanel
         v-else-if="panel === 'check'"
         :key="id"
@@ -176,10 +185,12 @@ import { useFullView } from '@/shared/hud/useFullView';
 import { itemPlace, type Kind, KINDS, type Room, thingsIn } from '../domain/data';
 import { loadRooms, loadSpawns, type SpawnData } from '../domain/load';
 import { buildPlan, type Group, marksOf } from '../domain/spawns';
+import { oreRooms } from '../domain/mining';
 import { whenOf } from '../domain/waves';
 import { dungeonOf, type Version, versionsOf } from '../domain/versions';
 import DungeonOptions from './DungeonOptions.vue';
 import InfoPanel from './InfoPanel.vue';
+import MiningPanel from './MiningPanel.vue';
 import RatsPanel from './RatsPanel.vue';
 import RoomBar from './RoomBar.vue';
 import RoomPanel from './RoomPanel.vue';
@@ -365,20 +376,29 @@ const showGroups = (groups: readonly Group[]) => {
     openRoom(here);
   }
 };
-/** 去那一间，把可能装着任务物品的箱子都标出来 */
+/** 去那一间，把这几样都标出来 */
 let marking: number[] | undefined;
-const find = async (target: number, ids: number[]) => {
+const mark = (target: number, ids: number[]) => {
   if (target === index.value) picked.value = ids;
   else {
     marking = ids;
     openRoom(target);
   }
+};
+/** 可能装着任务物品的箱子 */
+const find = async (target: number, ids: number[]) => {
+  mark(target, ids);
   await nextTick();
   if (ids.length === 1) panel.value = 'room';
 };
 
 // ---------- 界面 ----------
-const panel = ref<'room' | 'rats' | 'check' | 'info'>('room');
+const panel = ref<'room' | 'rats' | 'mining' | 'check' | 'info'>('room');
+/** 能采集的；没有的副本不显示这一栏 */
+const ores = computed(() => oreRooms(rooms.value ?? []));
+watch([rooms, ores], ([loaded, { length }]) => {
+  if (loaded && !length && panel.value === 'mining') panel.value = 'room';
+});
 const sideOpen = ref(true);
 const optionsOpen = ref(false);
 const hidden = ref<ReadonlySet<Kind>>(new Set());

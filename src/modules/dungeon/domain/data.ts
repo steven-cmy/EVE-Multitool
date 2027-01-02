@@ -47,8 +47,15 @@ export type Message = [title: Localized, body: Localized];
 /** public/sde/dungeon-rooms-<n>.json */
 export interface RoomsFile {
   client: number;
-  /** 有模型的多写一个外观 */
-  types: [typeID: number, kind: number, radius: number, name: Localized, graphicID?: number][];
+  /** 有模型的多写一个外观；可采集的外观是 0，再写一单位多少立方米 */
+  types: [
+    typeID: number,
+    kind: number,
+    radius: number,
+    name: Localized,
+    graphicID?: number,
+    volume?: number,
+  ][];
   dungeons: Record<string, RoomRow[]>;
 }
 export interface RoomRow {
@@ -72,6 +79,8 @@ export interface RoomRow {
   items: number[][];
   /** 先是 gates，再依次是 items 的每一行：[偏航, 俯仰, 滚转, …]（度），都没有转的是 0；旧文件没有 */
   turns?: (number[] | 0)[];
+  /** 和 items 一一对应：可采集物依次几个的储量（单位数，0 是没有写）；没有可采集物时、旧文件里没有这一项 */
+  amounts?: (number[] | 0)[];
 }
 /** 和 scripts/dungeons.mjs 的 SHARDS、UNIT、KINDS 一致，有测试对照 */
 export const SHARDS = 32;
@@ -217,6 +226,8 @@ export interface Item extends Placed {
   name: Localized;
   /** 能画成模型的：外观、半径（米）和朝向 */
   model?: { graphicID: number; radius: number; rotation: Turn };
+  /** 可采集的：储量（单位数，0 是未知）和一单位多少立方米；旧文件没有 */
+  reserve?: { units: number; volume: number };
 }
 export interface Gate extends Item {
   kind: 'gate';
@@ -283,7 +294,7 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
     });
     /** `line`、`nth`：朝向写在 turns 的第几行、第几个 */
     const item = (type: number, at: Vec3, line: number, nth: number): Item => {
-      const [typeID, kind, radius, name, graphicID] = file.types[type]!;
+      const [typeID, kind, radius, name, graphicID, volume] = file.types[type]!;
       const turns = row.turns?.[line] || [];
       const [yaw = 0, pitch = 0, roll = 0] = turns.slice(nth * 3);
       return {
@@ -292,6 +303,7 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
         typeID,
         name,
         ...(graphicID && { model: { graphicID, radius, rotation: turnOf(yaw, pitch, roll) } }),
+        ...(volume && { reserve: { units: (row.amounts?.[line - 1] || [])[nth] ?? 0, volume } }),
       };
     };
     const gates = (row.gates ?? []).map((gate, i): Gate => {

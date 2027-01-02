@@ -4,6 +4,7 @@ import { pickLocale } from '@/core/sde/locale';
 import type { Localized } from '@/core/sde/types';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { formatDistance } from '@/shared/orbit/camera';
+import { formatQuantity } from '@/shared/price/format';
 import {
   type Counts,
   type DungeonList,
@@ -79,6 +80,10 @@ export function useDungeonText(list: () => DungeonList | undefined) {
       return typeof feature.mark === 'string' ? feature.mark : official(feature.mark);
     },
     number: (value: number) => value.toLocaleString(locale.value),
+    /** 不写小数 */
+    whole: (value: number) => formatQuantity(value, locale.value),
+    /** 体积 */
+    cubic: (value: number) => `${formatQuantity(value, locale.value)} m³`,
   };
 }
 
